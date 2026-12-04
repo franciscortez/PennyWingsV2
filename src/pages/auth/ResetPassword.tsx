@@ -77,7 +77,7 @@ export default function ResetPassword() {
 
       <p className="mt-8 text-sm text-slate-600">
         Password already updated?{' '}
-        <Link to="/login" className={textLink}>
+        <Link to="/login" className={`${textLink} inline-flex min-h-6 items-center`}>
           Sign in
         </Link>
       </p>

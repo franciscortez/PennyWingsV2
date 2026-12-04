@@ -69,7 +69,7 @@ export default function ForgotPassword() {
 
       <p className="mt-8 text-sm text-slate-600">
         Remember your password?{' '}
-        <Link to="/login" className={textLink}>
+        <Link to="/login" className={`${textLink} inline-flex min-h-6 items-center`}>
           Sign in
         </Link>
       </p>

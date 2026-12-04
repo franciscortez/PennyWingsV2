@@ -38,7 +38,7 @@ const currencyFormatter = new Intl.NumberFormat('en-PH', {
 
 export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeModalProps) {
   const amountInputRef = useRef<HTMLInputElement>(null)
-  const isDesktop = useMediaQuery('(min-width: 768px)')
+  const isDesktop = useMediaQuery('(min-width: 768px) and (hover: hover) and (pointer: fine)')
   const {
     control,
     formState: { errors },

@@ -100,7 +100,7 @@ test('surfaces an unoccluded error toast above the open native dialog when Add P
     route.fulfill({
       status: 400,
       contentType: 'application/json',
-      body: JSON.stringify({ message: 'Charge exceeds allowed credit limit.' }),
+      body: JSON.stringify({ code: '22023', message: 'Purchase has already been repaid. Reverse a payment first.' }),
     }),
   )
 
@@ -115,7 +115,7 @@ test('surfaces an unoccluded error toast above the open native dialog when Add P
   await dialog.getByRole('button', { name: 'Add Purchase', exact: true }).click()
 
   const toast = page.locator('.swal2-container .swal2-toast')
-  await expect(toast).toContainText('Charge exceeds allowed credit limit.')
+  await expect(toast).toContainText('Purchase has already been repaid. Reverse a payment first.')
   await expect(page.locator('dialog[data-native-modal][open]')).toHaveCount(1)
   expect(
     await toast.evaluate((element) => {
@@ -124,4 +124,47 @@ test('surfaces an unoccluded error toast above the open native dialog when Add P
       return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
     }),
   ).toBe(true)
+})
+
+test('focuses Cancel by default in destructive delete confirmation', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await setupAuthenticatedMocks(page)
+  await page.route('**/rest/v1/debts*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          id: 'debt-archived-1',
+          user_id: 'test-user-id',
+          provider_name: 'SPayLater',
+          debt_type: 'bnpl',
+          original_amount: 1200,
+          outstanding_amount: 0,
+          due_date: null,
+          status: 'archived',
+          note: null,
+          paid_at: '2026-11-10T00:00:00Z',
+          created_at: '2026-11-01T00:00:00Z',
+          updated_at: '2026-11-15T00:00:00Z',
+        },
+      ]),
+    }),
+  )
+  await page.route('**/rest/v1/debt_payments*', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+  await page.route('**/rest/v1/debt_charges*', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+
+  await page.goto('/debts?tab=archived')
+  const archivedRow = page.getByRole('row', { name: 'Debt: SPayLater' })
+  await expect(archivedRow).toBeVisible()
+  await openDebtAction(archivedRow, 'Delete debt')
+
+  const cancelButton = page.locator('.swal2-cancel')
+  await expect(cancelButton).toBeVisible()
+  await expect(cancelButton).toBeFocused()
+  await page.keyboard.press('Escape')
 })

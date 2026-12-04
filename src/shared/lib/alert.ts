@@ -107,7 +107,7 @@ const showToast = (icon: SweetAlertIcon, message: AlertMessage) => {
     iconColor: theme.iconColor,
     target: activeDialog ?? document.body,
     text,
-    title,
+    titleText: title,
     didOpen: (popup) => {
       if (!activeDialog) {
         promoteToastToTopLayer(popup)

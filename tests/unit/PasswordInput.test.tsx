@@ -12,7 +12,7 @@ it('announces whether the password is visible', async () => {
   expect(input).toHaveAttribute('type', 'password')
 
   await user.click(toggle)
-  expect(screen.getByRole('button', { name: 'Hide password', pressed: true })).toBe(toggle)
+  expect(screen.getByRole('button', { name: 'Show password', pressed: true })).toBe(toggle)
   expect(input).toHaveAttribute('type', 'text')
 
   await user.click(toggle)

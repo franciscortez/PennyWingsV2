@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { Link, MemoryRouter, useLocation, useNavigate } from 'react-router'
+import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -80,31 +80,25 @@ describe('Debts Presentation', () => {
   })
 
   describe('DebtsListSection', () => {
-    it('reads filters from the URL and replaces them without losing the repayment link', async () => {
+    it('uses semantic search and delegates tab and type filters cleanly without putting search text in the URL', async () => {
       const user = userEvent.setup()
-      function LocationControls() {
-        const location = useLocation()
-        const navigate = useNavigate()
-        return (
-          <>
-            <output aria-label="Current URL">{location.pathname + location.search}</output>
-            <button onClick={() => navigate(-1)}>Back</button>
-            <Link to="/debts?tab=invalid&type=invalid">Open invalid filters</Link>
-          </>
-        )
-      }
+      const onActiveTabChange = vi.fn()
+      const onTypeFilterChange = vi.fn()
 
       render(
-        <MemoryRouter initialEntries={['/previous', '/debts?repayment=payment-1&tab=paid&q=SPay&type=bnpl']}>
-          <LocationControls />
+        <MemoryRouter initialEntries={['/debts?repayment=payment-1']}>
           <DebtsListSection
+            activeTab="paid"
             debts={mockDebts}
+            onActiveTabChange={onActiveTabChange}
             onAddDebt={vi.fn()}
             onArchive={vi.fn()}
             onEdit={vi.fn()}
             onHistory={vi.fn()}
             onPay={vi.fn()}
+            onTypeFilterChange={onTypeFilterChange}
             onUnarchive={vi.fn()}
+            typeFilter="bnpl"
           />
         </MemoryRouter>,
       )
@@ -114,28 +108,15 @@ describe('Debts Presentation', () => {
       const type = screen.getByRole('combobox', { name: 'Filter by debt type' })
       const settled = screen.getByRole('button', { name: /Settled/ })
       expect(settled).toHaveAttribute('aria-pressed', 'true')
-      expect(search).toHaveValue('SPay')
       expect(type).toHaveValue('bnpl')
       expect(screen.getByText('SPayLater')).toBeInTheDocument()
 
+      await user.type(search, 'SPay')
+      expect(search).toHaveValue('SPay')
       await user.click(screen.getByRole('button', { name: /Active/ }))
-      await user.clear(search)
-      await user.type(search, 'Atome')
+      expect(onActiveTabChange).toHaveBeenCalledWith('outstanding')
       await user.selectOptions(type, 'credit_card')
-      const url = screen.getByLabelText('Current URL')
-      expect(Object.fromEntries(new URL(url.textContent, 'https://example.test').searchParams)).toEqual({
-        q: 'Atome',
-        repayment: 'payment-1',
-        type: 'credit_card',
-      })
-      expect(screen.queryByText('Atome BNPL')).toBeNull()
-
-      await user.click(screen.getByRole('button', { name: 'Back' }))
-      expect(url).toHaveTextContent('/previous')
-      await user.click(screen.getByRole('link', { name: 'Open invalid filters' }))
-      expect(screen.getByRole('button', { name: /Active/ })).toHaveAttribute('aria-pressed', 'true')
-      expect(search).toHaveValue('')
-      expect(type).toHaveValue('all')
+      expect(onTypeFilterChange).toHaveBeenCalledWith('credit_card')
     })
 
     it('filters between active and settled tabs', async () => {

@@ -1,5 +1,4 @@
-import { useMemo, useRef } from 'react'
-import { useSearchParams } from 'react-router'
+import { useMemo, useRef, useState } from 'react'
 import { Plus, Search, SlidersHorizontal } from 'lucide-react'
 
 import { AppButton } from '@/shared/ui/Button'
@@ -7,11 +6,13 @@ import { fieldInput } from '@/shared/ui/fieldStyles'
 import { surface, textMuted } from '@/shared/ui/surfaces'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { DebtRow } from '@/features/debts/components/DebtRow'
-import type { Debt, DebtCharge } from '@/features/debts/model/debts.types'
+import type { Debt, DebtCharge, DebtStatus, DebtType } from '@/features/debts/model/debts.types'
 
 type DebtsListSectionProps = {
+  activeTab?: DebtStatus
   charges?: DebtCharge[]
   debts: Debt[]
+  onActiveTabChange?: (tab: DebtStatus) => void
   onAddDebt: () => void
   onAddPurchase?: (debt: Debt) => void
   onArchive: (debt: Debt) => void
@@ -19,12 +20,16 @@ type DebtsListSectionProps = {
   onEdit: (debt: Debt) => void
   onHistory: (debt: Debt) => void
   onPay: (debt: Debt) => void
+  onTypeFilterChange?: (type: DebtType | 'all') => void
   onUnarchive: (debt: Debt) => void
+  typeFilter?: DebtType | 'all'
 }
 
 export function DebtsListSection({
+  activeTab: controlledTab,
   charges = [],
   debts,
+  onActiveTabChange,
   onAddDebt,
   onAddPurchase,
   onArchive,
@@ -32,26 +37,17 @@ export function DebtsListSection({
   onEdit,
   onHistory,
   onPay,
+  onTypeFilterChange,
   onUnarchive,
+  typeFilter: controlledTypeFilter,
 }: DebtsListSectionProps) {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const tab = searchParams.get('tab')
-  const activeTab = tab === 'paid' || tab === 'archived' ? tab : 'outstanding'
-  const searchQuery = searchParams.get('q') ?? ''
-  const type = searchParams.get('type')
-  const typeFilter = type === 'bnpl' || type === 'credit_card' || type === 'personal_loan' || type === 'other'
-    ? type
-    : 'all'
-
-  const updateFilter = (key: 'tab' | 'q' | 'type', value: string, defaultValue: string) => {
-    const nextParams = new URLSearchParams(searchParams)
-    if (value === defaultValue) {
-      nextParams.delete(key)
-    } else {
-      nextParams.set(key, value)
-    }
-    setSearchParams(nextParams, { replace: true, preventScrollReset: true })
-  }
+  const [localTab, setLocalTab] = useState<DebtStatus>('outstanding')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [localTypeFilter, setLocalTypeFilter] = useState<DebtType | 'all'>('all')
+  const activeTab = controlledTab ?? localTab
+  const typeFilter = controlledTypeFilter ?? localTypeFilter
+  const setActiveTab = onActiveTabChange ?? setLocalTab
+  const setTypeFilter = onTypeFilterChange ?? setLocalTypeFilter
   const compact = useMediaQuery('(max-width: 767px)')
   const showFinancialColumns = useMediaQuery('(min-width: 1024px)')
   const archivedTabRef = useRef<HTMLButtonElement>(null)
@@ -121,7 +117,7 @@ export function DebtsListSection({
         <div className="flex w-full rounded-full border border-pink-100 bg-white p-1 shadow-sm sm:w-auto dark:border-slate-800 dark:bg-slate-900">
           <button
             type="button"
-            onClick={() => updateFilter('tab', 'outstanding', 'outstanding')}
+            onClick={() => setActiveTab('outstanding')}
             aria-pressed={activeTab === 'outstanding'}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
               activeTab === 'outstanding'
@@ -143,7 +139,7 @@ export function DebtsListSection({
 
           <button
             type="button"
-            onClick={() => updateFilter('tab', 'paid', 'outstanding')}
+            onClick={() => setActiveTab('paid')}
             aria-pressed={activeTab === 'paid'}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
               activeTab === 'paid'
@@ -165,7 +161,7 @@ export function DebtsListSection({
 
           <button
             type="button"
-            onClick={() => updateFilter('tab', 'archived', 'outstanding')}
+            onClick={() => setActiveTab('archived')}
             ref={archivedTabRef}
             aria-pressed={activeTab === 'archived'}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
@@ -202,7 +198,7 @@ export function DebtsListSection({
               aria-label="Search debts"
               placeholder="Search debts..."
               value={searchQuery}
-              onChange={(e) => updateFilter('q', e.target.value, '')}
+              onChange={(e) => setSearchQuery(e.target.value)}
               className={fieldInput(false, 'h-11 pl-9 pr-4')}
             />
           </search>
@@ -211,7 +207,7 @@ export function DebtsListSection({
             <select
               aria-label="Filter by debt type"
               value={typeFilter}
-              onChange={(e) => updateFilter('type', e.target.value, 'all')}
+              onChange={(e) => setTypeFilter(e.target.value as DebtType | 'all')}
               className={fieldInput(false, 'h-11 px-3 pr-8 font-medium')}
             >
               <option value="all">All Types</option>

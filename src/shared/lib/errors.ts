@@ -37,19 +37,6 @@ export class AppError extends Error {
       })
     }
 
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'message' in error &&
-      typeof error.message === 'string' &&
-      error.message.trim()
-    ) {
-      return new AppError(error.message.trim(), {
-        cause: error,
-        code: getErrorCode(error),
-      })
-    }
-
     return new AppError(fallback, { cause: error })
   }
 }

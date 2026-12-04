@@ -28,6 +28,8 @@ import type {
   DebtChargeValues,
   DebtCreateValues,
   DebtPayMutationValues,
+  DebtStatus,
+  DebtType,
   DebtUpdateValues,
 } from '@/features/debts/model'
 
@@ -35,6 +37,23 @@ export default function Debts() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const repaymentId = searchParams.get('repayment')
+  const tabParam = searchParams.get('tab')
+  const activeTab: DebtStatus = tabParam === 'paid' || tabParam === 'archived' ? tabParam : 'outstanding'
+  const typeParam = searchParams.get('type')
+  const typeFilter: DebtType | 'all' =
+    typeParam === 'bnpl' || typeParam === 'credit_card' || typeParam === 'personal_loan' || typeParam === 'other'
+      ? typeParam
+      : 'all'
+
+  const updateListFilter = (key: 'tab' | 'type', value: string, defaultValue: string) => {
+    const nextParams = new URLSearchParams(searchParams)
+    if (value === defaultValue) {
+      nextParams.delete(key)
+    } else {
+      nextParams.set(key, value)
+    }
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true })
+  }
   const {
     addCharge,
     addDebt,
@@ -223,8 +242,10 @@ export default function Debts() {
             />
 
             <DebtsListSection
+              activeTab={activeTab}
               charges={charges}
               debts={debts}
+              onActiveTabChange={(tab) => updateListFilter('tab', tab, 'outstanding')}
               onAddDebt={() => setAddModalOpen(true)}
               onAddPurchase={(debt) => setChargingDebt(debt)}
               onArchive={handleArchive}
@@ -235,7 +256,9 @@ export default function Debts() {
                 setHistoryDebtId(debt.id)
               }}
               onPay={(debt) => setPayingDebt(debt)}
+              onTypeFilterChange={(type) => updateListFilter('type', type, 'all')}
               onUnarchive={handleUnarchive}
+              typeFilter={typeFilter}
             />
           </>
         )}

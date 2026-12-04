@@ -11,6 +11,7 @@ import { registerModalLayer } from '@/shared/lib/modalLayers'
 type UseModalFocusOptions = {
   /** The dialog panel; the default initial-focus target and Tab boundary. */
   dialogRef: RefObject<HTMLElement | null>
+  manageInert?: boolean
   /** Receives focus on open instead of the dialog panel. */
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Whether this modal is the topmost overlay (see `overlayStack.ts`). */
@@ -34,6 +35,7 @@ export function useModalFocus({
   initialFocusRef,
   isTopmost,
   layerRef,
+  manageInert = true,
   returnFocusRef,
 }: UseModalFocusOptions): void {
   const isTopmostRef = useRef(isTopmost)
@@ -53,7 +55,7 @@ export function useModalFocus({
     const doc = layer.ownerDocument
     // Read before the page turns inert: inerting a focused opener blurs it.
     const opener = returnFocusRef?.current ?? doc.activeElement
-    const handle = registerModalLayer(layer)
+    const handle = manageInert ? registerModalLayer(layer) : null
 
     const initialTarget = initialFocusRef?.current ?? dialog
     if (!focusWithoutScroll(initialTarget) && initialTarget !== dialog) {
@@ -131,7 +133,7 @@ export function useModalFocus({
       doc.removeEventListener('keydown', handleKeyDown)
       doc.removeEventListener('focusin', handleFocusIn)
       layer.removeEventListener('focusout', handleFocusOut)
-      handle.release()
+      handle?.release()
 
       // Only reclaim focus this modal owned: leave it alone if another layer
       // (an alert, the assistant) has already taken it.

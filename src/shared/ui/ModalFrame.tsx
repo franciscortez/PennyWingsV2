@@ -136,6 +136,7 @@ export function ModalFrame({
     initialFocusRef,
     isTopmost: () => overlayRef.current?.isTopmost() ?? false,
     layerRef,
+    manageInert: !useNative,
     returnFocusRef,
   })
 
@@ -163,16 +164,12 @@ export function ModalFrame({
       layer.showModal()
     }
 
-    // showModal() focuses the first control; restore the caller's choice.
     const initial = initialFocusRef?.current ?? dialogRef.current
 
-    if (initial) {
-      focusWithoutScroll(initial)
+    if (initial && !focusWithoutScroll(initial) && initial !== dialogRef.current && dialogRef.current) {
+      focusWithoutScroll(dialogRef.current)
     }
 
-    // Back gesture and close requests arrive as `cancel`. Escape on a keyboard
-    // is already consumed by the document handler, which owns the stacking and
-    // `closeDisabled` rules, so this path never double-closes.
     const handleCancel = (event: Event) => {
       event.preventDefault()
 
@@ -231,7 +228,7 @@ export function ModalFrame({
   }
 
   const closeButtonClass =
-    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-pink-50 hover:text-pink-600 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-pink-400'
+    'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-pink-50 hover:text-pink-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-800 disabled:pointer-events-none disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-pink-400 dark:focus-visible:outline-pink-300'
 
   const Overlay = (useNative ? 'dialog' : 'div') as 'div'
 
@@ -286,7 +283,7 @@ export function ModalFrame({
               {description ? (
                 <p
                   id={descriptionId}
-                  className="mt-1 text-xs font-bold text-gray-400 dark:text-slate-500"
+                  className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400"
                 >
                   {description}
                 </p>

@@ -1,6 +1,9 @@
-import { Controller, useForm } from 'react-hook-form'
+import { useRef } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
+
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 
 import { AppButton } from '@/shared/ui/Button'
 import { MoneyInput } from '@/shared/ui/MoneyInput'
@@ -34,12 +37,13 @@ const currencyFormatter = new Intl.NumberFormat('en-PH', {
 })
 
 export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeModalProps) {
+  const amountInputRef = useRef<HTMLInputElement>(null)
+  const isDesktop = useMediaQuery('(min-width: 768px)')
   const {
     control,
     formState: { errors },
     handleSubmit,
     register,
-    watch,
   } = useForm<AddChargeFormValues, unknown, z.output<typeof debtChargeFormSchema>>({
     defaultValues: {
       amount: '',
@@ -49,7 +53,8 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
     resolver: zodResolver(debtChargeFormSchema),
   })
 
-  const rawAmount = Number(watch('amount'))
+  const watchedAmount = useWatch({ control, name: 'amount' })
+  const rawAmount = Number(watchedAmount)
   const previewAmount = Number.isFinite(rawAmount) && rawAmount > 0 ? rawAmount : 0
   const balanceAfter = debt.outstandingAmount + previewAmount
 
@@ -71,6 +76,7 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
       mobilePresentation="sheet"
       title={`Add Purchase: ${debt.providerName}`}
       description="Record a new purchase. It is added to what you already owe this provider."
+      initialFocusRef={isDesktop ? amountInputRef : undefined}
       onClose={onClose}
       closeLabel="Close add purchase dialog"
       closeDisabled={saving}
@@ -107,14 +113,22 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
             <Controller
               control={control}
               name="amount"
-              render={({ field: { onChange, ...field } }) => (
+              render={({ field: { onChange, ref, ...field } }) => (
                 <MoneyInput
                   {...field}
+                  ref={(node) => {
+                    amountInputRef.current = node
+                    ref(node)
+                  }}
                   id="charge-amount"
-                  autoFocus
                   autoComplete="off"
                   placeholder="0.00"
-                  aria-describedby="charge-balance-preview"
+                  aria-invalid={Boolean(errors.amount)}
+                  aria-describedby={
+                    errors.amount
+                      ? 'charge-amount-error charge-balance-preview'
+                      : 'charge-balance-preview'
+                  }
                   className={fieldInput(Boolean(errors.amount), 'pl-10 font-geist-mono tabular-nums')}
                   onValueChange={onChange}
                 />
@@ -122,7 +136,7 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
             />
           </div>
           {errors.amount && (
-            <p className={`mt-1.5 ${fieldError}`}>{errors.amount.message}</p>
+            <p id="charge-amount-error" className={`mt-1.5 ${fieldError}`}>{errors.amount.message}</p>
           )}
         </div>
 
@@ -154,12 +168,14 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
               id="charge-date"
               type="date"
               autoComplete="off"
+              aria-invalid={Boolean(errors.charge_date)}
+              aria-describedby={errors.charge_date ? 'charge-date-error' : undefined}
               className={fieldInput(Boolean(errors.charge_date))}
               {...register('charge_date')}
             />
           </div>
           {errors.charge_date && (
-            <p className={`mt-1.5 ${fieldError}`}>{errors.charge_date.message}</p>
+            <p id="charge-date-error" className={`mt-1.5 ${fieldError}`}>{errors.charge_date.message}</p>
           )}
         </div>
 
@@ -172,11 +188,13 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
               id="charge-note"
               rows={2}
               placeholder="e.g. Headphones, 3 installments"
+              aria-invalid={Boolean(errors.note)}
+              aria-describedby={errors.note ? 'charge-note-error' : undefined}
               className={fieldTextarea(Boolean(errors.note))}
               {...register('note')}
             />
           </div>
-          {errors.note && <p className={`mt-1.5 ${fieldError}`}>{errors.note.message}</p>}
+          {errors.note && <p id="charge-note-error" className={`mt-1.5 ${fieldError}`}>{errors.note.message}</p>}
           <p className={`mt-1 ${fieldHint}`}>
             This only updates what you owe. Your account balances do not change.
           </p>

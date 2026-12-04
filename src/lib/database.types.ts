@@ -294,6 +294,7 @@ export type Database = {
           outstanding_amount: number
           paid_at: string | null
           provider_name: string
+          removed_at: string | null
           status: string
           updated_at: string
           user_id: string
@@ -308,6 +309,7 @@ export type Database = {
           outstanding_amount: number
           paid_at?: string | null
           provider_name: string
+          removed_at?: string | null
           status?: string
           updated_at?: string
           user_id: string
@@ -322,6 +324,7 @@ export type Database = {
           outstanding_amount?: number
           paid_at?: string | null
           provider_name?: string
+          removed_at?: string | null
           status?: string
           updated_at?: string
           user_id?: string
@@ -774,6 +777,7 @@ export type Database = {
             }
             Returns: undefined
           }
+      remove_debt_checked: { Args: { p_id: string }; Returns: undefined }
       reverse_debt_payment_checked: {
         Args: { p_payment_id: string; p_reason?: string }
         Returns: undefined

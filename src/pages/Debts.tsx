@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { useAccountsData } from '@/hooks/useAccountsData'
 import { useAuth } from '@/hooks/useAuth'
@@ -6,7 +7,9 @@ import { OfflineDataState } from '@/components/OfflineDataState'
 import { useUnavailableOfflineData } from '@/hooks/useUnavailableOfflineData'
 import { useDebtsData } from '@/hooks/useDebtsData'
 import { useErrorAlert } from '@/hooks/useErrorAlert'
-import { alerts } from '@/lib/alert'
+import { mobileTopAlerts as alerts } from '@/lib/alert'
+import { reportCurrency } from '@/lib/currency'
+import { formatDate } from '@/lib/date'
 import {
   AddChargeModal,
   AddDebtModal,
@@ -28,6 +31,8 @@ import type {
 
 export default function Debts() {
   const { user } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const repaymentId = searchParams.get('repayment')
   const {
     addCharge,
     addDebt,
@@ -39,26 +44,48 @@ export default function Debts() {
     error,
     loading,
     hasLoadedData,
+    linkedHistory,
+    linkedHistoryPending,
     overdueCount,
     payDebt,
     payments,
+    removeDebt,
     reversePayment,
     saving,
     totalOutstanding,
     totalSettled,
     unarchiveDebt,
     voidCharge,
-  } = useDebtsData(user?.id)
+  } = useDebtsData(user?.id, 'all', repaymentId)
 
   const { accounts } = useAccountsData(user?.id)
-  useErrorAlert(error)
+  useErrorAlert(error, alerts.error)
   const unavailable = useUnavailableOfflineData(hasLoadedData)
 
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null)
   const [payingDebt, setPayingDebt] = useState<Debt | null>(null)
-  const [historyDebt, setHistoryDebt] = useState<Debt | null>(null)
+  const [historyDebtId, setHistoryDebtId] = useState<string | null>(null)
+  const [reversingLinkedPayment, setReversingLinkedPayment] = useState<string | null>(null)
   const [chargingDebt, setChargingDebt] = useState<Debt | null>(null)
+
+  const openLinkedHistory = !historyDebtId && linkedHistory && (
+    linkedHistory.payment.status === 'completed' || reversingLinkedPayment === repaymentId
+  ) ? linkedHistory : null
+  const historyDebt = openLinkedHistory?.debt ?? debts.find((debt) => debt.id === historyDebtId)
+
+  const closeLinkedHistory = () => {
+    if (!repaymentId) return
+    setReversingLinkedPayment(null)
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('repayment')
+    setSearchParams(nextParams, { replace: true })
+  }
+
+  const closeHistory = () => {
+    setHistoryDebtId(null)
+    closeLinkedHistory()
+  }
 
   const handleAddDebt = async (values: DebtCreateValues) => {
     const success = await addDebt(values)
@@ -98,6 +125,24 @@ export default function Debts() {
     }
   }
 
+  const handleDelete = async (debt: Debt) => {
+    const confirmed = await alerts.confirmDelete(
+      'debt',
+      `Remove “${debt.providerName}” from Debts? Total charged was ${reportCurrency.format(debt.originalAmount)}. Added ${formatDate(debt.createdAt)}. Its repayments will still appear in Activity.`,
+      'Delete debt',
+    )
+    if (!confirmed) return false
+
+    const { error: deleteError } = await removeDebt(debt.id)
+    if (deleteError) {
+      alerts.error(deleteError.message)
+      return false
+    }
+
+    alerts.success('Debt deleted from Debts.')
+    return true
+  }
+
   const handlePay = async (values: DebtPayMutationValues) => {
     const success = await payDebt(values)
     if (success) {
@@ -123,9 +168,12 @@ export default function Debts() {
   }
 
   const handleReverse = async (paymentId: string, reason?: string) => {
+    if (paymentId === repaymentId) setReversingLinkedPayment(paymentId)
     const success = await reversePayment(paymentId, reason)
     if (success) {
       alerts.success('Repayment reversed and balance restored.')
+    } else if (paymentId === repaymentId) {
+      setReversingLinkedPayment(null)
     }
     return success
   }
@@ -136,6 +184,13 @@ export default function Debts() {
     <>
       <div className="space-y-8">
         <DebtsHeader onAddDebt={() => setAddModalOpen(true)} />
+
+        {repaymentId && !linkedHistoryPending && !openLinkedHistory && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-700">
+            <p role="status">This repayment is unavailable.</p>
+            <button type="button" className="min-h-11 px-2 underline" onClick={closeLinkedHistory}>Dismiss</button>
+          </div>
+        )}
 
         {loading ? (
           <DebtsSkeleton />
@@ -154,8 +209,12 @@ export default function Debts() {
               onAddDebt={() => setAddModalOpen(true)}
               onAddPurchase={(debt) => setChargingDebt(debt)}
               onArchive={handleArchive}
+              onDelete={saving ? undefined : handleDelete}
               onEdit={(debt) => setEditingDebt(debt)}
-              onHistory={(debt) => setHistoryDebt(debt)}
+              onHistory={(debt) => {
+                closeLinkedHistory()
+                setHistoryDebtId(debt.id)
+              }}
               onPay={(debt) => setPayingDebt(debt)}
               onUnarchive={handleUnarchive}
             />
@@ -206,10 +265,12 @@ export default function Debts() {
 
         {historyDebt && (
           <DebtPaymentHistoryModal
-            charges={charges}
+            key={historyDebt.id}
+            charges={openLinkedHistory?.charges ?? charges}
             debt={historyDebt}
-            payments={payments}
-            onClose={() => setHistoryDebt(null)}
+            payments={openLinkedHistory?.payments ?? payments}
+            selectedPaymentId={openLinkedHistory?.payment.id}
+            onClose={closeHistory}
             onReverse={handleReverse}
             onVoidCharge={handleVoidCharge}
             saving={saving}

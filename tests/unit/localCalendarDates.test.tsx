@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDebtsData } from '@/hooks/useDebtsData'
 import { addDays, daysUntil, toDateInputValue } from '@/lib/date'
 import { AddChargeModal } from '@/sections/debts/AddChargeModal'
-import { DebtCard } from '@/sections/debts/DebtCard'
+import { DebtRow } from '@/sections/debts/DebtRow'
 import { PayDebtModal } from '@/sections/debts/PayDebtModal'
 import { fetchDebts } from '@/services/debtsService'
 import type { Debt } from '@/types'
@@ -15,6 +15,7 @@ import type { Debt } from '@/types'
 vi.mock('@/services/debtsService', () => ({
   addDebtCharge: vi.fn(),
   archiveDebt: vi.fn(),
+  removeDebt: vi.fn().mockResolvedValue(undefined),
   createDebt: vi.fn(),
   fetchDebtCharges: vi.fn().mockResolvedValue([]),
   fetchDebtPayments: vi.fn().mockResolvedValue([]),
@@ -126,12 +127,12 @@ describe('debt card due date west of UTC', () => {
 
   it('shows a debt due today as due today and formats the due date on the right day', () => {
     const { rerender } = render(
-      <DebtCard debt={{ ...baseDebt, dueDate: '2026-10-04' }} onPay={vi.fn()} onHistory={vi.fn()} />,
+      <table><tbody><DebtRow debt={{ ...baseDebt, dueDate: '2026-10-04' }} onPay={vi.fn()} onHistory={vi.fn()} /></tbody></table>,
     )
 
     expect(screen.getByText('Due today')).toBeInTheDocument()
 
-    rerender(<DebtCard debt={{ ...baseDebt, dueDate: '2026-10-20' }} onPay={vi.fn()} onHistory={vi.fn()} />)
+    rerender(<table><tbody><DebtRow debt={{ ...baseDebt, dueDate: '2026-10-20' }} onPay={vi.fn()} onHistory={vi.fn()} /></tbody></table>)
 
     expect(screen.getByText('Due Oct 20, 2026')).toBeInTheDocument()
   })

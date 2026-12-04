@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import { alerts } from '@/lib/alert'
 
-export function useErrorAlert(error: string | null) {
+export function useErrorAlert(error: string | null, showError = alerts.error) {
   const lastShownError = useRef<string | null>(null)
 
   useEffect(() => {
@@ -16,6 +16,6 @@ export function useErrorAlert(error: string | null) {
     }
 
     lastShownError.current = error
-    alerts.error(error)
-  }, [error])
+    showError(error)
+  }, [error, showError])
 }

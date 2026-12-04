@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { AddDebtModal } from '@/sections/debts/AddDebtModal'
-import { DebtCard } from '@/sections/debts/DebtCard'
+import { DebtRow } from '@/sections/debts/DebtRow'
 import { DebtPaymentHistoryModal } from '@/sections/debts/DebtPaymentHistoryModal'
 import type { Debt, DebtCharge, DebtPayment } from '@/types'
 
@@ -64,21 +64,21 @@ const payment: DebtPayment = {
   accountName: 'BDO Debit',
 }
 
-describe('DebtCard purchases', () => {
+describe('DebtRow purchases', () => {
   it('shows total charged, purchase count and an add purchase action', async () => {
     const user = userEvent.setup()
     const onAddPurchase = vi.fn()
     render(
-      <DebtCard
+      <table><tbody><DebtRow
         debt={atome}
         onAddPurchase={onAddPurchase}
         onHistory={vi.fn()}
         onPay={vi.fn()}
         purchaseCount={2}
-      />,
+      /></tbody></table>,
     )
 
-    expect(screen.getByText(/Total charged: ₱70\.00/)).toBeInTheDocument()
+    expect(screen.getByText(/Total ₱70\.00/)).toBeInTheDocument()
     expect(screen.getByText('2 purchases')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Add purchase' }))
@@ -87,12 +87,12 @@ describe('DebtCard purchases', () => {
 
   it('hides add purchase for archived debts and the count for a single purchase', () => {
     render(
-      <DebtCard
+      <table><tbody><DebtRow
         debt={{ ...atome, status: 'archived' }}
         onAddPurchase={vi.fn()}
         onHistory={vi.fn()}
         purchaseCount={1}
-      />,
+      /></tbody></table>,
     )
 
     expect(screen.queryByRole('button', { name: 'Add purchase' })).not.toBeInTheDocument()

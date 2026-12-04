@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { setupAuthenticatedMocks } from './helpers/authMock'
 import { createDebtReportingFixture } from '../helpers/debtReportingFixture'
+import { openDebtAction } from './helpers/debtActions'
 
 // Add Purchase is the pilot for ModalFrame's native <dialog> mode.
 async function mockDebts(page: Page) {
@@ -18,9 +19,7 @@ async function openAddPurchase(page: Page) {
   await setupAuthenticatedMocks(page)
   await mockDebts(page)
   await page.goto('/debts')
-  const opener = page.getByRole('article', { name: 'Debt: Atome' }).getByTitle('Add purchase')
-  await expect(opener).toBeVisible()
-  await opener.click()
+  const opener = await openDebtAction(page.getByRole('row', { name: 'Debt: Atome' }), 'Add purchase')
   const dialog = page.getByRole('dialog', { name: /Add Purchase: Atome/i })
   await expect(dialog).toBeVisible()
 
@@ -63,7 +62,7 @@ test('closes from the close button and from a backdrop click', async ({ page }) 
   await dialog.getByRole('button', { name: 'Close add purchase dialog' }).click()
   await expect(page.locator('dialog[open]')).toHaveCount(0)
 
-  await page.getByRole('article', { name: 'Debt: Atome' }).getByTitle('Add purchase').click()
+  await openDebtAction(page.getByRole('row', { name: 'Debt: Atome' }), 'Add purchase')
   await expect(page.getByRole('dialog', { name: /Add Purchase: Atome/i })).toBeVisible()
   await page.mouse.click(2, 2)
   await expect(page.locator('dialog[open]')).toHaveCount(0)
@@ -74,7 +73,7 @@ test('closes from the close button and from a backdrop click', async ({ page }) 
 test('the success alert survives the dialog closing and is on top', async ({ page }) => {
   await setupAuthenticatedMocks(page)
   await page.goto('/debts')
-  await page.getByRole('button', { name: 'Add purchase' }).first().click()
+  await openDebtAction(page.getByRole('row', { name: 'Debt: Atome' }), 'Add purchase')
   const dialog = page.getByRole('dialog', { name: /Add Purchase: Atome/i })
   await expect(dialog).toBeVisible()
 

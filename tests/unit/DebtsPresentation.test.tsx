@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { DebtCard } from '@/sections/debts/DebtCard'
+import { DebtRow } from '@/sections/debts/DebtRow'
 import { DebtsListSection } from '@/sections/debts/DebtsListSection'
 import { DebtsSummarySection } from '@/sections/debts/DebtsSummarySection'
 import type { Debt } from '@/types'
@@ -58,17 +58,17 @@ describe('Debts Presentation', () => {
     })
   })
 
-  describe('DebtCard', () => {
+  describe('DebtRow', () => {
     it('renders provider name, debt type, progress, and pay button', () => {
       const onPay = vi.fn()
       const onHistory = vi.fn()
 
       render(
-        <DebtCard
+        <table><tbody><DebtRow
           debt={mockDebts[0]}
           onPay={onPay}
           onHistory={onHistory}
-        />,
+        /></tbody></table>,
       )
 
       expect(screen.getByText('Atome BNPL')).toBeInTheDocument()

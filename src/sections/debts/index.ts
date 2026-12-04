@@ -1,6 +1,5 @@
 export * from '@/sections/debts/AddChargeModal'
 export * from '@/sections/debts/AddDebtModal'
-export * from '@/sections/debts/DebtCard'
 export * from '@/sections/debts/DebtPaymentHistoryModal'
 export * from '@/sections/debts/DebtsHeader'
 export * from '@/sections/debts/DebtsListSection'

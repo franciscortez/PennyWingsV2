@@ -90,6 +90,7 @@ vi.mock('@/services/debtsService', () => ({
     .fn()
     .mockResolvedValue({ id: 'charge-new', outstanding_amount: 4050 }),
   archiveDebt: vi.fn().mockResolvedValue(undefined),
+  removeDebt: vi.fn().mockResolvedValue(undefined),
   createDebt: vi.fn().mockResolvedValue({ id: 'debt-new' }),
   fetchDebtCharges: vi.fn().mockImplementation(() => Promise.resolve(mockCharges)),
   voidDebtCharge: vi.fn().mockResolvedValue(undefined),

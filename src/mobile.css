@@ -207,16 +207,16 @@
     transform: none;
   }
 
-  body.swal2-toast-shown:has(.mobile-navigation-shell:not([hidden])) > .swal2-container.mobile-alert-toast.swal2-top-end {
+  body.swal2-toast-shown:has(.mobile-navigation-shell:not([hidden])) > .swal2-container.mobile-alert-toast.swal2-top-end:not(.mobile-alert-top) {
     bottom: calc(var(--mobile-dock-height) + var(--mobile-safe-bottom) + .75rem);
   }
 
   /* Toasts clear the quick add button as well as the dock. */
-  body.swal2-toast-shown:has(.mobile-navigation-shell:not([hidden])):has(.quick-add-fab:not([hidden])) > .swal2-container.mobile-alert-toast.swal2-top-end {
+  body.swal2-toast-shown:has(.mobile-navigation-shell:not([hidden])):has(.quick-add-fab:not([hidden])) > .swal2-container.mobile-alert-toast.swal2-top-end:not(.mobile-alert-top) {
     bottom: calc(var(--mobile-dock-height) + var(--mobile-safe-bottom) + var(--quick-add-gap) + var(--quick-add-size) + .75rem);
   }
 
-  html[data-keyboard="true"] body.swal2-toast-shown > .swal2-container.mobile-alert-toast.swal2-top-end {
+  html[data-keyboard="true"] body.swal2-toast-shown > .swal2-container.mobile-alert-toast.swal2-top-end:not(.mobile-alert-top) {
     bottom: calc(100dvh - var(--app-viewport-height, 100dvh) - var(--app-viewport-top, 0px) + .75rem);
   }
 
@@ -225,10 +225,43 @@
     --swal2-toast-show-animation: mobile-form-sheet-in 180ms ease-out;
     --swal2-toast-hide-animation: mobile-alert-out 120ms ease-in forwards;
   }
+
+  body > .mobile-alert-confirm.mobile-alert-top {
+    align-items: flex-start;
+    padding: max(12px, var(--mobile-safe-top)) max(12px, var(--mobile-safe-right)) 12px max(12px, var(--mobile-safe-left));
+  }
+
+  body > .mobile-alert-confirm.mobile-alert-top .swal2-popup {
+    align-self: flex-start;
+    max-width: 28rem;
+    border-radius: 1.5rem;
+    padding-bottom: 1.5rem;
+    --swal2-show-animation: mobile-top-alert-in 180ms ease-out;
+    --swal2-hide-animation: mobile-top-alert-out 120ms ease-in forwards;
+  }
+
+  body.swal2-toast-shown > .swal2-container.mobile-alert-toast.mobile-alert-top.swal2-top-end {
+    top: calc(var(--app-viewport-top, 0px) + max(12px, var(--mobile-safe-top)));
+    bottom: auto;
+  }
+
+  .mobile-alert-toast.mobile-alert-top .swal2-toast {
+    --swal2-toast-show-animation: mobile-top-alert-in 180ms ease-out;
+    --swal2-toast-hide-animation: mobile-top-alert-out 120ms ease-in forwards;
+  }
 }
 
 @keyframes mobile-alert-out {
   to { opacity: 0; transform: translateY(16px); }
+}
+
+@keyframes mobile-top-alert-in {
+  from { opacity: .5; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mobile-top-alert-out {
+  to { opacity: 0; transform: translateY(-12px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

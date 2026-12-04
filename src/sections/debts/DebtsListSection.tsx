@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Plus, Search, SlidersHorizontal } from 'lucide-react'
 
 import { AppButton } from '@/components/ui/Button'
 import { fieldInput } from '@/components/ui/fieldStyles'
-import { textMuted } from '@/components/ui/surfaces'
-import { DebtCard } from '@/sections/debts/DebtCard'
+import { surface, textMuted } from '@/components/ui/surfaces'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { DebtRow } from '@/sections/debts/DebtRow'
 import type { Debt, DebtCharge, DebtStatus, DebtType } from '@/types'
 
 type DebtsListSectionProps = {
@@ -13,6 +14,7 @@ type DebtsListSectionProps = {
   onAddDebt: () => void
   onAddPurchase?: (debt: Debt) => void
   onArchive: (debt: Debt) => void
+  onDelete?: (debt: Debt) => Promise<boolean>
   onEdit: (debt: Debt) => void
   onHistory: (debt: Debt) => void
   onPay: (debt: Debt) => void
@@ -25,6 +27,7 @@ export function DebtsListSection({
   onAddDebt,
   onAddPurchase,
   onArchive,
+  onDelete,
   onEdit,
   onHistory,
   onPay,
@@ -33,6 +36,15 @@ export function DebtsListSection({
   const [activeTab, setActiveTab] = useState<DebtStatus>('outstanding')
   const [searchQuery, setSearchQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<DebtType | 'all'>('all')
+  const compact = useMediaQuery('(max-width: 767px)')
+  const showFinancialColumns = useMediaQuery('(min-width: 1024px)')
+  const archivedTabRef = useRef<HTMLButtonElement>(null)
+
+  const handleDelete = async (debt: Debt) => {
+    if (await onDelete?.(debt) && document.activeElement === document.body) {
+      archivedTabRef.current?.focus({ preventScroll: true })
+    }
+  }
 
   const purchaseCounts = useMemo(() => {
     const byDebt: Record<string, number> = {}
@@ -94,6 +106,7 @@ export function DebtsListSection({
           <button
             type="button"
             onClick={() => setActiveTab('outstanding')}
+            aria-pressed={activeTab === 'outstanding'}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
               activeTab === 'outstanding'
                 ? 'bg-pink-700 text-white shadow-wing dark:bg-pink-600'
@@ -115,6 +128,7 @@ export function DebtsListSection({
           <button
             type="button"
             onClick={() => setActiveTab('paid')}
+            aria-pressed={activeTab === 'paid'}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
               activeTab === 'paid'
                 ? 'bg-pink-700 text-white shadow-wing dark:bg-pink-600'
@@ -136,6 +150,8 @@ export function DebtsListSection({
           <button
             type="button"
             onClick={() => setActiveTab('archived')}
+            ref={archivedTabRef}
+            aria-pressed={activeTab === 'archived'}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
               activeTab === 'archived'
                 ? 'bg-pink-700 text-white shadow-wing dark:bg-pink-600'
@@ -165,6 +181,7 @@ export function DebtsListSection({
             />
             <input
               type="text"
+              aria-label="Search debts"
               placeholder="Search debts..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -189,7 +206,6 @@ export function DebtsListSection({
         </div>
       </div>
 
-      {/* Debts Grid or Empty State */}
       {filteredDebts.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-pink-200 bg-white/60 p-12 text-center dark:border-slate-800 dark:bg-slate-900/60">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-pink-100 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300">
@@ -222,20 +238,42 @@ export function DebtsListSection({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredDebts.map((debt) => (
-            <DebtCard
-              key={debt.id}
-              debt={debt}
-              onAddPurchase={onAddPurchase}
-              purchaseCount={purchaseCounts[debt.id]}
-              onPay={onPay}
-              onHistory={onHistory}
-              onEdit={onEdit}
-              onArchive={onArchive}
-              onUnarchive={onUnarchive}
-            />
-          ))}
+        <div className={surface}>
+          <table aria-label="Debts" className="w-full table-fixed border-collapse text-sm">
+            <thead className={`text-xs ${textMuted}`}>
+              <tr>
+                <th scope="col" className="px-3 py-3 text-left font-medium sm:px-4">Debt</th>
+                <th scope="col" className="w-[34%] px-1.5 py-3 text-right font-medium sm:px-3 md:w-[26%] lg:w-[15%]">Outstanding</th>
+                {showFinancialColumns && (
+                  <>
+                    <th scope="col" className="w-[17%] px-3 py-3 text-right font-medium">Paid / Total</th>
+                    <th scope="col" className="w-[15%] px-3 py-3 text-left font-medium">Due</th>
+                  </>
+                )}
+                <th scope="col" className="w-14 py-3 pr-2 text-right font-medium sm:pr-3 md:w-48 xl:w-56">
+                  <span className="sr-only md:not-sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredDebts.map((debt) => (
+                <DebtRow
+                  key={debt.id}
+                  compact={compact}
+                  showFinancialColumns={showFinancialColumns}
+                  debt={debt}
+                  onAddPurchase={onAddPurchase}
+                  purchaseCount={purchaseCounts[debt.id]}
+                  onPay={onPay}
+                  onHistory={onHistory}
+                  onEdit={onEdit}
+                  onArchive={onArchive}
+                  onDelete={onDelete && handleDelete}
+                  onUnarchive={onUnarchive}
+                />
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </section>

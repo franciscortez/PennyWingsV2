@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { setupAuthenticatedMocks } from './helpers/authMock'
 import { pickSource } from './helpers/paymentPicker'
 import { createDebtReportingFixture } from '../helpers/debtReportingFixture'
+import { openDebtAction } from './helpers/debtActions'
 
 test.describe('Debts Page & Workflows', () => {
   test.beforeEach(async ({ page }) => {
@@ -83,6 +84,7 @@ test.describe('Debts Page & Workflows', () => {
   })
 
   test('shows repayments in transactions and dashboard spending and removes reversals', async ({ page }, testInfo) => {
+    test.setTimeout(60_000)
     const fixture = createDebtReportingFixture()
     // Overrides only this test's REST traffic. Auth still uses the shared mocks.
     await page.route('**/rest/v1/**', async route => {
@@ -138,7 +140,7 @@ test.describe('Debts Page & Workflows', () => {
       await expect(ledger.getByText(/^Debt repayment: Atome/).filter({ visible: true })).toHaveCount(repaymentCount)
     }
     const repay = async (amount: string) => {
-      await page.getByRole('button', { name: 'Pay', exact: true }).click()
+      await openDebtAction(page.getByRole('row', { name: 'Debt: Atome' }), 'Pay')
       const dialog = page.getByRole('dialog', { name: /Repay/i })
       await dialog.getByLabel('Payment Amount (PHP)').fill(amount)
       await dialog.getByLabel('Payment Date').fill(fixture.date)
@@ -154,7 +156,7 @@ test.describe('Debts Page & Workflows', () => {
     await assertTransactions()
     await navigate('/debts')
     await repay('1000')
-    await page.getByRole('button', { name: 'History', exact: true }).click()
+    await openDebtAction(page.getByRole('row', { name: 'Debt: Atome' }), 'History')
     let history = page.getByRole('dialog', { name: 'Activity: Atome' })
     await expect(history).toContainText('-₱1,000.00')
     await expect(history).toContainText('Separate debt installment')
@@ -169,23 +171,56 @@ test.describe('Debts Page & Workflows', () => {
     await navigate('/debts')
     await repay('2000')
     await page.getByRole('button', { name: /Settled/ }).click()
-    await expect(page.getByText('Atome', { exact: true })).toBeVisible()
+    const table = page.getByRole('table', { name: 'Debts' })
+    const debtRow = table.getByRole('row').filter({ hasText: 'Atome' })
+    await expect(debtRow).toBeVisible()
+    const actions = debtRow.getByRole('button', { name: 'Actions for Atome' })
+    await actions.click()
+    await expect(debtRow.getByRole('menuitem', { name: 'Delete debt' })).toHaveCount(0)
+    await debtRow.getByRole('menuitem', { name: 'Archive' }).click()
+    await page.getByRole('button', { name: 'Yes, Archive' }).click()
+    const archived = page.getByRole('button', { name: /^Archived/ })
+    await expect(archived).toHaveText('Archived1')
+    await archived.click()
+    await actions.press('ArrowDown')
+    await page.keyboard.press('End')
+    await expect(debtRow.getByRole('menuitem', { name: 'Delete debt' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    const confirmation = page.getByRole('dialog', { name: 'Delete debt?' })
+    await expect(confirmation).toContainText('Atome')
+    if (isMobileProject) {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
+    }
+    await confirmation.getByRole('button', { name: 'Cancel' }).click()
+    await expect(debtRow).toBeVisible()
+    await actions.click()
+    await debtRow.getByRole('menuitem', { name: 'Delete debt' }).click()
+    await confirmation.getByRole('button', { name: 'Delete debt' }).click()
+    await expect(archived).toHaveText('Archived0')
+    const deletionToast = page.getByText('Debt deleted from Debts.')
+    await expect(deletionToast).toBeVisible()
+    if (isMobileProject) expect((await deletionToast.boundingBox())?.y).toBeLessThan(80)
+    await page.reload()
+    await archived.click()
+    await expect(page.getByRole('heading', { name: 'No archived debts' })).toBeVisible()
     await navigate('/dashboard')
     await assertDashboard('₱2,000.00', 20, '₱3,100', -55, 4)
     await navigate('/transactions')
     await assertTransactions(2)
 
-    await navigate('/debts')
-    await page.getByRole('button', { name: /Settled/ }).click()
-    await page.getByRole('button', { name: 'History', exact: true }).click()
+    const finalExpense = page.getByRole('region', { name: 'Transactions', exact: true })
+      .locator('tr, article').filter({ hasText: '2,000.00' }).filter({ hasText: 'Debt repayment: Atome' })
+    await finalExpense.getByRole('link', { name: 'Manage in Debts' }).click()
     history = page.getByRole('dialog', { name: 'Activity: Atome' })
     const finalPayment = history.getByRole('listitem').filter({ hasText: '-₱2,000.00' })
+    await expect(finalPayment).toHaveAttribute('aria-current', 'true')
     await finalPayment.getByRole('button', { name: 'Reverse', exact: true }).click()
     await finalPayment.getByRole('button', { name: 'Confirm Reversal' }).click()
     await expect(finalPayment).toContainText('Reversed')
     await history.getByRole('button', { name: 'Close', exact: true }).click()
     await page.getByRole('button', { name: /Active/ }).click()
-    await expect(page.getByRole('button', { name: 'Pay', exact: true })).toBeVisible()
+    const reopened = page.getByRole('row', { name: 'Debt: Atome' })
+    await expect(reopened).toContainText('₱2,000.00')
     await navigate('/dashboard')
     await assertDashboard('₱4,000.00', 40, '₱1,100', 45, 3)
     await page.reload()
@@ -194,8 +229,105 @@ test.describe('Debts Page & Workflows', () => {
     await assertTransactions(1)
     expect(fixture.unexpectedRequests).toEqual([])
     expect(fixture.rpcCalls.map(call => call.name)).toEqual([
-      'pay_debt_checked', 'pay_debt_checked', 'reverse_debt_payment_checked',
+      'pay_debt_checked', 'pay_debt_checked', 'archive_debt_checked', 'remove_debt_checked', 'reverse_debt_payment_checked',
     ])
+  })
+
+  test('filters archived debt rows and keeps a row visible when deletion is rejected', async ({ page }, testInfo) => {
+    const fixture = createDebtReportingFixture()
+    await page.route('**/rest/v1/debts?*', async (route) => {
+      const base = (fixture.respond('GET', route.request().url()).body as object[])[0]
+      await route.fulfill({ json: [
+        { ...base, status: 'archived', outstanding_amount: 0, provider_name: 'Paid provider' },
+        { ...base, id: 'debt-2', status: 'archived', debt_type: 'credit_card', provider_name: 'Owing provider' },
+      ] })
+    })
+    await page.route('**/rest/v1/rpc/remove_debt_checked', route => route.fulfill({
+      status: 400,
+      json: { code: '22023', message: 'Only your fully settled archived debts can be deleted.' },
+    }))
+    await page.goto('/debts')
+    await page.getByRole('button', { name: /^Archived/ }).click()
+    const owing = page.getByRole('row', { name: 'Debt: Owing provider' })
+    await owing.getByRole('button', { name: 'Actions for Owing provider' }).click()
+    await expect(owing.getByRole('menuitem', { name: 'Delete debt' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('combobox', { name: 'Filter by debt type' }).selectOption('credit_card')
+    const paid = page.getByRole('row', { name: 'Debt: Paid provider' })
+    await expect(paid).toHaveCount(0)
+    await expect(owing).toBeVisible()
+    await page.getByRole('combobox', { name: 'Filter by debt type' }).selectOption('all')
+    await page.getByRole('textbox', { name: 'Search debts' }).fill('Paid provider')
+    await expect(owing).toHaveCount(0)
+    await paid.getByRole('button', { name: 'Actions for Paid provider' }).click()
+    await paid.getByRole('menuitem', { name: 'Delete debt' }).click()
+    const confirmation = page.getByRole('dialog', { name: 'Delete debt?' })
+    await expect(confirmation).toBeVisible()
+    const isMobile = testInfo.project.name.startsWith('Mobile')
+    if (isMobile) {
+      await expect.poll(() => confirmation.evaluate((popup) => {
+        const viewport = window.visualViewport
+        const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight
+        return Math.abs(bottom - popup.getBoundingClientRect().bottom)
+      })).toBeLessThan(16)
+    }
+    await confirmation.getByRole('button', { name: 'Delete debt' }).click()
+    const error = page.getByText(/Unable to delete|Only your fully settled/)
+    await expect(error).toBeVisible()
+    if (isMobile) await expect.poll(async () => (await error.boundingBox())?.y ?? Infinity).toBeLessThan(80)
+    await expect(paid).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Archived/ })).toHaveText('Archived2')
+  })
+
+  test('opens the exact older repayment for a same-name debt outside the list', async ({ page }) => {
+    const fixture = createDebtReportingFixture()
+    const rest = 'http://127.0.0.1:54321/rest/v1/'
+    fixture.respond('POST', `${rest}rpc/pay_debt_checked`, {
+      p_debt_id: 'debt-1', p_card_id: 'card-1', p_payment_method: 'card', p_amount: 3000, p_note: 'Recent installment',
+    })
+    const [debt] = fixture.respond('GET', `${rest}debts`).body as object[]
+    const [payment] = fixture.respond('GET', `${rest}debt_payments`).body as object[]
+    const [expense] = fixture.respond('GET', `${rest}transactions`).body as object[]
+    const olderDebt = { ...debt, id: 'older-debt', status: 'archived', removed_at: `${fixture.date}T00:00:00Z` }
+    const olderPayment = { ...payment, id: 'older-payment', debt_id: olderDebt.id, amount: 750, note: 'Older installment' }
+    const olderExpense = {
+      ...expense, id: 'older-expense', debt_payment_id: olderPayment.id, amount: 750, description: 'Debt repayment: Atome — Older installment',
+    }
+
+    await page.route('**/rest/v1/**', async (route) => {
+      const request = route.request()
+      const resource = new URL(request.url())
+      if (resource.pathname.endsWith('/profiles')) return route.fallback()
+      const reply = fixture.respond(request.method(), request.url())
+      const id = resource.searchParams.get('id')
+      const debtId = resource.searchParams.get('debt_id')
+      if (resource.pathname.endsWith('/debts') && id === 'eq.older-debt') reply.body = [olderDebt]
+      if (resource.pathname.endsWith('/debt_payments')) {
+        if (id === 'eq.older-payment' || debtId === 'eq.older-debt') reply.body = [olderPayment]
+        if (id === 'eq.reversed-payment') reply.body = [{ ...olderPayment, id: 'reversed-payment', status: 'reversed' }]
+      }
+      if (resource.pathname.endsWith('/transactions') && Array.isArray(reply.body)) reply.body.push(olderExpense)
+      await route.fulfill({
+        status: reply.status,
+        headers: reply.headers,
+        contentType: 'application/json',
+        body: request.method() === 'HEAD' ? '' : JSON.stringify(reply.body),
+      })
+    })
+
+    await page.goto('/transactions')
+    const olderEntry = page.locator('tr, article').filter({ hasText: 'Debt repayment: Atome — Older installment' })
+    await olderEntry.getByRole('link', { name: 'Manage in Debts' }).click()
+    const history = page.getByRole('dialog', { name: 'Activity: Atome' })
+    await expect(history.getByRole('listitem').filter({ hasText: 'Older installment' })).toHaveAttribute('aria-current', 'true')
+    await expect(history).not.toContainText('Recent installment')
+    await history.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(page).toHaveURL(/\/debts$/)
+
+    await page.goto('/debts?repayment=reversed-payment')
+    await expect(page.getByRole('status').filter({ hasText: 'This repayment is unavailable.' })).toBeVisible()
+    await expect(history).toHaveCount(0)
   })
 
   test('adds a purchase to an existing provider and shows the new balance preview', async ({

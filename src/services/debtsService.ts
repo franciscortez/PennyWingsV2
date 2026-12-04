@@ -112,6 +112,7 @@ export const fetchDebts = async (status?: DebtStatus | 'all'): Promise<Debt[]> =
     .from('debts')
     .select('*')
     .retry(false)
+    .is('removed_at', null)
     .order('created_at', { ascending: false })
 
   if (status && status !== 'all') {
@@ -125,21 +126,23 @@ export const fetchDebts = async (status?: DebtStatus | 'all'): Promise<Debt[]> =
   return (data ?? []).map(mapDebt)
 }
 
-export const fetchDebtById = async (id: string): Promise<Debt> => {
-  const { data, error } = await supabase
+const queryDebtById = (id: string) =>
+  supabase
     .from('debts')
     .select('*')
     .retry(false)
     .eq('id', id)
-    .single()
+
+export const fetchDebtById = async (id: string): Promise<Debt> => {
+  const { data, error } = await queryDebtById(id).single()
 
   if (error) throw AppError.from(error)
 
   return mapDebt(data)
 }
 
-export const fetchDebtPayments = async (debtId?: string): Promise<DebtPayment[]> => {
-  let query = supabase
+const queryDebtPayments = () =>
+  supabase
     .from('debt_payments')
     .select(`
       id, debt_id, user_id, amount, payment_date, payment_method,
@@ -148,6 +151,9 @@ export const fetchDebtPayments = async (debtId?: string): Promise<DebtPayment[]>
       wallet:e_wallets!debt_payments_wallet_id_fkey(wallet_name)
     `)
     .retry(false)
+
+export const fetchDebtPayments = async (debtId?: string): Promise<DebtPayment[]> => {
+  let query = queryDebtPayments()
     .order('payment_date', { ascending: false })
     .order('created_at', { ascending: false })
 
@@ -179,6 +185,29 @@ export const fetchDebtCharges = async (debtId?: string): Promise<DebtCharge[]> =
   if (error) throw AppError.from(error)
 
   return (data ?? []).map(mapDebtCharge)
+}
+
+export const fetchLinkedDebtHistory = async (paymentId: string) => {
+  const { data, error } = await queryDebtPayments().eq('id', paymentId).maybeSingle().overrideTypes<RawDebtPaymentRow>()
+  if (error) throw AppError.from(error)
+  if (!data) return null
+
+  const selectedPayment = mapDebtPayment(data)
+  const { debtId } = selectedPayment
+  const [debtResult, payments, charges] = await Promise.all([
+    queryDebtById(debtId).maybeSingle(),
+    fetchDebtPayments(debtId),
+    fetchDebtCharges(debtId),
+  ])
+  if (debtResult.error) throw AppError.from(debtResult.error)
+  if (!debtResult.data) return null
+
+  return {
+    debt: mapDebt(debtResult.data),
+    payment: selectedPayment,
+    payments: [selectedPayment, ...payments.filter((payment) => payment.id !== paymentId)],
+    charges,
+  }
 }
 
 export const addDebtCharge = async (
@@ -250,6 +279,12 @@ export const unarchiveDebt = async (id: string): Promise<void> => {
   const { error } = await supabase.rpc('unarchive_debt_checked', { p_id: id })
 
   if (error) throw AppError.from(error)
+}
+
+export const removeDebt = async (id: string): Promise<void> => {
+  const { error } = await supabase.rpc('remove_debt_checked', { p_id: id })
+
+  if (error) throw AppError.from(error, 'Unable to delete this debt. Check that it is fully settled and archived.')
 }
 
 export const payDebt = async (

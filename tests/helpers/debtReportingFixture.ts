@@ -18,7 +18,7 @@ export function createDebtReportingFixture(balance = 5000) {
   const debt: Tables<'debts'> = {
     id: 'debt-1', user_id: 'test-user-id', provider_name: 'Atome', debt_type: 'bnpl',
     original_amount: 3000, outstanding_amount: 3000, due_date: null, note: null,
-    status: 'outstanding', paid_at: null, created_at: timestamp, updated_at: timestamp,
+    status: 'outstanding', paid_at: null, removed_at: null, created_at: timestamp, updated_at: timestamp,
   }
   const categories = [
     { id: 'cat-1', name: 'Salary', type: 'income', icon: 'wallet', color: '#10b981' },
@@ -92,13 +92,25 @@ export function createDebtReportingFixture(balance = 5000) {
         if (!payment || payment.status !== 'completed') return error('22023', 'Invalid reversal.')
         card.balance += payment.amount
         debt.outstanding_amount += payment.amount
-        debt.status = 'outstanding'
+        if (debt.status !== 'archived' || debt.removed_at) debt.status = 'outstanding'
+        debt.removed_at = null
         debt.paid_at = null
         payment.status = 'reversed'
         payment.reversed_at = timestamp
         payment.reversal_reason = String(args.p_reason ?? '') || null
         const transactionIndex = transactions.findIndex(row => row.debt_payment_id === payment.id)
         if (transactionIndex >= 0) transactions.splice(transactionIndex, 1)
+        return { status: 200, body: null }
+      }
+      if (name === 'archive_debt_checked' && args.p_id === debt.id) {
+        debt.status = 'archived'
+        return { status: 200, body: null }
+      }
+      if (name === 'remove_debt_checked') {
+        if (args.p_id !== debt.id || debt.status !== 'archived' || debt.outstanding_amount !== 0) {
+          return error('22023', 'Only your fully settled archived debts can be deleted.')
+        }
+        debt.removed_at ??= timestamp
         return { status: 200, body: null }
       }
     }
@@ -122,6 +134,7 @@ export function createDebtReportingFixture(balance = 5000) {
         // Honor the filters sent by real services, including expense-only calendar reads.
         for (const [key, filter] of url.searchParams) {
           if (filter.startsWith('eq.')) result = result.filter(row => String(row[key]) === filter.slice(3))
+          if (filter === 'is.null') result = result.filter(row => row[key] == null)
           if (filter.startsWith('gte.')) result = result.filter(row => String(row[key]) >= filter.slice(4))
           if (filter.startsWith('lte.')) result = result.filter(row => String(row[key]) <= filter.slice(4))
           if (filter.startsWith('lt.')) result = result.filter(row => String(row[key]) < filter.slice(3))

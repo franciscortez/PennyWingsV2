@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { setupAuthenticatedMocks } from './helpers/authMock'
 import { createDebtReportingFixture } from '../helpers/debtReportingFixture'
 import { openNewTransactionForm } from './helpers/newTransaction'
+import { openDebtAction } from './helpers/debtActions'
 
 test.use({ viewport: { width: 390, height: 844 } })
 test.beforeEach(async ({ page }) => { await setupAuthenticatedMocks(page) })
@@ -255,12 +256,12 @@ test('debts filter bar keeps the type filter readable on tablet and desktop widt
 test('debt modal date fields stay inside the modal on iPhone', async ({ page }) => {
   await mockDebts(page)
   await page.goto('/debts')
-  const card = page.getByRole('article', { name: 'Debt: Atome' })
-  await expect(card).toBeVisible()
-  const flows: { name: string; open: () => Promise<void> }[] = [
-    { name: 'Pay', open: () => card.getByRole('button', { name: 'Pay', exact: true }).click() },
+  const row = page.getByRole('row', { name: 'Debt: Atome' })
+  await expect(row).toBeVisible()
+  const flows: { name: string; open: () => Promise<unknown> }[] = [
+    { name: 'Pay', open: () => openDebtAction(row, 'Pay') },
     { name: 'Add Debt', open: () => page.getByRole('button', { name: 'Add Debt' }).click() },
-    { name: 'Add purchase', open: () => card.getByTitle('Add purchase').click() },
+    { name: 'Add purchase', open: () => openDebtAction(row, 'Add purchase') },
   ]
   for (const flow of flows) {
     await flow.open()

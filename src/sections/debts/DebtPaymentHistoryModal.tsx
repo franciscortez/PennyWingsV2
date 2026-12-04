@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   Calendar,
@@ -25,6 +25,7 @@ type DebtPaymentHistoryModalProps = {
   onVoidCharge?: (chargeId: string, reason?: string) => Promise<boolean>
   payments: DebtPayment[]
   saving: boolean
+  selectedPaymentId?: string
 }
 
 type PendingAction = { id: string; kind: 'reverse' | 'void' } | null
@@ -58,9 +59,15 @@ export function DebtPaymentHistoryModal({
   onVoidCharge,
   payments,
   saving,
+  selectedPaymentId,
 }: DebtPaymentHistoryModalProps) {
   const [pending, setPending] = useState<PendingAction>(null)
   const [reason, setReason] = useState<string>('')
+  const selectedPaymentRef = useRef<HTMLLIElement>(null)
+
+  useEffect(() => {
+    selectedPaymentRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [selectedPaymentId])
 
   const activity = useMemo<DebtActivityItem[]>(() => {
     const items: DebtActivityItem[] = [
@@ -272,9 +279,15 @@ export function DebtPaymentHistoryModal({
                 const { payment } = item
                 const isReversed = payment.status === 'reversed'
                 const isPending = pending?.kind === 'reverse' && pending.id === payment.id
+                const isSelected = payment.id === selectedPaymentId
 
                 return (
-                  <li key={`payment-${payment.id}`} className={`rounded-2xl border p-4 transition-all ${rowTone(isReversed)}`}>
+                  <li
+                    key={`payment-${payment.id}`}
+                    ref={isSelected ? selectedPaymentRef : undefined}
+                    aria-current={isSelected || undefined}
+                    className={`rounded-2xl border p-4 transition-all ${rowTone(isReversed)} ${isSelected ? 'ring-2 ring-pink-500 ring-inset' : ''}`}
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">

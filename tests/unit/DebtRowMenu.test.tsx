@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { DebtCard } from '@/sections/debts/DebtCard'
+import { DebtRow } from '@/sections/debts/DebtRow'
 import type { Debt } from '@/types'
 
 const debt: Debt = {
@@ -20,15 +20,15 @@ const debt: Debt = {
   updatedAt: '2026-10-01T00:00:00Z',
 }
 
-const renderCard = (overrides: Partial<Parameters<typeof DebtCard>[0]> = {}) => {
+const renderCard = (overrides: Partial<Parameters<typeof DebtRow>[0]> = {}) => {
   const handlers = { onArchive: vi.fn(), onEdit: vi.fn(), onHistory: vi.fn(), onPay: vi.fn() }
 
-  render(<DebtCard debt={debt} {...handlers} {...overrides} />)
+  render(<table><tbody><DebtRow debt={debt} {...handlers} {...overrides} /></tbody></table>)
 
-  return { ...handlers, trigger: screen.queryByRole('button', { name: 'Debt actions' }) }
+  return { ...handlers, trigger: screen.queryByRole('button', { name: 'Actions for Atome' }) }
 }
 
-describe('DebtCard actions menu', () => {
+describe('DebtRow actions menu', () => {
   it('exposes menu semantics on the trigger', async () => {
     const user = userEvent.setup()
     const { trigger } = renderCard()

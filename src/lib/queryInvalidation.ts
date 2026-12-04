@@ -42,6 +42,7 @@ export const invalidateDebtCaches = (
   Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.debts(userId) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.debtHistory(userId) }),
     queryClient.invalidateQueries({ queryKey: ['debtCharges', userId] }),
     queryClient.invalidateQueries({ queryKey: ['debtPayments', userId] }),
     queryClient.invalidateQueries({ queryKey: queryKeys.accounts(userId) }),

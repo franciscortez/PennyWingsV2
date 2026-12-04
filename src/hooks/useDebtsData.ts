@@ -8,6 +8,7 @@ import {
 
 import { queryKeys } from '@/lib/queryClient'
 import { addDays, toDateInputValue } from '@/lib/date'
+import { AppError } from '@/lib/errors'
 import { invalidateDebtCaches } from '@/lib/queryInvalidation'
 import {
   addDebtCharge as addDebtChargeService,
@@ -16,13 +17,16 @@ import {
   fetchDebtCharges,
   fetchDebtPayments,
   fetchDebts,
+  fetchLinkedDebtHistory,
   payDebt as payDebtService,
+  removeDebt as removeDebtService,
   reverseDebtPayment as reverseDebtPaymentService,
   unarchiveDebt as unarchiveDebtService,
   updateDebt as updateDebtService,
   voidDebtCharge as voidDebtChargeService,
 } from '@/services/debtsService'
 import type {
+  Debt,
   DebtChargeValues,
   DebtCreateValues,
   DebtPayMutationValues,
@@ -34,6 +38,7 @@ import type {
 export function useDebtsData(
   userId: string | undefined,
   statusFilter: DebtStatus | 'all' = 'all',
+  linkedPaymentId?: string | null,
 ) {
   const queryClient = useQueryClient()
 
@@ -56,6 +61,12 @@ export function useDebtsData(
     enabled: Boolean(userId),
     queryFn: () => fetchDebtCharges(),
     queryKey: queryKeys.debtCharges(userId ?? 'anonymous'),
+  })
+
+  const linkedHistoryQuery = useQuery({
+    enabled: Boolean(userId && linkedPaymentId),
+    queryFn: () => linkedPaymentId ? fetchLinkedDebtHistory(linkedPaymentId) : Promise.resolve(null),
+    queryKey: [...queryKeys.debtHistory(userId ?? 'anonymous'), linkedPaymentId],
   })
 
   const refreshDebtCaches = useCallback(async () => {
@@ -82,6 +93,17 @@ export function useDebtsData(
   const unarchiveMutation = useMutation({
     mutationFn: (id: string) => unarchiveDebtService(id),
     onSuccess: refreshDebtCaches,
+  })
+
+  const removeMutation = useMutation({
+    mutationFn: removeDebtService,
+    onSuccess: async (_data, id) => {
+      if (!userId) return
+      queryClient.setQueriesData<Debt[]>({ queryKey: queryKeys.debts(userId) }, (records) =>
+        records?.filter((debt) => debt.id !== id),
+      )
+      await refreshDebtCaches()
+    },
   })
 
   const payMutation = useMutation({
@@ -211,6 +233,15 @@ export function useDebtsData(
     [payMutation],
   )
 
+  const removeDebt = async (id: string) => {
+    try {
+      await removeMutation.mutateAsync(id)
+      return { error: null }
+    } catch (error) {
+      return { error: AppError.from(error, 'Unable to delete this debt.') }
+    }
+  }
+
   const reversePayment = useCallback(
     async (paymentId: string, reason?: string): Promise<boolean> => {
       try {
@@ -263,6 +294,8 @@ export function useDebtsData(
     debts,
     dueSoonCount: stats.dueSoonCount,
     hasLoadedData: debtsQuery.data !== undefined && !debtsQuery.isPlaceholderData && paymentsQuery.data !== undefined && chargesQuery.data !== undefined,
+    linkedHistory: linkedHistoryQuery.data,
+    linkedHistoryPending: Boolean(linkedPaymentId && linkedHistoryQuery.isPending),
     editDebt,
     error: userId ? error : null,
     loading:
@@ -271,12 +304,14 @@ export function useDebtsData(
     payDebt,
     payments,
     reload: refreshDebtCaches,
+    removeDebt,
     reversePayment,
     saving:
       addMutation.isPending ||
       editMutation.isPending ||
       archiveMutation.isPending ||
       unarchiveMutation.isPending ||
+      removeMutation.isPending ||
       payMutation.isPending ||
       reverseMutation.isPending ||
       addChargeMutation.isPending ||

@@ -88,7 +88,7 @@ describe('TransactionsTable UI Component', () => {
     expect(screen.queryByRole('button', { name: 'Delete transaction' })).toBeNull()
     const links = screen.getAllByRole('link', { name: 'Manage in Debts' })
     expect(links).toHaveLength(2)
-    for (const link of links) expect(link).toHaveAttribute('href', '/debts')
+    for (const link of links) expect(link).toHaveAttribute('href', '/debts?repayment=payment-1')
     expect(onEdit).not.toHaveBeenCalled()
     expect(onDelete).not.toHaveBeenCalled()
   })

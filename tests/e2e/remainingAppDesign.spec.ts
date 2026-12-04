@@ -146,6 +146,13 @@ test('Settings retains labelled profile save, keyboard avatar choice and verific
   await page.getByRole('button', { name: 'Danger', exact: true }).click()
   const opener = page.getByRole('button', { name: 'Delete my account' }); await opener.focus(); await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'Verify password' }); await expect(dialog).toBeVisible()
+  const viewport = page.viewportSize()
+  if (viewport && viewport.width < 768) {
+    await expect.poll(async () => {
+      const box = await dialog.boundingBox()
+      return box ? Math.abs(viewport.height - box.y - box.height) : Infinity
+    }).toBeLessThan(16)
+  }
   await expect(page.getByRole('button', { name: 'Delete account', exact: true })).toBeDisabled()
   await page.keyboard.press('Escape'); await expect(dialog).toBeHidden(); await expect(opener).toBeFocused()
 })

@@ -8,7 +8,7 @@ const read = (file: string) => readFileSync(path.resolve(process.cwd(), file), '
 
 const inlineScriptHashes = (html: string) =>
   [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
-    ([, body]) => `'sha256-${createHash('sha256').update(body).digest('base64')}'`,
+    ([, body]) => `'sha256-${createHash('sha256').update(body.replace(/\r\n?/g, '\n')).digest('base64')}'`,
   )
 
 type HeaderRule = { source: string; headers: { key: string; value: string }[] }

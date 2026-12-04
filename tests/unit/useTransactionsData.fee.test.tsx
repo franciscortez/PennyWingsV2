@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { PropsWithChildren } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useTransactionsData } from '@/hooks/useTransactionsData'
-import type { Transaction, TransactionFormValues } from '@/types'
+import { useTransactionsData } from '@/workflows/record-transaction/useTransactionsData'
+import type { Transaction, TransactionFormValues } from '@/features/transactions/model/transactions.types'
 
 const service = vi.hoisted(() => ({
   fetchAccountBalance: vi.fn(),
@@ -12,13 +12,13 @@ const service = vi.hoisted(() => ({
   updateTransaction: vi.fn(),
 }))
 
-vi.mock('@/services/accountsService', () => ({
+vi.mock('@/features/accounts/api/accounts.service', () => ({
   fetchAccounts: vi.fn().mockResolvedValue({ accounts: [] }),
 }))
-vi.mock('@/services/categoriesService', () => ({
+vi.mock('@/features/categories/api/categories.service', () => ({
   fetchCategories: vi.fn().mockResolvedValue([]),
 }))
-vi.mock('@/services/transactionsService', () => ({
+vi.mock('@/features/transactions/api/transactions.service', () => ({
   deleteTransaction: vi.fn(),
   emptyTransactionsListData: { totalCount: 0, totalPages: 0, transactions: [] },
   fetchAccountBalance: service.fetchAccountBalance,

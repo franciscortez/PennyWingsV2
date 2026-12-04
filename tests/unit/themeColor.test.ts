@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { applyTheme, saveTheme, syncThemeColor } from '@/lib/theme'
+import { applyTheme, saveTheme, syncThemeColor } from '@/shared/lib/theme'
 
 const installMetas = () => {
   document.head.insertAdjacentHTML('beforeend', '<meta name="theme-color" content="#c94466" data-theme="light"><meta name="theme-color" content="#020617" data-theme="dark">')

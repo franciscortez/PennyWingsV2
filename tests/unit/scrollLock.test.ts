@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { acquireScrollLock, getScrollLockOwnerCount } from '@/lib/scrollLock'
+import { acquireScrollLock, getScrollLockOwnerCount } from '@/shared/lib/scrollLock'
 
 import {
   resetDocumentStyles,

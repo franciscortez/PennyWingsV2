@@ -84,6 +84,7 @@ test('debt row menu is operable from the keyboard', async ({ page }) => {
 })
 
 test('login password controls meet 44px tap targets without shifting layout', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/login')
   const password = page.getByLabel('Password', { exact: true })
   await expect(password).toBeVisible()

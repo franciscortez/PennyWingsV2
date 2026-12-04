@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accountSchema, joinAccountSchema } from '@/validation/accountSchemas'
+import { accountSchema, joinAccountSchema } from '@/features/accounts/model/accounts.schema'
 
 describe('accountSchema validation', () => {
   it('accepts valid card account', () => {

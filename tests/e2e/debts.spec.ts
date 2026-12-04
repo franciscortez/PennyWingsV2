@@ -1,8 +1,14 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { setupAuthenticatedMocks } from './helpers/authMock'
 import { pickSource } from './helpers/paymentPicker'
 import { createDebtReportingFixture } from '../helpers/debtReportingFixture'
 import { openDebtAction } from './helpers/debtActions'
+
+const distanceFromViewportBottom = (dialog: Locator) => dialog.evaluate((popup) => {
+  const viewport = window.visualViewport
+  const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight
+  return Math.abs(bottom - popup.getBoundingClientRect().bottom)
+})
 
 test.describe('Debts Page & Workflows', () => {
   test.beforeEach(async ({ page }) => {
@@ -178,7 +184,10 @@ test.describe('Debts Page & Workflows', () => {
     await actions.click()
     await expect(debtRow.getByRole('menuitem', { name: 'Delete debt' })).toHaveCount(0)
     await debtRow.getByRole('menuitem', { name: 'Archive' }).click()
-    await page.getByRole('button', { name: 'Yes, Archive' }).click()
+    const archiveConfirmation = page.getByRole('dialog', { name: 'Archive debt?' })
+    await expect(archiveConfirmation).toBeVisible()
+    if (isMobileProject) await expect.poll(() => distanceFromViewportBottom(archiveConfirmation)).toBeLessThan(16)
+    await archiveConfirmation.getByRole('button', { name: 'Yes, Archive' }).click()
     const archived = page.getByRole('button', { name: /^Archived/ })
     await expect(archived).toHaveText('Archived1')
     await archived.click()
@@ -266,11 +275,7 @@ test.describe('Debts Page & Workflows', () => {
     await expect(confirmation).toBeVisible()
     const isMobile = testInfo.project.name.startsWith('Mobile')
     if (isMobile) {
-      await expect.poll(() => confirmation.evaluate((popup) => {
-        const viewport = window.visualViewport
-        const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight
-        return Math.abs(bottom - popup.getBoundingClientRect().bottom)
-      })).toBeLessThan(16)
+      await expect.poll(() => distanceFromViewportBottom(confirmation)).toBeLessThan(16)
     }
     await confirmation.getByRole('button', { name: 'Delete debt' }).click()
     const error = page.getByText(/Unable to delete|Only your fully settled/)

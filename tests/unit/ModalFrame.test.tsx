@@ -2,10 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ModalFrame } from '@/components/ui/ModalFrame'
-import { getModalLayerCount } from '@/lib/modalLayers'
-import { getOverlayCount, registerOverlay } from '@/lib/overlayStack'
-import { getScrollLockOwnerCount } from '@/lib/scrollLock'
+import { ModalFrame } from '@/shared/ui/ModalFrame'
+import { getModalLayerCount } from '@/shared/lib/modalLayers'
+import { getOverlayCount, registerOverlay } from '@/shared/lib/overlayStack'
+import { getScrollLockOwnerCount } from '@/shared/lib/scrollLock'
 
 import {
   resetDocumentStyles,

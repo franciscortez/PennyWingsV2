@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   applyType,
   type TransactionFormState,
-} from '@/sections/transactions/transactionFormState'
-import type { Account } from '@/types'
+} from '@/features/transactions/lib/transaction-form-state'
+import type { Account } from '@/features/accounts/model/accounts.types'
 
 const base: TransactionFormState = {
   amount: '120',

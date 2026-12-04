@@ -1,8 +1,8 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { AppError } from '@/lib/errors'
-import { fetchDailySpending } from '@/services/reportsService'
+import { AppError } from '@/shared/lib/errors'
+import { fetchDailySpending } from '@/features/reports/api/reports.service'
 import { server } from '../mocks/server'
 
 type TransactionRow = {

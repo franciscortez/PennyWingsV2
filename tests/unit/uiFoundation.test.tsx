@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { AppButton, PageHeader, PageLoader } from '@/components/ui'
-import { fieldInput, fieldTextarea } from '@/components/ui/fieldStyles'
+import { AppButton, PageHeader, PageLoader } from '@/shared/ui'
+import { fieldInput, fieldTextarea } from '@/shared/ui/fieldStyles'
 
 describe('AppButton', () => {
   it('renders the primary variant as a pink-700 pill', () => {

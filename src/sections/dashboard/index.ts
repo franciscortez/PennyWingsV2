@@ -1,5 +1,0 @@
-export { CardsSection } from '@/sections/dashboard/CardsSection'
-export { DashboardHeader } from '@/sections/dashboard/DashboardHeader'
-export { DashboardSkeleton } from '@/sections/dashboard/DashboardSkeleton'
-export { MiniStatsSection } from '@/sections/dashboard/MiniStatsSection'
-export { ProgressOverviewSection } from '@/sections/dashboard/ProgressOverviewSection'

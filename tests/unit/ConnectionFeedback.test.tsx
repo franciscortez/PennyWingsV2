@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider, QueryObserver, onlineManager } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ConnectionFeedbackProvider } from '@/context/ConnectionFeedbackContext'
-import { ConnectionNotice } from '@/components/ConnectionNotice'
-import { clearUncertainWrite, connectionSnapshot, handleWriteError } from '@/lib/connectivity'
-import { queryClient } from '@/lib/queryClient'
+import { ConnectionFeedbackProvider } from '@/shared/ui/ConnectionFeedbackProvider'
+import { ConnectionNotice } from '@/shared/ui/ConnectionNotice'
+import { clearUncertainWrite, connectionSnapshot, handleWriteError } from '@/shared/lib/connectivity'
+import { queryClient } from '@/shared/api/query-client'
 
 function network(online: boolean) {
   Object.defineProperty(navigator, 'onLine', { configurable: true, value: online })

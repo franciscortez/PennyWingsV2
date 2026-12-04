@@ -71,7 +71,7 @@ test('unloaded financial pages show unavailable records instead of empty balance
   await expect(page.locator('main h1')).toBeVisible()
   // Warm the route code without fetching any financial records.
   await page.evaluate(async () => {
-    const modulePath = '/src/lib/routePrefetch.ts'
+    const modulePath = '/src/app/router/routePrefetch.ts'
     const { pageImporters } = await import(/* @vite-ignore */ modulePath)
     await Promise.all(['dashboard', 'accounts', 'transactions', 'reports', 'monitoring', 'debts'].map(name => pageImporters[name]()))
   })
@@ -91,7 +91,7 @@ test('unloaded financial pages show unavailable records instead of empty balance
     await expect(nav).toBeVisible()
   }
   await expect.poll(() => page.evaluate(async () => {
-    const modulePath = '/src/lib/queryClient.ts'
+    const modulePath = '/src/shared/api/query-client.ts'
     const { queryClient } = await import(/* @vite-ignore */ modulePath)
     return queryClient.isFetching()
   })).toBe(0)
@@ -123,7 +123,7 @@ test('offline route download failures preserve the dock after navigating away an
   await setupAuthenticatedMocks(page)
   await page.goto('/profile')
   await expect(page.locator('main h1')).toBeVisible()
-  await page.route('**/src/pages/Reports.tsx*', route => route.abort())
+  await page.route('**/src/pages/reports/Reports.tsx*', route => route.abort())
   await context.setOffline(true)
   const nav = page.getByRole('navigation', { name: 'Primary mobile navigation' })
   await nav.getByRole('link', { name: 'Reports', exact: true }).click()

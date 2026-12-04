@@ -1,6 +1,6 @@
 ---
 name: verify-pennywings-change
-description: Inspect a PennyWings diff, select risk-proportionate checks, run the available lint, build, database, and manual verification steps, and report evidence precisely. Use after implementation, before a handoff, or when asked whether a change is safe. Do not claim automated tests passed because the repository currently has no test script.
+description: Verify a PennyWings change with risk-proportionate lint, build, Vitest, Playwright, and database checks. Use after implementation, before a handoff, or when asked whether a change is safe.
 ---
 
 # Verify a PennyWings Change
@@ -21,7 +21,7 @@ Choose checks from the actual diff and report evidence, not a generic checklist.
 ## Run checks
 
 - For every change, run `git diff --check` and inspect unintended files or generated artifacts.
-- For TypeScript/UI changes, run `npm run lint` and `npm run build`.
+- For TypeScript/UI changes, run `npm run lint`, `npm run build`, and the relevant `npm test` and `npm run test:e2e` suites.
 - For database changes, follow the database rules in root `AGENTS.md`: run database lint/migration checks, use the remote dry-run only when permitted, inspect regenerated types, and build the client.
 - For financial or authorization changes, invoke `$review-financial-integrity` and test both allowed and denied paths where an appropriate local environment exists.
 - For UI changes, manually inspect the affected route, loading/empty/error/success states, keyboard interaction, and responsive layout when browser access is available.

@@ -3,9 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useDebtsData } from '@/hooks/useDebtsData'
-import { addDebtCharge, fetchDebts, voidDebtCharge } from '@/services/debtsService'
-import type { Debt, DebtCharge, DebtPayment, DebtStatus } from '@/types'
+import { invalidateDebtCaches } from '@/workflows/financial-cache/invalidate-financial-caches'
+import { useDebtsData } from '@/features/debts/hooks/useDebtsData'
+import { addDebtCharge, fetchDebts, voidDebtCharge } from '@/features/debts/api/debts.service'
+import type { Debt, DebtCharge, DebtPayment, DebtStatus } from '@/features/debts/model/debts.types'
 
 const mockDebts: Debt[] = [
   {
@@ -85,7 +86,7 @@ const mockCharges: DebtCharge[] = [
   },
 ]
 
-vi.mock('@/services/debtsService', () => ({
+vi.mock('@/features/debts/api/debts.service', () => ({
   addDebtCharge: vi
     .fn()
     .mockResolvedValue({ id: 'charge-new', outstanding_amount: 4050 }),
@@ -124,7 +125,7 @@ describe('useDebtsData', () => {
   })
 
   it('calculates aggregate debt statistics correctly', async () => {
-    const { result } = renderHook(() => useDebtsData('user-1'), {
+    const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
       wrapper: createWrapper(),
     })
 
@@ -144,7 +145,7 @@ describe('useDebtsData', () => {
   })
 
   it('executes addDebt mutation successfully', async () => {
-    const { result } = renderHook(() => useDebtsData('user-1'), {
+    const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
       wrapper: createWrapper(),
     })
 
@@ -164,7 +165,7 @@ describe('useDebtsData', () => {
 
   it('keeps the previous debts on screen while a new status filter loads', async () => {
     const { result, rerender } = renderHook(
-      ({ filter }: { filter: DebtStatus | 'all' }) => useDebtsData('user-1', filter),
+      ({ filter }: { filter: DebtStatus | 'all' }) => useDebtsData('user-1', invalidateDebtCaches, filter),
       { initialProps: { filter: 'all' as DebtStatus | 'all' }, wrapper: createWrapper() },
     )
     await waitFor(() => expect(result.current.loading).toBe(false))
@@ -179,7 +180,7 @@ describe('useDebtsData', () => {
   })
 
   it('exposes charges and sends add and void charge mutations', async () => {
-    const { result } = renderHook(() => useDebtsData('user-1'), {
+    const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
       wrapper: createWrapper(),
     })
 
@@ -209,7 +210,7 @@ describe('useDebtsData', () => {
 
   it('returns false when add charge fails', async () => {
     vi.mocked(addDebtCharge).mockRejectedValueOnce(new Error('Debt not found'))
-    const { result } = renderHook(() => useDebtsData('user-1'), {
+    const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
       wrapper: createWrapper(),
     })
 
@@ -224,7 +225,7 @@ describe('useDebtsData', () => {
   })
 
   it('executes payDebt mutation successfully', async () => {
-    const { result } = renderHook(() => useDebtsData('user-1'), {
+    const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
       wrapper: createWrapper(),
     })
 

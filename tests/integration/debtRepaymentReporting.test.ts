@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 
-import { fetchDashboardData } from '@/services/dashboardService'
-import { fetchDebtPayments, fetchDebts, payDebt, reverseDebtPayment } from '@/services/debtsService'
-import { fetchDailySpending } from '@/services/reportsService'
-import { fetchTransactions } from '@/services/transactionsService'
+import { fetchDashboardData } from '@/features/dashboard/api/dashboard.service'
+import { fetchDebtPayments, fetchDebts, payDebt, reverseDebtPayment } from '@/features/debts/api/debts.service'
+import { fetchDailySpending } from '@/features/reports/api/reports.service'
+import { fetchTransactions } from '@/features/transactions/api/transactions.service'
 import { createDebtReportingFixture } from '../helpers/debtReportingFixture'
 import { server } from '../mocks/server'
 

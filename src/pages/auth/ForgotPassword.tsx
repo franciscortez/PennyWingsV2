@@ -2,13 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 
-import { useAuth } from '@/hooks/useAuth'
-import { alerts } from '@/lib/alert'
-import { AuthShell, TextInput } from '@/sections/auth'
-import { authPanels } from '@/sections/auth/authContent'
-import { actionDisabled, primaryAction, textLink } from '@/sections/shared'
-import { forgotPasswordSchema } from '@/validation/authSchemas'
-import { getZodErrorMessage } from '@/validation/zodError'
+import { useAuth } from '@/features/auth'
+import { alerts } from '@/shared/lib/alert'
+import { AuthShell, TextInput } from '@/features/auth'
+import { authPanels } from '@/features/auth'
+import { actionDisabled, primaryAction, textLink } from '@/shared/config/brandActions'
+import { forgotPasswordSchema } from '@/features/auth/model'
+import { getZodErrorMessage } from '@/shared/lib/zodError'
 
 export default function ForgotPassword() {
   const { resetPassword } = useAuth()
@@ -17,7 +17,8 @@ export default function ForgotPassword() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const formData = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const formData = new FormData(form)
     const result = forgotPasswordSchema.safeParse({
       email: formData.get('email'),
     })
@@ -34,7 +35,7 @@ export default function ForgotPassword() {
       alerts.error(resetError.message)
     } else {
       alerts.success('Check your email for password reset instructions.')
-      event.currentTarget.reset()
+      form.reset()
     }
 
     setLoading(false)

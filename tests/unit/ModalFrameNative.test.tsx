@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createRef, StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ModalFrame } from '@/components/ui/ModalFrame'
-import { getOverlayCount } from '@/lib/overlayStack'
-import { getScrollLockOwnerCount } from '@/lib/scrollLock'
+import { ModalFrame } from '@/shared/ui/ModalFrame'
+import { getOverlayCount } from '@/shared/lib/overlayStack'
+import { getScrollLockOwnerCount } from '@/shared/lib/scrollLock'
 
 import { resetDocumentStyles, stubScrollEnvironment } from '../helpers/scrollEnvironment'
 

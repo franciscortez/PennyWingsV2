@@ -1,4 +1,4 @@
-import type { Tables } from '../../src/lib/database.types'
+import type { Tables } from '@/shared/api/database.types'
 
 type PaymentRow = Tables<'debt_payments'> & { card: { card_name: string } }
 type FixtureReply = { status: number; body: unknown; headers?: Record<string, string> }

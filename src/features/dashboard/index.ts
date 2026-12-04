@@ -1,0 +1,6 @@
+export { CardsSection } from '@/features/dashboard/components/CardsSection'
+export { DashboardHeader } from '@/features/dashboard/components/DashboardHeader'
+export { DashboardSkeleton } from '@/features/dashboard/components/DashboardSkeleton'
+export { MiniStatsSection } from '@/features/dashboard/components/MiniStatsSection'
+export { ProgressOverviewSection } from '@/features/dashboard/components/ProgressOverviewSection'
+export { useDashboardData } from './hooks/useDashboardData'

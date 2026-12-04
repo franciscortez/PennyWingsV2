@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { currentMonthInput } from '@/lib/date'
+import { currentMonthInput } from '@/shared/lib/date'
 
 import {
   buildCells,
@@ -11,9 +11,9 @@ import {
   intensitySteps,
   quietStep,
   weekdays,
-} from '@/sections/shared/dailySpendingCalendar'
-import type { CalendarCell } from '@/sections/shared/dailySpendingCalendar'
-import type { DailySpendingCalendar, DailySpending } from '@/types'
+} from '@/features/reports/lib/dailySpendingCalendar'
+import type { CalendarCell } from '@/features/reports/lib/dailySpendingCalendar'
+import type { DailySpendingCalendar, DailySpending } from '@/features/reports/model/reports.types'
 
 const day = (
   date: string,

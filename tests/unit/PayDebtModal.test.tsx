@@ -2,8 +2,9 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { PayDebtModal } from '@/sections/debts/PayDebtModal'
-import type { Account, Debt } from '@/types'
+import { PayDebtModal } from '@/features/debts/components/PayDebtModal'
+import type { Account } from '@/features/accounts/model/accounts.types'
+import type { Debt } from '@/features/debts/model/debts.types'
 
 import { chooseSource as chooseSourceWith, openSheet, sourceTab } from './helpers/sourcePicker'
 

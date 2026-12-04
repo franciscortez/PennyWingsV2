@@ -2,8 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { PaymentSourcePicker } from '@/sections/transactions/PaymentSourcePicker'
-import type { Account } from '@/types'
+import { PaymentSourcePicker } from '@/features/transactions/components/PaymentSourcePicker'
+import type { Account } from '@/features/accounts/model/accounts.types'
 
 const base: Account = {
   accessRole: 'owner', accountType: 'debit', balance: 1250.5,

@@ -1,35 +1,37 @@
-import ProfilePage from '@/pages/Profile'
+import ProfilePage from '@/pages/profile/Profile'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import { BudgetModal } from '@/sections/monitoring/BudgetModal'
-import { GoalModal } from '@/sections/monitoring/GoalModal'
-import { BudgetsPanel } from '@/sections/monitoring/BudgetsPanel'
-import { GoalsPanel } from '@/sections/monitoring/GoalsPanel'
-import { MonitoringTabs } from '@/sections/monitoring/MonitoringTabs'
-import { MonitoringSkeleton } from '@/sections/monitoring/MonitoringSkeleton'
-import { ReportsSkeleton } from '@/sections/reports/ReportsSkeleton'
-import { CashFlowOverviewSection } from '@/sections/reports/CashFlowOverviewSection'
-import { AccountSnapshotSection } from '@/sections/reports/AccountSnapshotSection'
-import { SavedReportsSection } from '@/sections/reports/SavedReportsSection'
-import { ReportMonthPicker } from '@/sections/reports/ReportMonthPicker'
-import GeneralSection from '@/sections/profile/GeneralSection'
-import SecuritySection from '@/sections/profile/SecuritySection'
-import DangerSection from '@/sections/profile/DangerSection'
-import type { Budget, Goal, MonthlyReport } from '@/types'
+import { BudgetModal } from '@/features/budgets/components/BudgetModal'
+import { GoalModal } from '@/features/goals/components/GoalModal'
+import { BudgetsPanel } from '@/features/budgets/components/BudgetsPanel'
+import { GoalsPanel } from '@/features/goals/components/GoalsPanel'
+import { MonitoringTabs } from '@/pages/monitoring/components/MonitoringTabs'
+import { MonitoringSkeleton } from '@/pages/monitoring/components/MonitoringSkeleton'
+import { ReportsSkeleton } from '@/features/reports/components/ReportsSkeleton'
+import { CashFlowOverviewSection } from '@/features/reports/components/CashFlowOverviewSection'
+import { AccountSnapshotSection } from '@/features/reports/components/AccountSnapshotSection'
+import { SavedReportsSection } from '@/features/reports/components/SavedReportsSection'
+import { ReportMonthPicker } from '@/features/reports/components/ReportMonthPicker'
+import GeneralSection from '@/features/profile/components/GeneralSection'
+import SecuritySection from '@/features/profile/components/SecuritySection'
+import DangerSection from '@/features/profile/components/DangerSection'
+import type { Budget } from '@/features/budgets/model/budgets.types'
+import type { Goal } from '@/features/goals/model/goals.types'
+import type { MonthlyReport } from '@/features/reports/model/reports.types'
 import { resetDocumentStyles, stubScrollEnvironment } from '../helpers/scrollEnvironment'
 
 const mocks = vi.hoisted(() => ({
   updateProfile: vi.fn(), updatePassword: vi.fn(), deleteAccount: vi.fn(), reauthenticate: vi.fn(),
   profile: { full_name: 'Fixture User', avatar_url: null }, success: vi.fn(), error: vi.fn(), warning: vi.fn(), confirmDelete: vi.fn(), google: false,
 }))
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({
+vi.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({
   user: { last_sign_in_at: '2026-10-03T00:00:00Z', id: 'fixture-user', email: 'fixture@example.com', app_metadata: { provider: mocks.google ? 'google' : 'email' } },
   profile: mocks.profile, updateProfile: mocks.updateProfile,
   updatePassword: mocks.updatePassword, deleteAccount: mocks.deleteAccount, reauthenticateWithGoogleForDeletion: mocks.reauthenticate,
 }) }))
-vi.mock('@/lib/alert', () => ({ alerts: mocks }))
+vi.mock('@/shared/lib/alert', () => ({ alerts: mocks }))
 const category = { id: 'category', name: 'Groceries', type: 'expense' as const, icon: null, color: '#ffffff' }
 const budget: Budget = { id: 'budget', category, categoryId: category.id, createdAt: null, limitAmount: 100, period: 'monthly', progress: 100, remainingAmount: -50.37, spentAmount: 150.37 }
 const goal: Goal = { id: 'goal', name: 'Emergency fund', createdAt: null, currentAmount: 100, targetAmount: 200, targetDate: null, daysLeft: null, linkedAccount: null, linkedCardId: null, linkedWalletId: null, progress: 50, remainingAmount: 100 }

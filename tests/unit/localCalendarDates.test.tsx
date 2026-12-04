@@ -4,15 +4,16 @@ import userEvent from '@testing-library/user-event'
 import type { PropsWithChildren } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useDebtsData } from '@/hooks/useDebtsData'
-import { addDays, daysUntil, toDateInputValue } from '@/lib/date'
-import { AddChargeModal } from '@/sections/debts/AddChargeModal'
-import { DebtRow } from '@/sections/debts/DebtRow'
-import { PayDebtModal } from '@/sections/debts/PayDebtModal'
-import { fetchDebts } from '@/services/debtsService'
-import type { Debt } from '@/types'
+import { invalidateDebtCaches } from '@/workflows/financial-cache/invalidate-financial-caches'
+import { useDebtsData } from '@/features/debts/hooks/useDebtsData'
+import { addDays, daysUntil, toDateInputValue } from '@/shared/lib/date'
+import { AddChargeModal } from '@/features/debts/components/AddChargeModal'
+import { DebtRow } from '@/features/debts/components/DebtRow'
+import { PayDebtModal } from '@/features/debts/components/PayDebtModal'
+import { fetchDebts } from '@/features/debts/api/debts.service'
+import type { Debt } from '@/features/debts/model/debts.types'
 
-vi.mock('@/services/debtsService', () => ({
+vi.mock('@/features/debts/api/debts.service', () => ({
   addDebtCharge: vi.fn(),
   archiveDebt: vi.fn(),
   removeDebt: vi.fn().mockResolvedValue(undefined),
@@ -107,7 +108,7 @@ describe('local calendar date at 00:30 in UTC+8', () => {
     const wrapper = ({ children }: PropsWithChildren) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
-    const { result } = renderHook(() => useDebtsData('user-1'), { wrapper })
+    const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), { wrapper })
 
     await waitFor(() => expect(result.current.loading).toBe(false))
 

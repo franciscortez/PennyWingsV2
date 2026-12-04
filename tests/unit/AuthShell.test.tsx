@@ -2,8 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { AuthShell } from '@/sections/auth'
-import { authPanels } from '@/sections/auth/authContent'
+import { AuthShell } from '@/features/auth'
+import { authPanels } from '@/features/auth/lib/authContent'
 
 const renderShell = (props: Partial<Parameters<typeof AuthShell>[0]> = {}) =>
   render(

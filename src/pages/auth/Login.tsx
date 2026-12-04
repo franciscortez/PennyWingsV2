@@ -1,22 +1,22 @@
-import { readReturnTarget } from '@/lib/navigationState'
+import { readReturnTarget } from '@/shared/config/navigation-state'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 
-import { useAuth } from '@/hooks/useAuth'
-import { alerts } from '@/lib/alert'
+import { useAuth } from '@/features/auth'
+import { alerts } from '@/shared/lib/alert'
 import {
   AuthDivider,
   AuthShell,
   GoogleAuthButton,
   PasswordInput,
   TextInput,
-} from '@/sections/auth'
-import { authPanels } from '@/sections/auth/authContent'
-import { actionDisabled, primaryAction, textLink } from '@/sections/shared'
-import { loginSchema } from '@/validation/authSchemas'
+} from '@/features/auth'
+import { authPanels } from '@/features/auth'
+import { actionDisabled, primaryAction, textLink } from '@/shared/config/brandActions'
+import { loginSchema } from '@/features/auth/model'
 
 type LoginFormValues = {
   email: string

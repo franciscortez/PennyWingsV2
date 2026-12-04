@@ -3,12 +3,12 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { AssistantProvider } from '@/context/AssistantContext'
-import { useAssistant } from '@/hooks/useAssistant'
-import { AssistantWidget } from '@/sections/assistant'
+import { AssistantProvider } from '@/features/assistant/components/AssistantProvider'
+import { useAssistant } from '@/features/assistant/hooks/useAssistant'
+import { AssistantWidget } from '@/features/assistant'
 
 const sendAssistantMessage = vi.fn()
-vi.mock('@/services/assistantService', () => ({
+vi.mock('@/features/assistant/api/assistant.service', () => ({
   sendAssistantMessage: (...args: unknown[]) => sendAssistantMessage(...args),
 }))
 

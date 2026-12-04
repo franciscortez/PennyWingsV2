@@ -4,9 +4,13 @@ const themeStorageKey = 'theme'
 
 /** The theme the user chose explicitly, or null while following the OS. */
 export const getSavedTheme = (): Theme | null => {
-  const saved = localStorage.getItem(themeStorageKey)
+  try {
+    const saved = localStorage.getItem(themeStorageKey)
 
-  return saved === 'light' || saved === 'dark' ? saved : null
+    return saved === 'light' || saved === 'dark' ? saved : null
+  } catch {
+    return null
+  }
 }
 
 export const getSystemTheme = (): Theme =>
@@ -26,7 +30,11 @@ export const applyTheme = (theme: Theme) => {
 }
 
 export const saveTheme = (theme: Theme) => {
-  localStorage.setItem(themeStorageKey, theme)
+  try {
+    localStorage.setItem(themeStorageKey, theme)
+  } catch {
+    return
+  }
 }
 
 // Browser chrome follows the selected app theme, even when it differs from OS.

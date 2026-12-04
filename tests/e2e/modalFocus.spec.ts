@@ -126,7 +126,7 @@ test.describe('transaction and monitoring forms', () => {
     await page.goto('/transactions')
     await expect(page.getByRole('heading', { name: 'Transaction History' })).toBeVisible()
 
-    const opener = page.locator('main [aria-label="Edit transaction"]:visible').first()
+    const opener = page.locator('main [aria-label^="Edit transaction "]:visible').first()
     const { anchorBefore, dialog } = await openWithKeyboard(page, opener, 'Edit Transaction')
 
     await expectTabContained(page, dialog)

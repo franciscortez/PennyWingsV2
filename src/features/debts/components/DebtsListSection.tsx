@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef } from 'react'
+import { useSearchParams } from 'react-router'
 import { Plus, Search, SlidersHorizontal } from 'lucide-react'
 
 import { AppButton } from '@/shared/ui/Button'
@@ -6,7 +7,7 @@ import { fieldInput } from '@/shared/ui/fieldStyles'
 import { surface, textMuted } from '@/shared/ui/surfaces'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { DebtRow } from '@/features/debts/components/DebtRow'
-import type { Debt, DebtCharge, DebtStatus, DebtType } from '@/features/debts/model/debts.types'
+import type { Debt, DebtCharge } from '@/features/debts/model/debts.types'
 
 type DebtsListSectionProps = {
   charges?: DebtCharge[]
@@ -33,9 +34,24 @@ export function DebtsListSection({
   onPay,
   onUnarchive,
 }: DebtsListSectionProps) {
-  const [activeTab, setActiveTab] = useState<DebtStatus>('outstanding')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [typeFilter, setTypeFilter] = useState<DebtType | 'all'>('all')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab = searchParams.get('tab')
+  const activeTab = tab === 'paid' || tab === 'archived' ? tab : 'outstanding'
+  const searchQuery = searchParams.get('q') ?? ''
+  const type = searchParams.get('type')
+  const typeFilter = type === 'bnpl' || type === 'credit_card' || type === 'personal_loan' || type === 'other'
+    ? type
+    : 'all'
+
+  const updateFilter = (key: 'tab' | 'q' | 'type', value: string, defaultValue: string) => {
+    const nextParams = new URLSearchParams(searchParams)
+    if (value === defaultValue) {
+      nextParams.delete(key)
+    } else {
+      nextParams.set(key, value)
+    }
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true })
+  }
   const compact = useMediaQuery('(max-width: 767px)')
   const showFinancialColumns = useMediaQuery('(min-width: 1024px)')
   const archivedTabRef = useRef<HTMLButtonElement>(null)
@@ -105,7 +121,7 @@ export function DebtsListSection({
         <div className="flex w-full rounded-full border border-pink-100 bg-white p-1 shadow-sm sm:w-auto dark:border-slate-800 dark:bg-slate-900">
           <button
             type="button"
-            onClick={() => setActiveTab('outstanding')}
+            onClick={() => updateFilter('tab', 'outstanding', 'outstanding')}
             aria-pressed={activeTab === 'outstanding'}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
               activeTab === 'outstanding'
@@ -127,7 +143,7 @@ export function DebtsListSection({
 
           <button
             type="button"
-            onClick={() => setActiveTab('paid')}
+            onClick={() => updateFilter('tab', 'paid', 'outstanding')}
             aria-pressed={activeTab === 'paid'}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
               activeTab === 'paid'
@@ -149,7 +165,7 @@ export function DebtsListSection({
 
           <button
             type="button"
-            onClick={() => setActiveTab('archived')}
+            onClick={() => updateFilter('tab', 'archived', 'outstanding')}
             ref={archivedTabRef}
             aria-pressed={activeTab === 'archived'}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
@@ -173,27 +189,29 @@ export function DebtsListSection({
 
         {/* Search & Type Filter */}
         <div className="flex flex-1 flex-wrap items-center gap-2 sm:max-w-md sm:flex-nowrap sm:justify-end">
-          <div className="relative min-w-40 flex-1 sm:min-w-0">
+          <search className="relative min-w-40 flex-1 sm:min-w-0">
             <Search
               size={16}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
             />
             <input
-              type="text"
+              type="search"
+              name="debt-search"
+              autoComplete="off"
               aria-label="Search debts"
               placeholder="Search debts..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => updateFilter('q', e.target.value, '')}
               className={fieldInput(false, 'h-11 pl-9 pr-4')}
             />
-          </div>
+          </search>
 
           <div className="relative shrink-0">
             <select
               aria-label="Filter by debt type"
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as DebtType | 'all')}
+              onChange={(e) => updateFilter('type', e.target.value, 'all')}
               className={fieldInput(false, 'h-11 px-3 pr-8 font-medium')}
             >
               <option value="all">All Types</option>

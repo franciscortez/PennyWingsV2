@@ -87,6 +87,8 @@ export default function Register() {
           {...register('email')}
           placeholder="you@example.com"
           autoComplete="email"
+          spellCheck={false}
+          autoCapitalize="none"
           required
         />
         <PasswordInput
@@ -120,7 +122,7 @@ export default function Register() {
             className="cursor-pointer text-sm leading-relaxed text-slate-600"
           >
             I agree to the{' '}
-            <Link to="/terms-and-conditions" className={textLink}>
+            <Link to="/terms-and-conditions" className={`inline-flex min-h-6 items-center ${textLink}`}>
               Terms and Agreement
             </Link>{' '}
             and understand how my data is handled.
@@ -149,7 +151,7 @@ export default function Register() {
 
       <p className="mt-8 text-sm text-slate-600">
         Already have an account?{' '}
-        <Link to="/login" className={textLink}>
+        <Link to="/login" className={`inline-flex min-h-6 items-center ${textLink}`}>
           Sign in
         </Link>
       </p>

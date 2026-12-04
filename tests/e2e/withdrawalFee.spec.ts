@@ -69,7 +69,7 @@ test('edit retains the withdrawal fee and reports a checked RPC balance error', 
   })
 
   await page.goto('/transactions')
-  await page.getByRole('button', { name: 'Edit transaction' }).first().click()
+  await page.getByRole('button', { name: /^Edit transaction / }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Edit Transaction' })
   await expect(dialog.getByRole('textbox', { name: 'Withdrawal Fee (PHP)' })).toHaveValue('15')
   await dialog.getByPlaceholder('Short note...').fill('Changed note')

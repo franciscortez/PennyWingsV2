@@ -20,11 +20,14 @@ vi.mock('@/app/guards/ProtectedRoute', () => ({
 }))
 
 vi.mock('@/app/layouts/Sidebar', () => ({
-  Sidebar: function SidebarStub() {
+  Sidebar: function SidebarStub({ onToggleSidebar, sidebarOpen }: {
+    onToggleSidebar: () => void
+    sidebarOpen: boolean
+  }) {
     useEffect(() => {
       sidebarMounts()
     }, [])
-    return <aside data-testid="sidebar" />
+    return <aside data-testid="sidebar"><button onClick={onToggleSidebar} aria-expanded={sidebarOpen}>Toggle sidebar</button></aside>
   },
 }))
 
@@ -88,6 +91,39 @@ describe('AppShell', () => {
     expect(screen.getByRole('main')).toContainElement(
       screen.getByRole('heading', { name: 'Dashboard page' }),
     )
+  })
+
+  it('offers a keyboard skip link to the main landmark', async () => {
+    const user = userEvent.setup()
+    renderShell()
+
+    await user.tab()
+    const skipLink = screen.getByRole('link', { name: 'Skip to main content' })
+    expect(skipLink).toHaveFocus()
+    const main = screen.getByRole('main')
+    expect(skipLink).toHaveAttribute('href', `#${main.id}`)
+    expect(main).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('toggles the sidebar when storage access throws', async () => {
+    const user = userEvent.setup()
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Storage denied', 'SecurityError')
+    })
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage denied', 'SecurityError')
+    })
+
+    try {
+      renderShell()
+      const toggle = screen.getByRole('button', { name: 'Toggle sidebar' })
+      expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await user.click(toggle)
+      expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    } finally {
+      read.mockRestore()
+      write.mockRestore()
+    }
   })
 
   it('keeps the same sidebar node and mounts the guard once across navigation', async () => {

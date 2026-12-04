@@ -79,6 +79,8 @@ export default function Login() {
           {...register('email')}
           placeholder="you@example.com"
           autoComplete="email"
+          spellCheck={false}
+          autoCapitalize="none"
           required
         />
         <PasswordInput
@@ -108,7 +110,7 @@ export default function Login() {
 
       <p className="mt-8 text-sm text-slate-600">
         New to PennyWings?{' '}
-        <Link to="/signup" className={textLink}>
+        <Link to="/signup" className={`inline-flex min-h-6 items-center ${textLink}`}>
           Start free
         </Link>
       </p>

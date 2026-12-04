@@ -167,6 +167,12 @@
           opacity: 0.5;
         }
       }
+      @media (prefers-reduced-motion: reduce) {
+        .initial-loader__mark,
+        .initial-loader__dot {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>

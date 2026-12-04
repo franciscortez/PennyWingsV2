@@ -59,6 +59,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             type="button"
             onClick={() => setShowPassword((current) => !current)}
             className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-pink-50 hover:text-pink-900 focus-visible:outline-2 focus-visible:outline-pink-800"
+            aria-pressed={showPassword}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? (

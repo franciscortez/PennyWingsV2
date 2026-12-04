@@ -268,12 +268,12 @@ export function DebtRow({
           {!compact && (
             <>
               {debt.status !== 'archived' && onAddPurchase && (
-                <AppButton variant="secondary" onClick={openRowAction(onAddPurchase)} className="min-w-11 px-2.5" title="Add purchase" aria-label="Add purchase">
+                <AppButton variant="secondary" onClick={openRowAction(onAddPurchase)} className="min-w-11 px-2.5" title="Add purchase" aria-label={`Add purchase for ${debt.providerName}`}>
                   <Plus size={16} aria-hidden="true" />
                 </AppButton>
               )}
               {debt.status === 'outstanding' && onPay && <AppButton variant="primary" onClick={openRowAction(onPay)} className="px-3">Pay</AppButton>}
-              <AppButton variant="secondary" onClick={openRowAction(onHistory)} className="min-w-11 px-2.5" title="Activity history" aria-label="History">
+              <AppButton variant="secondary" onClick={openRowAction(onHistory)} className="min-w-11 px-2.5" title="Activity history" aria-label={`History for ${debt.providerName}`}>
                 <History size={16} aria-hidden="true" />
                 <span className="hidden xl:inline">History</span>
               </AppButton>

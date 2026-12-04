@@ -84,8 +84,8 @@ describe('TransactionsTable UI Component', () => {
           transactions={[{ ...mockTransactions[0], debt_payment_id: 'payment-1' }]} />
       </MemoryRouter>,
     )
-    expect(screen.queryByRole('button', { name: 'Edit transaction' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Delete transaction' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Edit transaction/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Delete transaction/ })).toBeNull()
     const links = screen.getAllByRole('link', { name: 'Manage in Debts' })
     expect(links).toHaveLength(2)
     for (const link of links) expect(link).toHaveAttribute('href', '/debts?repayment=payment-1')
@@ -98,7 +98,8 @@ describe('TransactionsTable UI Component', () => {
     try {
       const onSearchChange = vi.fn()
       render(<TransactionsTable {...defaultProps} onSearchChange={onSearchChange} />)
-      const searchInput = screen.getByPlaceholderText(/description, category\.\.\./i)
+      const searchInput = screen.getByRole('searchbox', { name: 'Search Ledger' })
+      expect(searchInput.closest('search')).toBeInTheDocument()
 
       fireEvent.change(searchInput, { target: { value: 'cof' } })
       fireEvent.change(searchInput, { target: { value: 'coffee' } })
@@ -131,11 +132,11 @@ describe('TransactionsTable UI Component', () => {
 
   it('keeps non-owner rows view-only and disables both actions during deletion', () => {
     const { rerender } = render(<TransactionsTable {...defaultProps} currentUserId="someone-else" />)
-    expect(screen.queryByRole('button', { name: 'Edit transaction' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Delete transaction' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Edit transaction/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Delete transaction/ })).toBeNull()
     expect(screen.getAllByText('View only')).toHaveLength(2)
     rerender(<TransactionsTable {...defaultProps} deletingId="tx-1" />)
-    for (const button of screen.getAllByRole('button', { name: /^(Edit|Delete) transaction$/ })) {
+    for (const button of screen.getAllByRole('button', { name: /^(Edit|Delete) transaction / })) {
       expect(button).toBeDisabled()
     }
   })
@@ -160,8 +161,8 @@ describe('TransactionsTable UI Component', () => {
     const onDelete = vi.fn()
     render(<TransactionsTable {...defaultProps} onEdit={onEdit} onDelete={onDelete} />)
     for (const presentation of [screen.getByRole('article'), screen.getByRole('table')]) {
-      fireEvent.click(within(presentation).getByRole('button', { name: 'Edit transaction' }))
-      fireEvent.click(within(presentation).getByRole('button', { name: 'Delete transaction' }))
+      fireEvent.click(within(presentation).getByRole('button', { name: 'Edit transaction Grocery Shopping' }))
+      fireEvent.click(within(presentation).getByRole('button', { name: 'Delete transaction Grocery Shopping' }))
     }
     expect(onEdit).toHaveBeenCalledTimes(2)
     expect(onDelete).toHaveBeenCalledTimes(2)

@@ -67,7 +67,7 @@ test('edit preserves the fee and shows a checked RPC balance error', async ({ pa
   })
 
   await page.goto('/transactions')
-  await page.getByRole('button', { name: 'Edit transaction' }).first().click()
+  await page.getByRole('button', { name: /^Edit transaction / }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Edit Transaction' })
   await expect(dialog.locator('#transaction-fee')).toHaveValue('15')
   await dialog.getByPlaceholder('Short note...').fill('Changed note')

@@ -152,7 +152,7 @@ export async function openInViewportEditForm(page: Page) {
   const opened = await page.evaluate(() => {
     const buttons = Array.from(
       document.querySelectorAll<HTMLButtonElement>(
-        'main [aria-label="Edit transaction"]',
+        'main [aria-label^="Edit transaction "]',
       ),
     )
     const viewportBottom = window.scrollY + window.innerHeight

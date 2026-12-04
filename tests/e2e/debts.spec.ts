@@ -140,7 +140,7 @@ test.describe('Debts Page & Workflows', () => {
     }
     const assertTransactions = async (repaymentCount = 0) => {
       const ledger = page.getByRole('region', { name: 'Transactions', exact: true })
-      await expect(ledger.getByRole('button', { name: 'Edit transaction', exact: true })).toHaveCount(2)
+      await expect(ledger.getByRole('button', { name: /^Edit transaction / })).toHaveCount(2)
       await expect(ledger.getByText('Ordinary groceries', { exact: true }).filter({ visible: true })).toBeVisible()
       await expect(ledger.getByRole('link', { name: 'Manage in Debts', exact: true })).toHaveCount(repaymentCount)
       await expect(ledger.getByText(/^Debt repayment: Atome/).filter({ visible: true })).toHaveCount(repaymentCount)
@@ -267,7 +267,7 @@ test.describe('Debts Page & Workflows', () => {
     await expect(paid).toHaveCount(0)
     await expect(owing).toBeVisible()
     await page.getByRole('combobox', { name: 'Filter by debt type' }).selectOption('all')
-    await page.getByRole('textbox', { name: 'Search debts' }).fill('Paid provider')
+    await page.getByRole('searchbox', { name: 'Search debts' }).fill('Paid provider')
     await expect(owing).toHaveCount(0)
     await paid.getByRole('button', { name: 'Actions for Paid provider' }).click()
     await paid.getByRole('menuitem', { name: 'Delete debt' }).click()
@@ -344,7 +344,7 @@ test.describe('Debts Page & Workflows', () => {
     )
 
     await page.goto('/debts')
-    await page.getByRole('button', { name: 'Add purchase' }).first().click()
+    await page.getByRole('button', { name: 'Add purchase for Atome', exact: true }).click()
 
     const dialog = page.getByRole('dialog', { name: /Add Purchase: Atome/i })
     await expect(dialog).toBeVisible()
@@ -364,7 +364,7 @@ test.describe('Debts Page & Workflows', () => {
     )
 
     await page.goto('/debts')
-    await page.getByRole('button', { name: 'History', exact: true }).first().click()
+    await page.getByRole('button', { name: 'History for Atome', exact: true }).click()
 
     const dialog = page.getByRole('dialog', { name: /Activity: Atome/i })
     await expect(dialog).toBeVisible()

@@ -9,8 +9,10 @@ import { DebtRow } from '@/features/debts/components/DebtRow'
 import type { Debt, DebtCharge, DebtStatus, DebtType } from '@/features/debts/model/debts.types'
 
 type DebtsListSectionProps = {
+  activeTab?: DebtStatus
   charges?: DebtCharge[]
   debts: Debt[]
+  onActiveTabChange?: (tab: DebtStatus) => void
   onAddDebt: () => void
   onAddPurchase?: (debt: Debt) => void
   onArchive: (debt: Debt) => void
@@ -18,12 +20,16 @@ type DebtsListSectionProps = {
   onEdit: (debt: Debt) => void
   onHistory: (debt: Debt) => void
   onPay: (debt: Debt) => void
+  onTypeFilterChange?: (type: DebtType | 'all') => void
   onUnarchive: (debt: Debt) => void
+  typeFilter?: DebtType | 'all'
 }
 
 export function DebtsListSection({
+  activeTab: controlledTab,
   charges = [],
   debts,
+  onActiveTabChange,
   onAddDebt,
   onAddPurchase,
   onArchive,
@@ -31,11 +37,17 @@ export function DebtsListSection({
   onEdit,
   onHistory,
   onPay,
+  onTypeFilterChange,
   onUnarchive,
+  typeFilter: controlledTypeFilter,
 }: DebtsListSectionProps) {
-  const [activeTab, setActiveTab] = useState<DebtStatus>('outstanding')
+  const [localTab, setLocalTab] = useState<DebtStatus>('outstanding')
   const [searchQuery, setSearchQuery] = useState('')
-  const [typeFilter, setTypeFilter] = useState<DebtType | 'all'>('all')
+  const [localTypeFilter, setLocalTypeFilter] = useState<DebtType | 'all'>('all')
+  const activeTab = controlledTab ?? localTab
+  const typeFilter = controlledTypeFilter ?? localTypeFilter
+  const setActiveTab = onActiveTabChange ?? setLocalTab
+  const setTypeFilter = onTypeFilterChange ?? setLocalTypeFilter
   const compact = useMediaQuery('(max-width: 767px)')
   const showFinancialColumns = useMediaQuery('(min-width: 1024px)')
   const archivedTabRef = useRef<HTMLButtonElement>(null)
@@ -173,21 +185,23 @@ export function DebtsListSection({
 
         {/* Search & Type Filter */}
         <div className="flex flex-1 flex-wrap items-center gap-2 sm:max-w-md sm:flex-nowrap sm:justify-end">
-          <div className="relative min-w-40 flex-1 sm:min-w-0">
+          <search className="relative min-w-40 flex-1 sm:min-w-0">
             <Search
               size={16}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
             />
             <input
-              type="text"
+              type="search"
+              name="debt-search"
+              autoComplete="off"
               aria-label="Search debts"
               placeholder="Search debts..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className={fieldInput(false, 'h-11 pl-9 pr-4')}
             />
-          </div>
+          </search>
 
           <div className="relative shrink-0">
             <select

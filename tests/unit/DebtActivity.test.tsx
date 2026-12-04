@@ -81,7 +81,8 @@ describe('DebtRow purchases', () => {
     expect(screen.getByText(/Total ₱70\.00/)).toBeInTheDocument()
     expect(screen.getByText('2 purchases')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Add purchase' }))
+    expect(screen.getByRole('button', { name: 'History for Atome' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add purchase for Atome' }))
     expect(onAddPurchase).toHaveBeenCalledWith(atome)
   })
 
@@ -95,7 +96,7 @@ describe('DebtRow purchases', () => {
       /></tbody></table>,
     )
 
-    expect(screen.queryByRole('button', { name: 'Add purchase' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Add purchase/ })).not.toBeInTheDocument()
     expect(screen.queryByText('1 purchases')).not.toBeInTheDocument()
   })
 })

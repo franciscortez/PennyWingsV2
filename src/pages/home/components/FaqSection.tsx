@@ -61,7 +61,7 @@ export function FaqSection() {
               <details key={faq.question} className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-lg font-semibold text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-800 [&::-webkit-details-marker]:hidden">
                   {faq.question}
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-pink-200 bg-white text-pink-900 transition-transform duration-300 group-open:rotate-45">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-pink-200 bg-white text-pink-900 transition-transform duration-300 group-open:rotate-45 motion-reduce:transition-none">
                     <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                 </summary>

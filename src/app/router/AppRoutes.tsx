@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router'
+import { lazy, Suspense, useEffect } from 'react'
+import { Route, Routes, useLocation } from 'react-router'
 
 import AppShell from '@/app/layouts/AppShell'
 import More from '@/pages/more/More'
@@ -24,8 +24,32 @@ const ResetPassword = lazy(pageImporters.resetPassword)
 const TermsAndConditions = lazy(pageImporters.terms)
 const Transactions = lazy(pageImporters.transactions)
 
+const routeTitles = new Map([
+  ['/dashboard', 'Dashboard'],
+  ['/accounts', 'Accounts'],
+  ['/debts', 'Debts'],
+  ['/transactions', 'Activity'],
+  ['/more', 'More'],
+  ['/profile', 'Settings'],
+  ['/reports', 'Reports'],
+  ['/monitoring', 'Budgets & Goals'],
+  ['/login', 'Sign in'],
+  ['/signup', 'Create account'],
+  ['/register', 'Create account'],
+  ['/forgot-password', 'Forgot password'],
+  ['/reset-password', 'Reset password'],
+  ['/terms-and-conditions', 'Terms and conditions'],
+])
+
 export function AppRoutes() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    const path = pathname.toLowerCase().replace(/\/+$/, '')
+    const title = routeTitles.get(path) ?? 'Page not found'
+    document.title = path ? `${title} — PennyWings` : 'PennyWings'
+  }, [pathname])
 
   return (
     <AssistantProvider key={user?.id ?? 'anonymous'}>

@@ -1,4 +1,4 @@
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 
@@ -67,7 +67,6 @@ export function AddDebtModal({
     handleSubmit,
     register,
     setValue,
-    watch,
   } = useForm<AddDebtFormValues, unknown, z.output<typeof debtCreateFormSchema>>({
     defaultValues: {
       debt_type: 'bnpl',
@@ -79,8 +78,9 @@ export function AddDebtModal({
     resolver: zodResolver(debtCreateFormSchema),
   })
 
-  const selectedType = watch('debt_type')
-  const typedProvider = (watch('provider_name') ?? '').trim().toLowerCase()
+  const selectedType = useWatch({ control, name: 'debt_type' })
+  const watchedProvider = useWatch({ control, name: 'provider_name' })
+  const typedProvider = (watchedProvider ?? '').trim().toLowerCase()
   const matchingDebt =
     typedProvider && onAddPurchaseInstead
       ? existingDebts.find(

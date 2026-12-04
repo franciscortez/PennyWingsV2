@@ -325,13 +325,8 @@ export function AccountCreationWizard({
             className="relative h-2 flex-1 overflow-hidden rounded-full bg-pink-100 dark:bg-slate-800"
           >
             <div
-              className="absolute inset-0 bg-pink-700 transition-all duration-200 ease-out"
-              style={{
-                width:
-                  item <= step || isDirectSetupType(form.setupType)
-                    ? '100%'
-                    : '0%',
-              }}
+              className="absolute inset-0 origin-left bg-pink-700 transition-transform duration-200 ease-out motion-reduce:transition-none"
+              style={{ transform: item <= step || isDirectSetupType(form.setupType) ? 'scaleX(1)' : 'scaleX(0)' }}
             />
           </div>
         ))}
@@ -387,9 +382,9 @@ const StepOne = memo(function StepOne({
 }) {
   return (
     <div className="space-y-6">
-      <label className={`mb-3 block ${fieldLabel}`}>
+      <h3 className={`mb-3 block ${fieldLabel}`}>
         What kind of account?
-      </label>
+      </h3>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
         {accountTypes
           .filter(
@@ -464,7 +459,7 @@ const StepTwo = memo(function StepTwo({
           aria-invalid={Boolean(errors.provider)}
           value={form.provider}
           onChange={(event) => onChange('provider', event.target.value)}
-          className={fieldInput(false, "min-w-0")}
+          className={fieldInput(Boolean(errors.provider), 'min-w-0')}
         >
           <option value="" className="dark:bg-slate-900">Choose a bank/wallet...</option>
           {providers.map((provider) => (

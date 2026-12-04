@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -79,19 +80,60 @@ describe('Debts Presentation', () => {
   })
 
   describe('DebtsListSection', () => {
+    it('uses semantic search and delegates tab and type filters cleanly without putting search text in the URL', async () => {
+      const user = userEvent.setup()
+      const onActiveTabChange = vi.fn()
+      const onTypeFilterChange = vi.fn()
+
+      render(
+        <MemoryRouter initialEntries={['/debts?repayment=payment-1']}>
+          <DebtsListSection
+            activeTab="paid"
+            debts={mockDebts}
+            onActiveTabChange={onActiveTabChange}
+            onAddDebt={vi.fn()}
+            onArchive={vi.fn()}
+            onEdit={vi.fn()}
+            onHistory={vi.fn()}
+            onPay={vi.fn()}
+            onTypeFilterChange={onTypeFilterChange}
+            onUnarchive={vi.fn()}
+            typeFilter="bnpl"
+          />
+        </MemoryRouter>,
+      )
+
+      const search = screen.getByRole('searchbox', { name: 'Search debts' })
+      expect(search.closest('search')).toBeInTheDocument()
+      const type = screen.getByRole('combobox', { name: 'Filter by debt type' })
+      const settled = screen.getByRole('button', { name: /Settled/ })
+      expect(settled).toHaveAttribute('aria-pressed', 'true')
+      expect(type).toHaveValue('bnpl')
+      expect(screen.getByText('SPayLater')).toBeInTheDocument()
+
+      await user.type(search, 'SPay')
+      expect(search).toHaveValue('SPay')
+      await user.click(screen.getByRole('button', { name: /Active/ }))
+      expect(onActiveTabChange).toHaveBeenCalledWith('outstanding')
+      await user.selectOptions(type, 'credit_card')
+      expect(onTypeFilterChange).toHaveBeenCalledWith('credit_card')
+    })
+
     it('filters between active and settled tabs', async () => {
       const user = userEvent.setup()
 
       render(
-        <DebtsListSection
-          debts={mockDebts}
-          onAddDebt={vi.fn()}
-          onArchive={vi.fn()}
-          onEdit={vi.fn()}
-          onHistory={vi.fn()}
-          onPay={vi.fn()}
-          onUnarchive={vi.fn()}
-        />,
+        <MemoryRouter>
+          <DebtsListSection
+            debts={mockDebts}
+            onAddDebt={vi.fn()}
+            onArchive={vi.fn()}
+            onEdit={vi.fn()}
+            onHistory={vi.fn()}
+            onPay={vi.fn()}
+            onUnarchive={vi.fn()}
+          />
+        </MemoryRouter>,
       )
 
       // Active tab shows Atome BNPL

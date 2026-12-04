@@ -4,7 +4,7 @@ import { navLinks } from '@/pages/home/lib/landingContent'
 import { PennyWingsMark } from '@/shared/ui/PennyWingsMark'
 
 const linkClassName =
-  'rounded-full text-sm text-slate-600 transition-colors hover:text-pink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-800'
+  'inline-flex min-h-6 items-center rounded-full text-sm text-slate-600 transition-colors hover:text-pink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-800'
 
 export function FooterSection() {
   return (
@@ -13,7 +13,7 @@ export function FooterSection() {
         <div className="md:col-span-5">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-full text-lg font-semibold tracking-tight text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-800"
+            className="inline-flex min-h-6 items-center gap-2 rounded-full text-lg font-semibold tracking-tight text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-800"
           >
             <PennyWingsMark className="h-8 w-11" />
             PennyWings

@@ -17,20 +17,31 @@ export default function Layout({ children }: LayoutProps) {
   const handleSignOut = useSignOutConfirmation()
   const sidebarInfo = useSidebarInfo(loading, user?.email, profile)
   const [sidebarOpen, setSidebarOpen] = useState(() => {
-    const saved = localStorage.getItem('sidebarOpen')
-    return saved === 'true'
+    try {
+      return localStorage.getItem('sidebarOpen') === 'true'
+    } catch {
+      return false
+    }
   })
 
   const toggleSidebar = () => {
-    setSidebarOpen((current) => {
-      const next = !current
+    const next = !sidebarOpen
+    setSidebarOpen(next)
+    try {
       localStorage.setItem('sidebarOpen', String(next))
-      return next
-    })
+    } catch {
+      return
+    }
   }
 
   return (
     <div className="app-layout min-h-[100dvh] overflow-x-clip bg-paper font-geist text-slate-950 antialiased md:flex dark:bg-slate-950 dark:text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-pink-700 focus:px-4 focus:py-2 focus:text-white"
+      >
+        Skip to main content
+      </a>
       <Sidebar
         onSignOut={handleSignOut}
         onToggleSidebar={toggleSidebar}
@@ -39,6 +50,8 @@ export default function Layout({ children }: LayoutProps) {
       />
 
       <main
+        id="main-content"
+        tabIndex={-1}
         className={`min-w-0 flex-1 ${
           sidebarOpen ? 'md:ml-72 xl:ml-80' : 'md:ml-24'
         }`}

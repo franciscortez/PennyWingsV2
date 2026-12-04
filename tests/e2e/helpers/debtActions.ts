@@ -2,7 +2,8 @@ import { expect, type Locator } from '@playwright/test'
 
 export async function openDebtAction(row: Locator, name: string) {
   await expect(row).toBeVisible()
-  const direct = row.getByRole('button', { name, exact: true })
+  const directName = name === 'Add purchase' ? /^Add purchase for / : name === 'History' ? /^History for / : name
+  const direct = row.getByRole('button', { name: directName, exact: true })
   if (await direct.isVisible()) {
     await direct.click()
     return direct

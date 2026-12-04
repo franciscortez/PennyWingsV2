@@ -202,4 +202,38 @@ describe('ModalFrame native dialog mode', () => {
     expect(document.body.style.position).toBe('fixed')
     expect(document.querySelector('dialog')).toBeNull()
   })
+
+  it('skips manual inert on siblings in native mode while still restoring opener focus on unmount', () => {
+    installDialogShim()
+    const sibling = document.createElement('div')
+    sibling.id = 'root'
+    const opener = document.createElement('button')
+    opener.textContent = 'Open modal'
+    sibling.appendChild(opener)
+    document.body.appendChild(sibling)
+    opener.focus()
+
+    try {
+      const { unmount } = render(
+        <ModalFrame {...baseProps} description="Modal description" native onClose={vi.fn()}>
+          <p>Body</p>
+        </ModalFrame>,
+      )
+
+      expect(sibling.hasAttribute('inert')).toBe(false)
+
+      const closeButton = screen.getByRole('button', { name: 'Close dialog' })
+      expect(closeButton.className).toContain('h-11')
+      expect(closeButton.className).toContain('w-11')
+      expect(closeButton.className).toContain('focus-visible:')
+
+      const description = screen.getByText('Modal description')
+      expect(description.className).toContain('text-slate-600')
+
+      unmount()
+      expect(document.activeElement).toBe(opener)
+    } finally {
+      sibling.remove()
+    }
+  })
 })

@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { AppButton } from '@/shared/ui/Button'
@@ -46,11 +46,11 @@ export function EditDebtModal({
   saving,
 }: EditDebtModalProps) {
   const {
+    control,
     formState: { errors },
     handleSubmit,
     register,
     setValue,
-    watch,
   } = useForm<EditDebtFormValues>({
     defaultValues: {
       debt_type: debt.debtType,
@@ -61,7 +61,7 @@ export function EditDebtModal({
     resolver: zodResolver(debtUpdateSchema),
   })
 
-  const selectedType = watch('debt_type')
+  const selectedType = useWatch({ control, name: 'debt_type' })
 
   const handleFormSubmit = async (values: EditDebtFormValues) => {
     const success = await onSubmit(debt.id, {

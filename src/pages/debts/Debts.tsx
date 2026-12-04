@@ -28,6 +28,8 @@ import type {
   DebtChargeValues,
   DebtCreateValues,
   DebtPayMutationValues,
+  DebtStatus,
+  DebtType,
   DebtUpdateValues,
 } from '@/features/debts/model'
 
@@ -35,6 +37,23 @@ export default function Debts() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const repaymentId = searchParams.get('repayment')
+  const tabParam = searchParams.get('tab')
+  const activeTab: DebtStatus = tabParam === 'paid' || tabParam === 'archived' ? tabParam : 'outstanding'
+  const typeParam = searchParams.get('type')
+  const typeFilter: DebtType | 'all' =
+    typeParam === 'bnpl' || typeParam === 'credit_card' || typeParam === 'personal_loan' || typeParam === 'other'
+      ? typeParam
+      : 'all'
+
+  const updateListFilter = (key: 'tab' | 'type', value: string, defaultValue: string) => {
+    const nextParams = new URLSearchParams(searchParams)
+    if (value === defaultValue) {
+      nextParams.delete(key)
+    } else {
+      nextParams.set(key, value)
+    }
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true })
+  }
   const {
     addCharge,
     addDebt,
@@ -90,19 +109,23 @@ export default function Debts() {
   }
 
   const handleAddDebt = async (values: DebtCreateValues) => {
-    const success = await addDebt(values)
-    if (success) {
-      alerts.success('Debt record created successfully.')
+    const { error: mutationError } = await addDebt(values)
+    if (mutationError) {
+      alerts.error(mutationError.message)
+      return false
     }
-    return success
+    alerts.success('Debt record created successfully.')
+    return true
   }
 
   const handleEditDebt = async (id: string, values: DebtUpdateValues) => {
-    const success = await editDebt(id, values)
-    if (success) {
-      alerts.success('Debt details updated.')
+    const { error: mutationError } = await editDebt(id, values)
+    if (mutationError) {
+      alerts.error(mutationError.message)
+      return false
     }
-    return success
+    alerts.success('Debt details updated.')
+    return true
   }
 
   const handleArchive = async (debt: Debt) => {
@@ -113,18 +136,22 @@ export default function Debts() {
     })
 
     if (confirmed) {
-      const success = await archiveDebt(debt.id)
-      if (success) {
-        alerts.success('Debt archived.')
+      const { error: mutationError } = await archiveDebt(debt.id)
+      if (mutationError) {
+        alerts.error(mutationError.message)
+        return
       }
+      alerts.success('Debt archived.')
     }
   }
 
   const handleUnarchive = async (debt: Debt) => {
-    const success = await unarchiveDebt(debt.id)
-    if (success) {
-      alerts.success('Debt restored to active list.')
+    const { error: mutationError } = await unarchiveDebt(debt.id)
+    if (mutationError) {
+      alerts.error(mutationError.message)
+      return
     }
+    alerts.success('Debt restored to active list.')
   }
 
   const handleDelete = async (debt: Debt) => {
@@ -146,38 +173,47 @@ export default function Debts() {
   }
 
   const handlePay = async (values: DebtPayMutationValues) => {
-    const success = await payDebt(values)
-    if (success) {
-      alerts.success('Repayment completed successfully.')
+    const { error: mutationError } = await payDebt(values)
+    if (mutationError) {
+      alerts.error(mutationError.message)
+      return false
     }
-    return success
+    alerts.success('Repayment completed successfully.')
+    return true
   }
 
   const handleAddCharge = async (values: DebtChargeValues) => {
-    const success = await addCharge(values)
-    if (success) {
-      alerts.success('Purchase added to your balance.')
+    const { error: mutationError } = await addCharge(values)
+    if (mutationError) {
+      alerts.error(mutationError.message)
+      return false
     }
-    return success
+    alerts.success('Purchase added to your balance.')
+    return true
   }
 
   const handleVoidCharge = async (chargeId: string, reason?: string) => {
-    const success = await voidCharge(chargeId, reason)
-    if (success) {
-      alerts.success('Purchase voided and balance updated.')
+    const { error: mutationError } = await voidCharge(chargeId, reason)
+    if (mutationError) {
+      alerts.error(mutationError.message)
+      return false
     }
-    return success
+    alerts.success('Purchase voided and balance updated.')
+    return true
   }
 
   const handleReverse = async (paymentId: string, reason?: string) => {
     if (paymentId === repaymentId) setReversingLinkedPayment(paymentId)
-    const success = await reversePayment(paymentId, reason)
-    if (success) {
-      alerts.success('Repayment reversed and balance restored.')
-    } else if (paymentId === repaymentId) {
-      setReversingLinkedPayment(null)
+    const { error: mutationError } = await reversePayment(paymentId, reason)
+    if (mutationError) {
+      if (paymentId === repaymentId) {
+        setReversingLinkedPayment(null)
+      }
+      alerts.error(mutationError.message)
+      return false
     }
-    return success
+    alerts.success('Repayment reversed and balance restored.')
+    return true
   }
 
   if (unavailable) return <OfflineDataState />
@@ -206,8 +242,10 @@ export default function Debts() {
             />
 
             <DebtsListSection
+              activeTab={activeTab}
               charges={charges}
               debts={debts}
+              onActiveTabChange={(tab) => updateListFilter('tab', tab, 'outstanding')}
               onAddDebt={() => setAddModalOpen(true)}
               onAddPurchase={(debt) => setChargingDebt(debt)}
               onArchive={handleArchive}
@@ -218,7 +256,9 @@ export default function Debts() {
                 setHistoryDebtId(debt.id)
               }}
               onPay={(debt) => setPayingDebt(debt)}
+              onTypeFilterChange={(type) => updateListFilter('type', type, 'all')}
               onUnarchive={handleUnarchive}
+              typeFilter={typeFilter}
             />
           </>
         )}

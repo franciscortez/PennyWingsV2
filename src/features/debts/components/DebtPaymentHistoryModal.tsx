@@ -213,7 +213,7 @@ export function DebtPaymentHistoryModal({
                   const isPending = pending?.kind === 'void' && pending.id === charge.id
 
                   return (
-                    <li key={`charge-${charge.id}`} className={`rounded-2xl border p-4 transition-all ${rowTone(isVoided)}`}>
+                    <li key={`charge-${charge.id}`} className={`rounded-2xl border p-4 transition-colors ${rowTone(isVoided)}`}>
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2">
@@ -286,7 +286,7 @@ export function DebtPaymentHistoryModal({
                     key={`payment-${payment.id}`}
                     ref={isSelected ? selectedPaymentRef : undefined}
                     aria-current={isSelected || undefined}
-                    className={`rounded-2xl border p-4 transition-all ${rowTone(isReversed)} ${isSelected ? 'ring-2 ring-pink-500 ring-inset' : ''}`}
+                    className={`rounded-2xl border p-4 transition-colors ${rowTone(isReversed)} ${isSelected ? 'ring-2 ring-pink-500 ring-inset' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>

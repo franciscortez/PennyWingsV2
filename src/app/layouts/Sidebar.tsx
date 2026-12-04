@@ -91,7 +91,6 @@ function DesktopSidebar({
         {sidebarOpen && (
           <Link
             to="/dashboard"
-            tabIndex={0}
             className={`flex min-h-11 min-w-0 items-center gap-2 rounded-full text-lg font-semibold tracking-tight text-slate-950 dark:text-slate-100 ${focusClasses}`}
           >
             <PennyWingsMark className="h-8 w-11 shrink-0" />
@@ -168,7 +167,6 @@ function SidebarLink({
           onFocus={() => prefetchRoute(item.href)}
           onPointerEnter={() => prefetchRoute(item.href)}
           onTouchStart={() => prefetchRoute(item.href)}
-          tabIndex={0}
           aria-label={item.name}
           aria-current={active ? 'page' : undefined}
           className={`flex min-h-12 items-center rounded-full text-sm font-medium transition-colors motion-reduce:transition-none ${focusClasses} ${expanded ? 'gap-3 px-4' : 'justify-center'} ${active
@@ -196,7 +194,6 @@ function SidebarProfile({ expanded, info }: { expanded: boolean; info: SidebarIn
           onFocus={() => prefetchRoute('/profile')}
           onPointerEnter={() => prefetchRoute('/profile')}
           onTouchStart={() => prefetchRoute('/profile')}
-          tabIndex={0}
           aria-label={info.loading ? 'Settings, loading profile' : `Settings for ${info.displayName}`}
           aria-busy={info.loading}
           className={`flex min-h-14 items-center rounded-full py-2 transition-colors motion-reduce:transition-none ${focusClasses} ${inactiveClasses} ${expanded ? 'gap-3 px-3' : 'justify-center'}`}
@@ -205,7 +202,7 @@ function SidebarProfile({ expanded, info }: { expanded: boolean; info: SidebarIn
             {info.loading ? (
               <span className="h-9 w-9 bg-slate-200 dark:bg-slate-700" />
             ) : info.avatarUrl && info.avatarUrl !== failedAvatar ? (
-              <img src={info.avatarUrl} alt="" className="h-full w-full object-cover" onError={() => setFailedAvatar(info.avatarUrl)} />
+              <img src={info.avatarUrl} alt="" width={36} height={36} className="h-full w-full object-cover" onError={() => setFailedAvatar(info.avatarUrl)} />
             ) : initial}
           </span>
           {expanded && (

@@ -61,6 +61,10 @@ describe('AddChargeModal', () => {
     await user.click(screen.getByRole('button', { name: 'Add Purchase' }))
 
     expect(await screen.findByText('Enter a valid purchase amount.')).toBeInTheDocument()
+    const amountInput = screen.getByLabelText(/Purchase Amount/i)
+    expect(amountInput).toHaveAttribute('aria-invalid', 'true')
+    expect(amountInput.getAttribute('aria-describedby')).toContain('charge-amount-error')
+    expect(amountInput).not.toHaveAttribute('autofocus')
     expect(onSubmit).not.toHaveBeenCalled()
   })
 

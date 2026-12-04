@@ -148,7 +148,7 @@ export function TransactionsTable({
   return (
     <>
       <section className={`${surface} flex min-w-0 flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-end`}>
-        <div className="min-w-0 flex-1">
+        <search className="min-w-0 flex-1">
           <label htmlFor="transaction-search" className={`${fieldLabel} mb-2 ml-1 block`}>
             Search Ledger
           </label>
@@ -156,14 +156,16 @@ export function TransactionsTable({
             <Search className={`pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 ${textMuted}`} aria-hidden="true" />
             <input
               id="transaction-search"
-              type="text"
+              type="search"
+              name="transaction-search"
+              autoComplete="off"
               placeholder="Description, category..."
               value={searchDraft}
               onChange={(event) => setSearchDraft(event.target.value)}
               className={fieldInput(false, 'pl-12')}
             />
           </div>
-        </div>
+        </search>
         <div className="min-w-0">
           <p className={`${fieldLabel} mb-2 ml-1`}>Filter Type</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter Type">
@@ -280,6 +282,10 @@ function TypeBadge({ transaction }: { transaction: Transaction }) {
   )
 }
 
+function getTransactionLabel(transaction: Transaction) {
+  return transaction.description || transaction.category?.name || 'Untitled'
+}
+
 function TransactionActions({ canManage, deleting, transaction, onEdit, onDelete, compact = false }: TransactionItemProps & { compact?: boolean }) {
   if (!canManage) return <span className={`text-xs ${textMuted}`}>View only</span>
   if (transaction.debt_payment_id) {
@@ -287,6 +293,7 @@ function TransactionActions({ canManage, deleting, transaction, onEdit, onDelete
     return <Link to={`/debts?${params}`} className="text-xs font-medium text-pink-700 underline dark:text-pink-400">Manage in Debts</Link>
   }
 
+  const label = getTransactionLabel(transaction)
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       <AppButton
@@ -295,7 +302,7 @@ function TransactionActions({ canManage, deleting, transaction, onEdit, onDelete
         size={compact ? 'icon' : 'sm'}
         onClick={() => onEdit(transaction)}
         disabled={deleting}
-        aria-label="Edit transaction"
+        aria-label={`Edit transaction ${label}`}
         className={compact ? 'h-11 w-11' : 'min-h-11'}
       >
         <Edit3 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -307,7 +314,7 @@ function TransactionActions({ canManage, deleting, transaction, onEdit, onDelete
         size={compact ? 'icon' : 'sm'}
         onClick={() => onDelete(transaction)}
         disabled={deleting}
-        aria-label="Delete transaction"
+        aria-label={`Delete transaction ${label}`}
         className={compact ? 'h-11 w-11' : 'min-h-11'}
       >
         <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -329,7 +336,7 @@ function TransactionCard(props: TransactionItemProps) {
         <TypeBadge transaction={transaction} />
       </div>
       <p className="mt-3 text-base font-semibold leading-snug tracking-tight text-slate-950 [overflow-wrap:anywhere] dark:text-slate-100">
-        {transaction.description || transaction.category?.name || 'Untitled'}
+        {getTransactionLabel(transaction)}
       </p>
       <div className="mt-3">
         <TransactionAmount transaction={transaction} />
@@ -361,7 +368,7 @@ function TransactionRow(props: TransactionItemProps) {
     <tr className="transition-colors hover:bg-pink-50/60 dark:hover:bg-slate-800/60">
       <td className={`${cellClass} pl-5`}>
         <p className="font-semibold leading-snug text-slate-950 dark:text-slate-100">
-          {transaction.description || transaction.category?.name || 'Untitled'}
+          {getTransactionLabel(transaction)}
         </p>
         <p className={`mt-2 flex flex-wrap items-center gap-1.5 text-xs ${textMuted}`}>
           <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

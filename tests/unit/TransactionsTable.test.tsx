@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
-import { TransactionsTable } from '@/sections/transactions/TransactionsTable'
-import type { Transaction } from '@/types'
+import { TransactionsTable } from '@/features/transactions/components/TransactionsTable'
+import type { Transaction } from '@/features/transactions/model/transactions.types'
 
 describe('TransactionsTable UI Component', () => {
   const mockTransactions: Transaction[] = [

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getScrollLockOwnerCount } from '@/lib/scrollLock'
-import { AccountCreationWizard } from '@/sections/accounts/AccountCreationWizard'
+import { getScrollLockOwnerCount } from '@/shared/lib/scrollLock'
+import { AccountCreationWizard } from '@/features/accounts/components/AccountCreationWizard'
 import {
   resetDocumentStyles,
   stubScrollEnvironment,

@@ -2,10 +2,10 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { AddDebtModal } from '@/sections/debts/AddDebtModal'
-import { DebtRow } from '@/sections/debts/DebtRow'
-import { DebtPaymentHistoryModal } from '@/sections/debts/DebtPaymentHistoryModal'
-import type { Debt, DebtCharge, DebtPayment } from '@/types'
+import { AddDebtModal } from '@/features/debts/components/AddDebtModal'
+import { DebtRow } from '@/features/debts/components/DebtRow'
+import { DebtPaymentHistoryModal } from '@/features/debts/components/DebtPaymentHistoryModal'
+import type { Debt, DebtCharge, DebtPayment } from '@/features/debts/model/debts.types'
 
 const atome: Debt = {
   id: 'debt-1',

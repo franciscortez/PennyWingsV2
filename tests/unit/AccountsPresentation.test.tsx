@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import { AccountColorChoices } from '@/sections/accounts/AccountColorChoices'
-import { EditAccountModal } from '@/sections/accounts/EditAccountModal'
-import { AccountsListSection } from '@/sections/accounts/AccountsListSection'
-import { CategoryBalanceCards } from '@/sections/accounts/CategoryBalanceCards'
-import { TotalBalanceSection } from '@/sections/accounts/TotalBalanceSection'
-import { AccountsSkeleton } from '@/sections/accounts/AccountsSkeleton'
-import type { Account } from '@/types'
+import { AccountColorChoices } from '@/features/accounts/components/AccountColorChoices'
+import { EditAccountModal } from '@/features/accounts/components/EditAccountModal'
+import { AccountsListSection } from '@/features/accounts/components/AccountsListSection'
+import { CategoryBalanceCards } from '@/features/accounts/components/CategoryBalanceCards'
+import { TotalBalanceSection } from '@/features/accounts/components/TotalBalanceSection'
+import { AccountsSkeleton } from '@/features/accounts/components/AccountsSkeleton'
+import type { Account } from '@/features/accounts/model/accounts.types'
 import { resetDocumentStyles, stubScrollEnvironment } from '../helpers/scrollEnvironment'
 
 const account: Account = {
@@ -16,7 +16,7 @@ const account: Account = {
   isActive: true, isHidden: false, canManage: true, canTransact: true, accessRole: 'owner',
 }
 
-vi.mock('@/sections/accounts/BankCardFace', () => ({
+vi.mock('@/features/accounts/components/BankCardFace', () => ({
   BankCardFace: (props: { design: { primary: string; text: string }; holderName: string }) => (
     <div data-testid="card-face" data-color={props.design.primary} data-text-color={props.design.text}>{props.holderName}</div>
   ),

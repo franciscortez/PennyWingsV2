@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { TransactionForm } from '@/sections/transactions/TransactionForm'
-import type { Account, Transaction, TransactionCategory, TransactionFormValues } from '@/types'
+import { TransactionForm } from '@/features/transactions/components/TransactionForm'
+import type { Account } from '@/features/accounts/model/accounts.types'
+import type { Transaction, TransactionFormValues } from '@/features/transactions/model/transactions.types'
+import type { TransactionCategory } from '@/features/categories/model/categories.types'
 
 import { chooseSourceSync } from './helpers/sourcePicker'
 

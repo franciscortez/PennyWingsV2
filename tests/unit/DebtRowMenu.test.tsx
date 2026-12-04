@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { DebtRow } from '@/sections/debts/DebtRow'
-import type { Debt } from '@/types'
+import { DebtRow } from '@/features/debts/components/DebtRow'
+import type { Debt } from '@/features/debts/model/debts.types'
 
 const debt: Debt = {
   id: 'debt-1',

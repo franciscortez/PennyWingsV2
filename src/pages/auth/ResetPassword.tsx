@@ -2,13 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 
-import { useAuth } from '@/hooks/useAuth'
-import { alerts } from '@/lib/alert'
-import { AuthShell, PasswordInput } from '@/sections/auth'
-import { authPanels } from '@/sections/auth/authContent'
-import { actionDisabled, primaryAction, textLink } from '@/sections/shared'
-import { resetPasswordSchema } from '@/validation/authSchemas'
-import { getZodErrorMessage } from '@/validation/zodError'
+import { useAuth } from '@/features/auth'
+import { alerts } from '@/shared/lib/alert'
+import { AuthShell, PasswordInput } from '@/features/auth'
+import { authPanels } from '@/features/auth'
+import { actionDisabled, primaryAction, textLink } from '@/shared/config/brandActions'
+import { resetPasswordSchema } from '@/features/auth/model'
+import { getZodErrorMessage } from '@/shared/lib/zodError'
 
 export default function ResetPassword() {
   const { updatePassword } = useAuth()
@@ -17,7 +17,8 @@ export default function ResetPassword() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const formData = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const formData = new FormData(form)
     const result = resetPasswordSchema.safeParse({
       password: formData.get('password'),
       confirm: formData.get('confirm'),
@@ -35,7 +36,7 @@ export default function ResetPassword() {
       alerts.error(updateError.message)
     } else {
       alerts.success('Your password has been updated successfully!')
-      event.currentTarget.reset()
+      form.reset()
     }
 
     setLoading(false)

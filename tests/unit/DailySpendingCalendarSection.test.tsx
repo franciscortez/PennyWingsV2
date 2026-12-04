@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { DailySpendingCalendarSection } from '@/sections/shared'
-import type { DailySpendingCalendar, DailySpendingTransaction } from '@/types'
+import { DailySpendingCalendarSection } from '@/features/reports/components/DailySpendingCalendarSection'
+import type { DailySpendingCalendar, DailySpendingTransaction } from '@/features/reports/model/reports.types'
 
-vi.mock('@/lib/alert', () => ({
+vi.mock('@/shared/lib/alert', () => ({
   alerts: { error: vi.fn(), success: vi.fn() },
 }))
 

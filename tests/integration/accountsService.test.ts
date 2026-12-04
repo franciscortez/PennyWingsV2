@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/shared/api/supabase'
 import {
   archiveAccount,
   createAccount,
@@ -7,7 +7,7 @@ import {
   fetchAccounts,
   fetchArchivedAccounts,
   restoreAccount,
-} from '@/services/accountsService'
+} from '@/features/accounts/api/accounts.service'
 
 describe('accountsService integration', () => {
   it('creates a bank card with user_id and active status', async () => {

@@ -27,7 +27,7 @@ const collectFiles = (directory: string): string[] =>
   })
 
 const getDeclaredTokens = () => {
-  const css = readFileSync(path.join(sourceRoot, 'index.css'), 'utf8')
+  const css = readFileSync(path.join(sourceRoot, 'styles', 'index.css'), 'utf8')
   const declared = new Set<string>()
 
   for (const match of css.matchAll(/--color-([a-z]+)-(\d{2,3})\s*:/g)) {

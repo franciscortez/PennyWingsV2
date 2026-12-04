@@ -2,10 +2,10 @@ import Swal from 'sweetalert2'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getOverlayCount } from '@/lib/overlayStack'
-import { getScrollLockOwnerCount } from '@/lib/scrollLock'
-import { ShareAccountModal } from '@/sections/accounts/ShareAccountModal'
-import type { Account } from '@/types'
+import { getOverlayCount } from '@/shared/lib/overlayStack'
+import { getScrollLockOwnerCount } from '@/shared/lib/scrollLock'
+import { ShareAccountModal } from '@/features/shared-accounts/components/ShareAccountModal'
+import type { Account } from '@/features/accounts/model/accounts.types'
 import {
   resetDocumentStyles,
   stubScrollEnvironment,
@@ -32,7 +32,7 @@ const mockRemoveMember = vi.fn().mockResolvedValue({ error: null })
 const mockRevokeInvite = vi.fn().mockResolvedValue({ error: null })
 const mockGenerateInviteCode = vi.fn().mockResolvedValue({ code: 'WING-999999', error: null })
 
-vi.mock('@/hooks/useJointAccountData', () => ({
+vi.mock('@/features/shared-accounts/hooks/useJointAccountData', () => ({
   useJointAccountData: () => ({
     generating: false,
     generateInviteCode: mockGenerateInviteCode,
@@ -63,7 +63,7 @@ vi.mock('@/hooks/useJointAccountData', () => ({
   }),
 }))
 
-vi.mock('@/hooks/useAuth', () => ({
+vi.mock('@/features/auth/hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 'user-1' },
   }),

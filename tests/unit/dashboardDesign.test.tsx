@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { CardsSection } from '@/sections/dashboard/CardsSection'
-import { DashboardSkeleton } from '@/sections/dashboard/DashboardSkeleton'
-import { MiniStatsSection } from '@/sections/dashboard/MiniStatsSection'
-import { ProgressOverviewSection } from '@/sections/dashboard/ProgressOverviewSection'
+import { CardsSection } from '@/features/dashboard/components/CardsSection'
+import { DashboardSkeleton } from '@/features/dashboard/components/DashboardSkeleton'
+import { MiniStatsSection } from '@/features/dashboard/components/MiniStatsSection'
+import { ProgressOverviewSection } from '@/features/dashboard/components/ProgressOverviewSection'
 
 describe('dashboard presentation contracts', () => {
   it.each([0, 121045.04, -121045.04, 999999999999.99])('preserves every formatted balance digit for %s', balance => {

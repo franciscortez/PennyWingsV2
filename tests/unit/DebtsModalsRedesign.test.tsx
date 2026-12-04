@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { AddDebtModal } from '@/sections/debts/AddDebtModal'
-import { EditDebtModal } from '@/sections/debts/EditDebtModal'
-import type { Debt } from '@/types'
+import { AddDebtModal } from '@/features/debts/components/AddDebtModal'
+import { EditDebtModal } from '@/features/debts/components/EditDebtModal'
+import type { Debt } from '@/features/debts/model/debts.types'
 
 const mockDebt: Debt = {
   id: 'debt-1',

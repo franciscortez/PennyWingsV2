@@ -2,10 +2,10 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { DebtRow } from '@/sections/debts/DebtRow'
-import { DebtsListSection } from '@/sections/debts/DebtsListSection'
-import { DebtsSummarySection } from '@/sections/debts/DebtsSummarySection'
-import type { Debt } from '@/types'
+import { DebtRow } from '@/features/debts/components/DebtRow'
+import { DebtsListSection } from '@/features/debts/components/DebtsListSection'
+import { DebtsSummarySection } from '@/features/debts/components/DebtsSummarySection'
+import type { Debt } from '@/features/debts/model/debts.types'
 
 const mockDebts: Debt[] = [
   {

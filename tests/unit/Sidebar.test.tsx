@@ -4,12 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Sidebar } from '@/components/ui/Sidebar'
-import { SidebarTooltip } from '@/components/ui/SidebarTooltip'
-import { ThemeProvider } from '@/context/ThemeContext'
-import type { SidebarInfo } from '@/types'
+import { Sidebar } from '@/app/layouts/Sidebar'
+import { SidebarTooltip } from '@/shared/ui/SidebarTooltip'
+import { ThemeProvider } from '@/shared/ui/ThemeProvider'
+import type { SidebarInfo } from '@/features/profile/model/sidebar.types'
 
-vi.mock('@/components/ui/MobileNavigation', () => ({ MobileNavigation: () => null }))
+vi.mock('@/app/layouts/MobileNavigation', () => ({ MobileNavigation: () => null }))
 
 const destinations = [
   ['Dashboard', '/dashboard'],

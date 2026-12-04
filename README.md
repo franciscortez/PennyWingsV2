@@ -25,7 +25,7 @@ The finance assistant requires the `OPENROUTER_API_KEY` function secret. `OPENRO
 
 ## Architecture
 
-Dependencies flow from pages/sections through hooks and typed services to Supabase. PostgreSQL is authoritative for authorization, balances, transfers, and reporting. Routes live in `src/App.tsx`; UI in `src/components` and `src/sections`; orchestration in `src/hooks`; database access in `src/services`; validation and application types in their named directories. Migrations under `supabase/migrations` are forward-only.
+The app shell and router live in `src/app`. Pages compose domain features from `src/features` and coordinate cross-domain operations through `src/workflows`. PostgreSQL owns authorization, balances, transfers, and reporting. For import rules and an example write path, see the [architecture guide](docs/architecture/README.md).
 
 ## Commands
 
@@ -34,6 +34,8 @@ Dependencies flow from pages/sections through hooks and typed services to Supaba
 | `npm run dev` | Start Vite dev server |
 | `npm run lint` | Run ESLint |
 | `npm run build` | Type-check and build |
+| `npm test` | Run Vitest unit and integration tests |
+| `npm run test:e2e` | Run Playwright browser tests |
 | `npm run db:start` | Start local Supabase via CLI |
 | `npm run db:stop` | Stop local Supabase via CLI |
 | `npm run test:db` | Run pgTAP database tests |

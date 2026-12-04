@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loginSchema, registerSchema, resetPasswordSchema } from '@/validation/authSchemas'
+import { loginSchema, registerSchema, resetPasswordSchema } from '@/features/auth/model/auth.schema'
 
 describe('authSchemas validation', () => {
   describe('loginSchema', () => {

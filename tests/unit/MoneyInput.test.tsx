@@ -3,8 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
-import { MoneyInput } from '@/components/ui/MoneyInput'
-import { formatMoneyInput, parseMoneyInput } from '@/lib/moneyInput'
+import { MoneyInput } from '@/shared/ui/MoneyInput'
+import { formatMoneyInput, parseMoneyInput } from '@/shared/lib/moneyInput'
 
 function Field({ initial = '' }: { initial?: string }) {
   const [value, setValue] = useState(initial)

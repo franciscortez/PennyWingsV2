@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { OfflineRouteBoundary } from '@/components/OfflineRouteBoundary'
+import { OfflineRouteBoundary } from '@/app/router/OfflineRouteBoundary'
 
 afterEach(() => { Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }); vi.restoreAllMocks() })
 

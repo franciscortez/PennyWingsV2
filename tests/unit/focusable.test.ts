@@ -4,7 +4,7 @@ import {
   canReceiveFocus,
   focusFallback,
   getTabbableElements,
-} from '@/lib/focusable'
+} from '@/shared/lib/focusable'
 
 describe('focusable', () => {
   afterEach(() => {

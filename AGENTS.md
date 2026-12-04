@@ -4,7 +4,7 @@
 
 - Read the request, `git status --short`, and the smallest relevant source slice. Preserve unrelated changes and keep diffs reviewable.
 - Current code, `package.json`, generated database types, and ordered migrations are authoritative; documentation may lag.
-- Follow `page/section/component -> hook -> service -> Supabase`. Keep database access out of presentation code; use TanStack Query, typed services, Zod, and `@/` imports.
+- Follow `app -> pages/workflows -> features -> shared`. Keep route orchestration in pages, cross-domain orchestration in workflows, and Supabase access in feature APIs. Import other features through their public entry points. See [the architecture guide](docs/architecture/README.md).
 - **Browser Support:** Baseline Widely available; newer web-platform features only with the guide's feature-detected fallback and no new dependency without approval.
 - Use `$understand-pennywings` for repository-wide analysis, onboarding, architecture questions, or cross-domain work. Its references contain detailed project maps.
 
@@ -30,7 +30,7 @@
 - Documentation/AI: inspect text and metadata, validate changed skills, and run `git diff --check`.
 - TypeScript/UI: run `npm run lint` and `npm run build`.
 - Database: follow `$change-supabase-schema`; run linked checks only when permitted, refresh types after contract changes, then build.
-- There is no automated test script. Report exactly what ran; never call lint/build tests.
+- Run `npm test` and the relevant `npm run test:e2e` coverage. Report lint and build separately from tests.
 - Use `<type>(<scope>): <imperative summary>`. Stage only named reviewed paths; never discard user work or use destructive Git commands.
 
 ## Context maintenance

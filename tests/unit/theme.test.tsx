@@ -1,9 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { ThemeProvider, useTheme } from '@/context/ThemeContext'
-import { applyTheme, getInitialTheme, getSavedTheme, saveTheme } from '@/lib/theme'
+import { ThemeProvider, useTheme } from '@/shared/ui/ThemeProvider'
+import { applyTheme, getInitialTheme, getSavedTheme, saveTheme } from '@/shared/lib/theme'
 
 type Listener = () => void
 
@@ -99,6 +100,20 @@ describe('theme persistence and OS following', () => {
     expect(screen.getByRole('button')).toHaveTextContent('dark')
     expect(document.documentElement).toHaveClass('dark')
     expect(localStorage.getItem('theme')).toBeNull()
+  })
+
+  it('reads a system theme change that happens during mounting', () => {
+    system = installSystemTheme('dark')
+
+    function ChangeThemeOnMount() {
+      useLayoutEffect(() => system.setSystemTheme('light'), [])
+      return <Probe />
+    }
+
+    render(<ThemeProvider><ChangeThemeOnMount /></ThemeProvider>)
+
+    expect(screen.getByRole('button')).toHaveTextContent('light')
+    expect(document.documentElement).not.toHaveClass('dark')
   })
 
   it('stops following the OS once the user toggles, and saves the choice', async () => {

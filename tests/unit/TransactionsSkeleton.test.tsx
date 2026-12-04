@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { TransactionsSkeleton } from '@/sections/transactions/TransactionsSkeleton'
+import { TransactionsSkeleton } from '@/features/transactions/components/TransactionsSkeleton'
 
 describe('TransactionsSkeleton UI Component', () => {
   it('renders with accessibility loading label and busy status', () => {

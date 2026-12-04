@@ -1,6 +1,6 @@
 ---
 name: implement-frontend-feature
-description: Implement or modify PennyWings React features across pages, sections, components, hooks, services, types, and Zod forms. Use for user-facing routes, dashboards, forms, CRUD flows, or query-backed UI behavior. Do not use for a database-only change or a review-only request.
+description: Implement or modify PennyWings React routes, domain features, cross-domain workflows, Zod forms, or query-backed UI behavior. Do not use for a database-only change or a review-only request.
 ---
 
 # Implement a Frontend Feature
@@ -8,6 +8,8 @@ description: Implement or modify PennyWings React features across pages, section
 For cross-domain work or an unfamiliar subsystem, read the relevant `$understand-pennywings` architecture and domain references before tracing the vertical flow.
 
 Deliver the smallest complete vertical slice while preserving the repository's `UI -> hook -> service -> Supabase` boundary.
+
+Keep reusable domain behavior in `src/features/<domain>` and cross-domain orchestration in `src/workflows`. Use the owning feature's public entry points from other modules.
 
 ## Workflow
 

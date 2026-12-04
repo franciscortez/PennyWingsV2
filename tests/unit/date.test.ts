@@ -7,7 +7,7 @@ import {
   getCurrentMonthRange,
   toDateInputValue,
   toReportMonth,
-} from '@/lib/date'
+} from '@/shared/lib/date'
 
 describe('date utilities', () => {
   it('toDateInputValue returns YYYY-MM-DD format', () => {

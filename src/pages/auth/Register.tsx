@@ -4,19 +4,19 @@ import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { twMerge } from 'tailwind-merge'
 
-import { useAuth } from '@/hooks/useAuth'
-import { alerts } from '@/lib/alert'
+import { useAuth } from '@/features/auth'
+import { alerts } from '@/shared/lib/alert'
 import {
   AuthDivider,
   AuthShell,
   GoogleAuthButton,
   PasswordInput,
   TextInput,
-} from '@/sections/auth'
-import { authPanels } from '@/sections/auth/authContent'
-import { fieldError } from '@/components/ui/fieldStyles'
-import { actionDisabled, primaryAction, textLink } from '@/sections/shared'
-import { registerSchema } from '@/validation/authSchemas'
+} from '@/features/auth'
+import { authPanels } from '@/features/auth'
+import { fieldError } from '@/shared/ui/fieldStyles'
+import { actionDisabled, primaryAction, textLink } from '@/shared/config/brandActions'
+import { registerSchema } from '@/features/auth/model'
 
 type RegisterFormValues = {
   acceptedTerms: boolean

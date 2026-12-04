@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { ImageSlot } from '@/sections/home/ImageSlot'
-import { landingImages, type LandingImage } from '@/sections/home/landingContent'
+import { ImageSlot } from '@/shared/ui/ImageSlot'
+import { landingImages } from '@/shared/config/brandImages'
+import type { LandingImage } from '@/shared/config/brandImages'
 
 const withVariants: LandingImage = {
   id: 'scene',

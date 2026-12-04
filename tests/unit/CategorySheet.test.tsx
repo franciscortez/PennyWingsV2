@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { CategoryChips } from '@/sections/transactions/CategoryChips'
-import type { TransactionCategory } from '@/types'
+import { CategoryChips } from '@/features/transactions/components/CategoryChips'
+import type { TransactionCategory } from '@/features/categories/model/categories.types'
 
 const names = [
   'Bills', 'Coffee', 'Eating Out', 'Groceries', 'Health', 'Pets',

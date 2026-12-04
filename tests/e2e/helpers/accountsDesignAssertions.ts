@@ -67,7 +67,9 @@ export async function accountsGeometry(page: Page, width: number) {
 }
 
 export async function colorsGeometry(page: Page) {
-  const failures = await page.locator('[data-account-colors]').evaluateAll(grids => grids.flatMap(grid => {
+  const grids = page.locator('[data-account-colors]')
+  await expect(grids).toBeVisible()
+  await expect.poll(() => grids.evaluateAll(elements => elements.flatMap(grid => {
     const boundary = grid.getBoundingClientRect()
     const boxes = Array.from(grid.querySelectorAll('button')).map(button => button.getBoundingClientRect())
     return boxes.flatMap((box, index) => {
@@ -78,8 +80,7 @@ export async function colorsGeometry(page: Page) {
       }
       return errors
     })
-  }))
-  expect(failures).toEqual([])
+  }))).toEqual([])
 }
 
 // Phone-width cards must span the full grid cell like every other section (up to

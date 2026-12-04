@@ -13,7 +13,7 @@ import {
   reverseDebtPayment,
   unarchiveDebt,
   updateDebt,
-} from '@/services/debtsService'
+} from '@/features/debts/api/debts.service'
 
 import { server } from '../mocks/server'
 

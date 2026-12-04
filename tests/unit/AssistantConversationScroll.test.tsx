@@ -1,8 +1,8 @@
 import { render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AssistantConversation } from '@/sections/assistant/AssistantConversation'
-import type { AssistantMessage } from '@/types'
+import { AssistantConversation } from '@/features/assistant/components/AssistantConversation'
+import type { AssistantMessage } from '@/features/assistant/model/assistant.types'
 
 const messages: AssistantMessage[] = [{ id: 'm1', role: 'assistant', content: 'Hello' }]
 

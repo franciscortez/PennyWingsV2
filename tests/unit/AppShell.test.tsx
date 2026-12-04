@@ -4,13 +4,13 @@ import { useEffect } from 'react'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import AppShell from '@/components/AppShell'
+import AppShell from '@/app/layouts/AppShell'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const guardMounts = vi.fn()
 const sidebarMounts = vi.fn()
 
-vi.mock('@/components/ProtectedRoute', () => ({
+vi.mock('@/app/guards/ProtectedRoute', () => ({
   default: function GuardStub({ children }: { children: React.ReactNode }) {
     useEffect(() => {
       guardMounts()
@@ -19,7 +19,7 @@ vi.mock('@/components/ProtectedRoute', () => ({
   },
 }))
 
-vi.mock('@/components/ui', () => ({
+vi.mock('@/app/layouts/Sidebar', () => ({
   Sidebar: function SidebarStub() {
     useEffect(() => {
       sidebarMounts()
@@ -28,7 +28,7 @@ vi.mock('@/components/ui', () => ({
   },
 }))
 
-vi.mock('@/hooks/useAuth', () => ({
+vi.mock('@/features/auth/hooks/useAuth', () => ({
   useAuth: () => ({
     loading: false,
     profile: null,
@@ -36,12 +36,12 @@ vi.mock('@/hooks/useAuth', () => ({
     user: { email: 'ana@example.test' },
   }),
 }))
-vi.mock('@/hooks/useAssistant', () => ({
+vi.mock('@/features/assistant/hooks/useAssistant', () => ({
   useAssistant: () => ({ openAssistant: vi.fn() }),
 }))
-vi.mock('@/hooks/useSidebarInfo', () => ({ useSidebarInfo: () => ({}) }))
-vi.mock('@/lib/alert', () => ({ alerts: { confirmLogout: vi.fn() } }))
-vi.mock('@/sections/assistant', () => ({ AssistantWidget: () => null }))
+vi.mock('@/features/profile/hooks/useSidebarInfo', () => ({ useSidebarInfo: () => ({}) }))
+vi.mock('@/shared/lib/alert', () => ({ alerts: { confirmLogout: vi.fn() } }))
+vi.mock('@/features/assistant', () => ({ AssistantWidget: () => null }))
 
 const renderShell = (initialPath = '/dashboard') =>
   render(

@@ -129,10 +129,11 @@ test.describe('Page actions and the global quick add button', () => {
     await expect(quickAdd(page)).toHaveCount(0)
   })
 
-  test('bar fills the safe area while More and toasts stay above it in portrait and landscape', async ({ page }) => {
+  test('dock and top toasts respect safe areas in portrait and landscape', async ({ page }) => {
     await ready(page, '/dashboard')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.locator('html').evaluate(element => {
+      element.style.setProperty('--mobile-safe-top', '24px')
       element.style.setProperty('--mobile-safe-bottom', '34px')
       element.style.setProperty('--mobile-safe-left', '44px')
       element.style.setProperty('--mobile-safe-right', '44px')
@@ -176,15 +177,14 @@ test.describe('Page actions and the global quick add button', () => {
 
       // Exercise the real toast integration without changing account data.
       await page.evaluate(async () => {
-        const alertModule = '/src/lib/alert.ts'
+        const alertModule = '/src/shared/lib/alert.ts'
         const { alerts } = await import(/* @vite-ignore */ alertModule)
         alerts.info('Navigation spacing check')
       })
       const toast = page.locator('.mobile-alert-toast')
       await expect(toast).toBeVisible()
       const toastBox = await toast.boundingBox()
-      // Toasts clear the quick add button: dock gap 16 + button 56 + 12.
-      expect(bar!.y - toastBox!.y - toastBox!.height).toBeCloseTo(84, 1)
+      expect(toastBox!.y).toBeCloseTo(24, 1)
       expect(toastBox!.x).toBeGreaterThanOrEqual(44)
       expect(toastBox!.x + toastBox!.width).toBeLessThanOrEqual(viewport.width - 44)
       await expect(toast).toHaveCount(0)

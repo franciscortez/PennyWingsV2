@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { getModalLayerCount, registerModalLayer } from '@/lib/modalLayers'
+import { getModalLayerCount, registerModalLayer } from '@/shared/lib/modalLayers'
 
 const appendToBody = (id: string) => {
   const element = document.createElement('div')

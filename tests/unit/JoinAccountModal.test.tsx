@@ -2,8 +2,8 @@ import { StrictMode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getScrollLockOwnerCount } from '@/lib/scrollLock'
-import { JoinAccountModal } from '@/sections/accounts/JoinAccountModal'
+import { getScrollLockOwnerCount } from '@/shared/lib/scrollLock'
+import { JoinAccountModal } from '@/features/shared-accounts/components/JoinAccountModal'
 import {
   resetDocumentStyles,
   stubScrollEnvironment,
@@ -12,14 +12,14 @@ import {
 const mockJoinAccount = vi.fn()
 let mockJoining = false
 
-vi.mock('@/hooks/useJointAccountData', () => ({
+vi.mock('@/features/shared-accounts/hooks/useJointAccountData', () => ({
   useJoinAccount: () => ({
     joinAccount: mockJoinAccount,
     joining: mockJoining,
   }),
 }))
 
-vi.mock('@/hooks/useAuth', () => ({
+vi.mock('@/features/auth/hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 'test-user-id' },
   }),

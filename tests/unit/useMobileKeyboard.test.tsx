@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { StrictMode, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { useMobileKeyboard } from '@/hooks/useMobileKeyboard'
+import { useMobileKeyboard } from '@/shared/hooks/useMobileKeyboard'
 
 class Viewport extends EventTarget {
   height = 800

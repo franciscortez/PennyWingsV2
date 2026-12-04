@@ -2,8 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { AddChargeModal } from '@/sections/debts/AddChargeModal'
-import type { Debt } from '@/types'
+import { AddChargeModal } from '@/features/debts/components/AddChargeModal'
+import type { Debt } from '@/features/debts/model/debts.types'
 
 const atome: Debt = {
   id: 'debt-1',

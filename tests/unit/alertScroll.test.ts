@@ -1,12 +1,12 @@
 import Swal from 'sweetalert2'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { alerts } from '@/lib/alert'
-import { getOverlayCount, registerOverlay } from '@/lib/overlayStack'
+import { alerts } from '@/shared/lib/alert'
+import { getOverlayCount, registerOverlay } from '@/shared/lib/overlayStack'
 import {
   acquireScrollLock,
   getScrollLockOwnerCount,
-} from '@/lib/scrollLock'
+} from '@/shared/lib/scrollLock'
 import {
   resetDocumentStyles,
   stubScrollEnvironment,

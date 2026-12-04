@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useDebouncedInput } from '@/hooks/useDebouncedInput'
+import { useDebouncedInput } from '@/shared/hooks/useDebouncedInput'
 
 describe('useDebouncedInput', () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { prefersReducedMotion, scrollBehavior } from '@/lib/motion'
+import { prefersReducedMotion, scrollBehavior } from '@/shared/lib/motion'
 
 const stubReducedMotion = (reduce: boolean) =>
   vi.spyOn(window, 'matchMedia').mockImplementation(

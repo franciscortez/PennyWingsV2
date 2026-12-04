@@ -2,8 +2,8 @@ import { renderHook } from '@testing-library/react'
 import { StrictMode, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useScrollLock } from '@/hooks/useScrollLock'
-import { acquireScrollLock, getScrollLockOwnerCount } from '@/lib/scrollLock'
+import { useScrollLock } from '@/shared/hooks/useScrollLock'
+import { acquireScrollLock, getScrollLockOwnerCount } from '@/shared/lib/scrollLock'
 
 import {
   resetDocumentStyles,

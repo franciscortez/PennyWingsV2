@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { onlineManager } from '@tanstack/react-query'
-import { queryClient } from '@/lib/queryClient'
-import { rememberReturnTarget, readReturnTarget, clearReturnTarget, validProtectedTarget, reportMonth } from '@/lib/navigationState'
-import { assertOnline, clearUncertainWrite, connectionSnapshot, handleWriteError } from '@/lib/connectivity'
-import { AppError } from '@/lib/errors'
+import { queryClient } from '@/shared/api/query-client'
+import { rememberReturnTarget, readReturnTarget, clearReturnTarget, validProtectedTarget, reportMonth } from '@/shared/config/navigation-state'
+import { assertOnline, clearUncertainWrite, connectionSnapshot, handleWriteError } from '@/shared/lib/connectivity'
+import { AppError } from '@/shared/lib/errors'
 
 describe('mobile continuity boundaries', () => {
   beforeEach(() => { sessionStorage.clear(); clearUncertainWrite(); Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }) })

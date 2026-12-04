@@ -5,13 +5,13 @@ import {
   digitalBankOptions,
   eWalletProviderOptions,
   traditionalBankOptions,
-} from '@/sections/accounts/accountOptions'
+} from '@/features/accounts/lib/accountOptions'
 import {
   bankCardDesigns,
   buildCustomCardDesign,
   getAccountCardDesign,
   getDesignForProvider,
-} from '@/sections/accounts/bankCardDesigns'
+} from '@/features/accounts/lib/bankCardDesigns'
 
 const namedProviders = [
   ...traditionalBankOptions,

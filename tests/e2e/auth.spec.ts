@@ -77,6 +77,33 @@ test('login keeps the forgot-password link and Google sign-in button', async ({ 
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
 })
 
+test('password recovery shows its toast at the visible top with a mobile keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/auth/v1/recover*', route => route.fulfill({ json: {} }))
+  await page.goto('/forgot-password')
+  const email = page.getByLabel('Email address')
+  await email.fill('sample@example.com')
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!
+    Object.defineProperties(viewport, {
+      height: { configurable: true, value: window.innerHeight - 300 },
+      offsetTop: { configurable: true, value: 32 },
+    })
+    document.documentElement.style.setProperty('--mobile-safe-top', '24px')
+    viewport.dispatchEvent(new Event('resize'))
+  })
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard', 'true')
+
+  await page.getByRole('button', { name: 'Send reset link' }).click()
+  const toast = page.locator('.swal2-toast')
+  await expect(toast.getByText('Check your email for password reset instructions.', { exact: true })).toBeVisible()
+  await expect(toast).toHaveAttribute('aria-live', 'polite')
+  expect((await toast.boundingBox())!.y).toBeCloseTo(56, 1)
+  await expect(email).toHaveValue('')
+  await expect(page.getByRole('button', { name: 'Send reset link' })).toBeEnabled()
+})
+
 test('signup still requires the terms checkbox', async ({ page }) => {
   await page.goto('/signup')
 

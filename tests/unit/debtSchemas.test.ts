@@ -4,7 +4,7 @@ import {
   debtCreateSchema,
   debtPaySchema,
   debtUpdateSchema,
-} from '@/validation/debtSchemas'
+} from '@/features/debts/model/debts.schema'
 
 describe('debtSchemas', () => {
   describe('debtCreateSchema', () => {

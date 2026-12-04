@@ -151,16 +151,16 @@ describe('useDebtsData', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    let success = false
+    let outcome: { error: Error | null } = { error: new Error('unset') }
     await act(async () => {
-      success = await result.current.addDebt({
+      outcome = await result.current.addDebt({
         provider_name: 'Billease',
         debt_type: 'bnpl',
         original_amount: 3000,
       })
     })
 
-    expect(success).toBe(true)
+    expect(outcome.error).toBeNull()
   })
 
   it('keeps the previous debts on screen while a new status filter loads', async () => {
@@ -187,8 +187,8 @@ describe('useDebtsData', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.charges).toHaveLength(1)
 
-    let added = false
-    let voided = false
+    let added: { error: Error | null } = { error: new Error('unset') }
+    let voided: { error: Error | null } = { error: new Error('unset') }
     await act(async () => {
       added = await result.current.addCharge({
         amount: 50,
@@ -198,8 +198,8 @@ describe('useDebtsData', () => {
       voided = await result.current.voidCharge('charge-1', 'Cancelled order')
     })
 
-    expect(added).toBe(true)
-    expect(voided).toBe(true)
+    expect(added.error).toBeNull()
+    expect(voided.error).toBeNull()
     expect(addDebtCharge).toHaveBeenCalledWith({
       amount: 50,
       charge_date: '2026-10-05',
@@ -208,7 +208,7 @@ describe('useDebtsData', () => {
     expect(voidDebtCharge).toHaveBeenCalledWith('charge-1', 'Cancelled order')
   })
 
-  it('returns false when add charge fails', async () => {
+  it('returns an AppError when add charge fails', async () => {
     vi.mocked(addDebtCharge).mockRejectedValueOnce(new Error('Debt not found'))
     const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
       wrapper: createWrapper(),
@@ -216,12 +216,12 @@ describe('useDebtsData', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    let success = true
+    let outcome: { error: Error | null } = { error: null }
     await act(async () => {
-      success = await result.current.addCharge({ amount: 50, debt_id: 'missing' })
+      outcome = await result.current.addCharge({ amount: 50, debt_id: 'missing' })
     })
 
-    expect(success).toBe(false)
+    expect(outcome.error?.message).toBe('Debt not found')
   })
 
   it('executes payDebt mutation successfully', async () => {
@@ -231,9 +231,9 @@ describe('useDebtsData', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    let success = false
+    let outcome: { error: Error | null } = { error: new Error('unset') }
     await act(async () => {
-      success = await result.current.payDebt({
+      outcome = await result.current.payDebt({
         debt_id: 'debt-1',
         amount: 2000,
         payment_method: 'card',
@@ -241,6 +241,6 @@ describe('useDebtsData', () => {
       })
     })
 
-    expect(success).toBe(true)
+    expect(outcome.error).toBeNull()
   })
 })

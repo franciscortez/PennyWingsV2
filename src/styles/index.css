@@ -282,7 +282,19 @@ dialog.modal-overlay::backdrop {
   animation: assistant-dot 1.1s ease-in-out infinite;
 }
 
+.swal2-container[popover] {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-fade-in-delay,
   .animate-assistant-panel-in,
   .animate-assistant-message-in,
   .animate-assistant-dot {

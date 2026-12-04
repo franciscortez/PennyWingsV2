@@ -91,3 +91,37 @@ test('the success alert survives the dialog closing and is on top', async ({ pag
     }),
   ).toBe(true)
 })
+
+test('surfaces an unoccluded error toast above the open native dialog when Add Purchase fails', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await setupAuthenticatedMocks(page)
+  await mockDebts(page)
+  await page.route('**/rest/v1/rpc/add_debt_charge_checked*', (route) =>
+    route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ message: 'Charge exceeds allowed credit limit.' }),
+    }),
+  )
+
+  await page.goto('/debts')
+  await openDebtAction(page.getByRole('row', { name: 'Debt: Atome' }), 'Add purchase')
+  const dialog = page.getByRole('dialog', { name: /Add Purchase: Atome/i })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByLabel('Purchase Amount (PHP)')).toBeFocused()
+  expect(await page.evaluate(() => document.getElementById('root')?.hasAttribute('inert') ?? false)).toBe(false)
+
+  await dialog.getByLabel('Purchase Amount (PHP)').fill('50')
+  await dialog.getByRole('button', { name: 'Add Purchase', exact: true }).click()
+
+  const toast = page.locator('.swal2-container .swal2-toast')
+  await expect(toast).toContainText('Charge exceeds allowed credit limit.')
+  await expect(page.locator('dialog[data-native-modal][open]')).toHaveCount(1)
+  expect(
+    await toast.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+
+      return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+    }),
+  ).toBe(true)
+})

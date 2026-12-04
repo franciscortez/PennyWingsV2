@@ -175,60 +175,60 @@ export function useDebtsData(
   }, [debts])
 
   const addDebt = useCallback(
-    async (values: DebtCreateValues): Promise<boolean> => {
+    async (values: DebtCreateValues) => {
       try {
         await addMutation.mutateAsync(values)
-        return true
-      } catch {
-        return false
+        return { error: null }
+      } catch (error) {
+        return { error: AppError.from(error, 'Unable to create debt record.') }
       }
     },
     [addMutation],
   )
 
   const editDebt = useCallback(
-    async (id: string, values: DebtUpdateValues): Promise<boolean> => {
+    async (id: string, values: DebtUpdateValues) => {
       try {
         await editMutation.mutateAsync({ id, values })
-        return true
-      } catch {
-        return false
+        return { error: null }
+      } catch (error) {
+        return { error: AppError.from(error, 'Unable to update debt details.') }
       }
     },
     [editMutation],
   )
 
   const archiveDebt = useCallback(
-    async (id: string): Promise<boolean> => {
+    async (id: string) => {
       try {
         await archiveMutation.mutateAsync(id)
-        return true
-      } catch {
-        return false
+        return { error: null }
+      } catch (error) {
+        return { error: AppError.from(error, 'Unable to archive this debt.') }
       }
     },
     [archiveMutation],
   )
 
   const unarchiveDebt = useCallback(
-    async (id: string): Promise<boolean> => {
+    async (id: string) => {
       try {
         await unarchiveMutation.mutateAsync(id)
-        return true
-      } catch {
-        return false
+        return { error: null }
+      } catch (error) {
+        return { error: AppError.from(error, 'Unable to restore this debt.') }
       }
     },
     [unarchiveMutation],
   )
 
   const payDebt = useCallback(
-    async (values: DebtPayMutationValues): Promise<boolean> => {
+    async (values: DebtPayMutationValues) => {
       try {
         await payMutation.mutateAsync(values)
-        return true
-      } catch {
-        return false
+        return { error: null }
+      } catch (error) {
+        return { error: AppError.from(error, 'Unable to complete repayment.') }
       }
     },
     [payMutation],
@@ -244,36 +244,36 @@ export function useDebtsData(
   }
 
   const reversePayment = useCallback(
-    async (paymentId: string, reason?: string): Promise<boolean> => {
+    async (paymentId: string, reason?: string) => {
       try {
         await reverseMutation.mutateAsync({ paymentId, reason })
-        return true
-      } catch {
-        return false
+        return { error: null }
+      } catch (error) {
+        return { error: AppError.from(error, 'Unable to reverse repayment.') }
       }
     },
     [reverseMutation],
   )
 
   const addCharge = useCallback(
-    async (values: DebtChargeValues): Promise<boolean> => {
+    async (values: DebtChargeValues) => {
       try {
         await addChargeMutation.mutateAsync(values)
-        return true
-      } catch {
-        return false
+        return { error: null }
+      } catch (error) {
+        return { error: AppError.from(error, 'Unable to add purchase.') }
       }
     },
     [addChargeMutation],
   )
 
   const voidCharge = useCallback(
-    async (chargeId: string, reason?: string): Promise<boolean> => {
+    async (chargeId: string, reason?: string) => {
       try {
         await voidChargeMutation.mutateAsync({ chargeId, reason })
-        return true
-      } catch {
-        return false
+        return { error: null }
+      } catch (error) {
+        return { error: AppError.from(error, 'Unable to void purchase.') }
       }
     },
     [voidChargeMutation],

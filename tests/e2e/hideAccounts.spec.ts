@@ -66,10 +66,29 @@ async function mockOwnedAccounts(page: Page, seed: { cards?: Row[]; wallets?: Ro
 
 const accountTotal = (page: Page) => page.locator('[data-account-total]')
 
+const hideAccount = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: `Hide ${name}`, exact: true }).click()
+  await page.getByRole('button', { name: 'Hide Account', exact: true }).click()
+}
+
 test.describe('Hide accounts', () => {
   test.beforeEach(async ({ page }) => {
     await blockUnmockedBackend(page)
     await setupAuthenticatedMocks(page)
+  })
+
+  test('cancelling the hide question keeps the account and sends no update', async ({ page }) => {
+    const updates = await mockOwnedAccounts(page)
+
+    await page.goto('/accounts')
+    await page.getByRole('button', { name: 'Hide Savings Vault', exact: true }).click()
+    await expect(page.getByRole('dialog')).toContainText('Hide account?')
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('article', { name: 'Savings Vault', exact: true })).toBeVisible()
+    await expect(accountTotal(page)).toHaveText('₱15,000.00')
+    expect(updates).toHaveLength(0)
   })
 
   test('hiding an owned account removes it from the Accounts total but not the Dashboard total, and unhide restores it', async ({ page }) => {
@@ -80,6 +99,11 @@ test.describe('Hide accounts', () => {
     await expect(page.getByRole('article', { name: 'Savings Vault', exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Hide Savings Vault', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('Hide account?')
+    await expect(dialog).toContainText('Are you sure you want to hide "Savings Vault"?')
+    await expect(dialog).toContainText('still counts toward your Dashboard net worth')
+    await page.getByRole('button', { name: 'Hide Account', exact: true }).click()
 
     await expect(accountTotal(page)).toHaveText('₱5,000.00')
     await expect(page.getByRole('article', { name: 'Savings Vault', exact: true })).toHaveCount(0)
@@ -96,6 +120,7 @@ test.describe('Hide accounts', () => {
     await page.goto('/accounts')
     await page.getByRole('button', { name: 'Hidden accounts (1)', exact: true }).click()
     await page.getByRole('button', { name: 'Unhide Savings Vault', exact: true }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
 
     await expect(accountTotal(page)).toHaveText('₱15,000.00')
     await expect(page.getByRole('article', { name: 'Savings Vault', exact: true })).toBeVisible()
@@ -107,7 +132,7 @@ test.describe('Hide accounts', () => {
     const updates = await mockOwnedAccounts(page)
 
     await page.goto('/accounts')
-    await page.getByRole('button', { name: 'Hide GCash Main', exact: true }).click()
+    await hideAccount(page, 'GCash Main')
 
     await expect(accountTotal(page)).toHaveText('₱10,000.00')
     expect(updates.find((update) => update.table === 'e_wallets')?.body).toMatchObject({ is_hidden: true })
@@ -127,7 +152,7 @@ test.describe('Hide accounts', () => {
     })
 
     await page.goto('/accounts')
-    await page.getByRole('button', { name: 'Hide Savings Vault', exact: true }).click()
+    await hideAccount(page, 'Savings Vault')
 
     await expect(page.locator('.swal2-toast .swal2-error')).toBeVisible()
     await expect(page.getByRole('article', { name: 'Savings Vault', exact: true })).toBeVisible()

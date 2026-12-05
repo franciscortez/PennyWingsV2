@@ -272,6 +272,22 @@ export default function Accounts() {
 
     if (!account.canManage && !membershipId) return
 
+    if (!account.isHidden) {
+      const confirmed = await alerts.confirm({
+        cancelButtonText: 'Cancel',
+        confirmButtonText: 'Hide Account',
+        focusCancel: true,
+        focusConfirm: false,
+        icon: 'question',
+        text: `Are you sure you want to hide "${account.name}"? Its balance leaves the Accounts total but still counts toward your Dashboard net worth.`,
+        title: 'Hide account?',
+      })
+
+      if (!confirmed) {
+        return
+      }
+    }
+
     const { error: toggleError } =
       account.canManage || !membershipId
         ? await setHidden(account.id, account.kind, !account.isHidden)

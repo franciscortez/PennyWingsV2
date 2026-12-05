@@ -182,6 +182,8 @@ test.describe('Accounts design', () => {
       await expect(row.getByRole('button', { name: /^Share / })).toHaveCount(0)
     }
     await page.getByRole('button', { name: 'Hide Shared Viewer', exact: true }).click()
+    await expect(page.getByRole('dialog')).toContainText('Hide account?')
+    await page.getByRole('button', { name: 'Hide Account', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Hidden accounts (2)' })).toBeVisible()
     await page.getByRole('button', { name: 'Hidden accounts (2)' }).click()
     await page.getByRole('button', { name: 'Unhide Shared Viewer', exact: true }).click()

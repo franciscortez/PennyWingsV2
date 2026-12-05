@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.4"
   }
   public: {
     Tables: {
@@ -25,6 +25,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           invited_by: string
@@ -56,12 +57,14 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_hidden: boolean
           last_four: string | null
           status: string
           text_color: string | null
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           card_name: string
@@ -70,6 +73,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_hidden?: boolean
           last_four?: string | null
           status?: string
           text_color?: string | null
@@ -84,6 +88,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_hidden?: boolean
           last_four?: string | null
           status?: string
           text_color?: string | null
@@ -103,6 +108,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -144,6 +150,7 @@ export type Database = {
           type: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -179,6 +186,7 @@ export type Database = {
           void_reason: string | null
           voided_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           charge_date?: string
@@ -229,6 +237,7 @@ export type Database = {
           user_id: string
           wallet_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           card_id?: string | null
@@ -299,6 +308,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           debt_type: string
@@ -339,6 +349,7 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_hidden: boolean
           status: string
           text_color: string | null
           updated_at: string
@@ -346,6 +357,7 @@ export type Database = {
           wallet_name: string
           wallet_type: string
         }
+        ComputedFields: never
         Insert: {
           account_identifier?: string | null
           balance?: number
@@ -353,6 +365,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_hidden?: boolean
           status?: string
           text_color?: string | null
           updated_at?: string
@@ -367,6 +380,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_hidden?: boolean
           status?: string
           text_color?: string | null
           updated_at?: string
@@ -390,6 +404,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_amount?: number
@@ -447,6 +462,7 @@ export type Database = {
           revoked_at: string | null
           role: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -477,8 +493,8 @@ export type Database = {
       }
       monthly_reports: {
         Row: {
-          account_snapshot: Json
-          category_breakdown: Json
+          account_snapshot: NonNullable<Json>
+          category_breakdown: NonNullable<Json>
           created_at: string
           expense_total: number
           generated_at: string
@@ -492,9 +508,10 @@ export type Database = {
           user_id: string
           withdrawal_total: number
         }
+        ComputedFields: never
         Insert: {
-          account_snapshot?: Json
-          category_breakdown?: Json
+          account_snapshot?: NonNullable<Json>
+          category_breakdown?: NonNullable<Json>
           created_at?: string
           expense_total?: number
           generated_at?: string
@@ -509,8 +526,8 @@ export type Database = {
           withdrawal_total?: number
         }
         Update: {
-          account_snapshot?: Json
-          category_breakdown?: Json
+          account_snapshot?: NonNullable<Json>
+          category_breakdown?: NonNullable<Json>
           created_at?: string
           expense_total?: number
           generated_at?: string
@@ -534,6 +551,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -571,6 +589,7 @@ export type Database = {
           user_id: string
           wallet_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           card_id?: string | null
@@ -698,7 +717,10 @@ export type Database = {
         Args: { p_resource_id: string; p_resource_type: string }
         Returns: string
       }
-      map_share_user_id: { Args: never; Returns: undefined }
+      map_share_user_id: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       pay_debt_checked: {
         Args: {
           p_amount: number
@@ -789,8 +811,8 @@ export type Database = {
       save_monthly_report: {
         Args: { p_report_month?: string }
         Returns: {
-          account_snapshot: Json
-          category_breakdown: Json
+          account_snapshot: NonNullable<Json>
+          category_breakdown: NonNullable<Json>
           created_at: string
           expense_total: number
           generated_at: string
@@ -815,7 +837,10 @@ export type Database = {
         Args: { p_hidden: boolean; p_membership_id: string }
         Returns: undefined
       }
-      sync_monthly_reports: { Args: never; Returns: undefined }
+      sync_monthly_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       unarchive_debt_checked: { Args: { p_id: string }; Returns: undefined }
       update_account_member_role: {
         Args: { p_membership_id: string; p_role: string }

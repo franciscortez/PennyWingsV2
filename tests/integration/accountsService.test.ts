@@ -7,6 +7,7 @@ import {
   fetchAccounts,
   fetchArchivedAccounts,
   restoreAccount,
+  setAccountHidden,
 } from '@/features/accounts/api/accounts.service'
 
 describe('accountsService integration', () => {
@@ -128,6 +129,43 @@ describe('accountsService integration', () => {
       expect(account.status).toBe('active')
       expect(account.isActive).toBe(true)
     }
+  })
+
+  it('hides an owned bank card by updating is_hidden scoped to the owner', async () => {
+    const eqSpy = vi.fn()
+    const builder: Record<string, unknown> = {}
+    builder.eq = eqSpy.mockReturnValue(builder)
+    builder.then = (resolve: (val: unknown) => unknown) =>
+      Promise.resolve({ error: null }).then(resolve)
+    const updateSpy = vi.fn().mockReturnValue(builder)
+    const fromSpy = vi.spyOn(supabase, 'from').mockReturnValue({
+      update: updateSpy,
+    } as never)
+
+    await setAccountHidden('test-user-id', 'card-123', 'card', true)
+
+    expect(fromSpy).toHaveBeenCalledWith('bank_cards')
+    expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({ is_hidden: true }))
+    expect(eqSpy).toHaveBeenCalledWith('id', 'card-123')
+    expect(eqSpy).toHaveBeenCalledWith('user_id', 'test-user-id')
+    fromSpy.mockRestore()
+  })
+
+  it('unhides an owned e-wallet by updating is_hidden to false', async () => {
+    const builder: Record<string, unknown> = {}
+    builder.eq = vi.fn().mockReturnValue(builder)
+    builder.then = (resolve: (val: unknown) => unknown) =>
+      Promise.resolve({ error: null }).then(resolve)
+    const updateSpy = vi.fn().mockReturnValue(builder)
+    const fromSpy = vi.spyOn(supabase, 'from').mockReturnValue({
+      update: updateSpy,
+    } as never)
+
+    await setAccountHidden('test-user-id', 'wallet-123', 'cash', false)
+
+    expect(fromSpy).toHaveBeenCalledWith('e_wallets')
+    expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({ is_hidden: false }))
+    fromSpy.mockRestore()
   })
 
   it('fetches archived accounts querying status=archived', async () => {

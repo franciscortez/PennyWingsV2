@@ -84,6 +84,7 @@ export default function Accounts() {
     saving,
     totalBalance,
     reload,
+    setHidden,
   } = useAccountsData(user?.id)
   useErrorAlert(error)
   const unavailable = useUnavailableOfflineData(hasLoadedData)
@@ -267,12 +268,14 @@ export default function Accounts() {
   }
 
   const handleToggleHidden = async (account: Account) => {
-    if (!account.membershipId) return
+    const { membershipId } = account
 
-    const { error: toggleError } = await toggleHidden(
-      account.membershipId,
-      !account.isHidden,
-    )
+    if (!account.canManage && !membershipId) return
+
+    const { error: toggleError } =
+      account.canManage || !membershipId
+        ? await setHidden(account.id, account.kind, !account.isHidden)
+        : await toggleHidden(membershipId, !account.isHidden)
 
     if (toggleError) {
       alerts.error(toggleError.message)
@@ -371,6 +374,7 @@ export default function Accounts() {
           <TotalBalanceSection
             cardCount={accountCounts.cards}
             cashCount={accountCounts.cash}
+            hiddenCount={hiddenAccounts.length}
             lentCount={accountCounts.lent}
             loading={loading}
             total={totalBalance}
@@ -435,6 +439,93 @@ export default function Accounts() {
           </div>
         </section>
 
+        <div key={activeTab} className="animate-fade-in">
+          {activeTab === 'all' ? (
+            <AccountsListSection
+              accounts={allFilteredAccounts}
+              archivingId={archivingId}
+              currentUserId={user?.id}
+              emptyDescription={
+                hiddenAccounts.length > 0 && !searchQuery.trim()
+                  ? 'Expand Hidden accounts below to view or unhide them.'
+                  : 'Add your first card, digital wallet, or cash balance to start tracking.'
+              }
+              emptyTitle={
+                hiddenAccounts.length > 0 && !searchQuery.trim()
+                  ? 'All accounts are hidden'
+                  : 'No Accounts Found'
+              }
+              loading={loading}
+              onArchive={handleArchiveAccount}
+              onEdit={openEditModal}
+              onLeave={handleLeaveAccount}
+              onShare={(account) => setSharingAccount(account)}
+              onToggleHidden={handleToggleHidden}
+              variant="all"
+            />
+          ) : activeTab === 'cards' ? (
+            <AccountsListSection
+              accounts={cardAccounts}
+              archivingId={archivingId}
+              currentUserId={user?.id}
+              emptyDescription="Add your first card to start tracking your finances."
+              emptyTitle="No Bank Cards Yet"
+              loading={loading}
+              onArchive={handleArchiveAccount}
+              onEdit={openEditModal}
+              onLeave={handleLeaveAccount}
+              onShare={(account) => setSharingAccount(account)}
+              onToggleHidden={handleToggleHidden}
+              variant="card"
+            />
+          ) : activeTab === 'wallets' ? (
+            <AccountsListSection
+              accounts={walletAccounts}
+              archivingId={archivingId}
+              currentUserId={user?.id}
+              emptyDescription="Add your first wallet to manage digital funds."
+              emptyTitle="No E-Wallets Yet"
+              loading={loading}
+              onArchive={handleArchiveAccount}
+              onEdit={openEditModal}
+              onLeave={handleLeaveAccount}
+              onShare={(account) => setSharingAccount(account)}
+              onToggleHidden={handleToggleHidden}
+              variant="wallet"
+            />
+          ) : activeTab === 'cash' ? (
+            <AccountsListSection
+              accounts={cashAccounts}
+              archivingId={archivingId}
+              currentUserId={user?.id}
+              emptyDescription="Add a cash balance to track money on hand."
+              emptyTitle="No Cash Yet"
+              loading={loading}
+              onArchive={handleArchiveAccount}
+              onEdit={openEditModal}
+              onLeave={handleLeaveAccount}
+              onShare={(account) => setSharingAccount(account)}
+              onToggleHidden={handleToggleHidden}
+              variant="cash"
+            />
+          ) : (
+            <AccountsListSection
+              accounts={lentAccounts}
+              archivingId={archivingId}
+              currentUserId={user?.id}
+              emptyDescription="Add lent money to track amounts other people owe you."
+              emptyTitle="No Lent Money Yet"
+              loading={loading}
+              onArchive={handleArchiveAccount}
+              onEdit={openEditModal}
+              onLeave={handleLeaveAccount}
+              onShare={(account) => setSharingAccount(account)}
+              onToggleHidden={handleToggleHidden}
+              variant="lent"
+            />
+          )}
+        </div>
+
         {hiddenAccounts.length > 0 ? (
           <section className={`${surface} min-w-0 p-4`}>
             <button
@@ -444,7 +535,7 @@ export default function Accounts() {
               onClick={() => setShowHidden((value) => !value)}
               className={`${accountChoice} ${textMuted} flex w-full items-center justify-between gap-3 text-left`}
             >
-              <span>Hidden shared accounts ({hiddenAccounts.length})</span>
+              <span>Hidden accounts ({hiddenAccounts.length})</span>
               <ChevronDown
                 className={`h-4 w-4 transition-transform ${showHidden ? 'rotate-180' : ''}`}
                 aria-hidden="true"
@@ -502,88 +593,11 @@ export default function Accounts() {
             ) : null}
           </section>
         ) : null}
-
-        <div key={activeTab} className="animate-fade-in">
-          {activeTab === 'all' ? (
-            <AccountsListSection
-              accounts={allFilteredAccounts}
-              archivingId={archivingId}
-              currentUserId={user?.id}
-              emptyDescription="Add your first card, digital wallet, or cash balance to start tracking."
-              emptyTitle="No Accounts Found"
-              loading={loading}
-              onArchive={handleArchiveAccount}
-              onEdit={openEditModal}
-              onLeave={handleLeaveAccount}
-              onShare={(account) => setSharingAccount(account)}
-              onToggleHidden={handleToggleHidden}
-              variant="all"
-            />
-          ) : activeTab === 'cards' ? (
-            <AccountsListSection
-              accounts={cardAccounts}
-              archivingId={archivingId}
-              currentUserId={user?.id}
-              emptyDescription="Add your first card to start tracking your finances."
-              emptyTitle="No Bank Cards Yet"
-              loading={loading}
-              onArchive={handleArchiveAccount}
-              onEdit={openEditModal}
-              onLeave={handleLeaveAccount}
-              onShare={(account) => setSharingAccount(account)}
-              onToggleHidden={handleToggleHidden}
-              variant="card"
-            />
-          ) : activeTab === 'wallets' ? (
-            <AccountsListSection
-              accounts={walletAccounts}
-              archivingId={archivingId}
-              currentUserId={user?.id}
-              emptyDescription="Add your first wallet to manage digital funds."
-              emptyTitle="No E-Wallets Yet"
-              loading={loading}
-              onArchive={handleArchiveAccount}
-              onEdit={openEditModal}
-              onLeave={handleLeaveAccount}
-              onShare={(account) => setSharingAccount(account)}
-              onToggleHidden={handleToggleHidden}
-              variant="wallet"
-            />
-          ) : activeTab === 'cash' ? (
-            <AccountsListSection
-              accounts={cashAccounts}
-              archivingId={archivingId}
-              currentUserId={user?.id}
-              emptyDescription="Add a cash balance to track money on hand."
-              emptyTitle="No Cash Yet"
-              loading={loading}
-              onArchive={handleArchiveAccount}
-              onEdit={openEditModal}
-              onLeave={handleLeaveAccount}
-              onToggleHidden={handleToggleHidden}
-              variant="cash"
-            />
-          ) : (
-            <AccountsListSection
-              accounts={lentAccounts}
-              archivingId={archivingId}
-              currentUserId={user?.id}
-              emptyDescription="Add lent money to track amounts other people owe you."
-              emptyTitle="No Lent Money Yet"
-              loading={loading}
-              onArchive={handleArchiveAccount}
-              onEdit={openEditModal}
-              onLeave={handleLeaveAccount}
-              onToggleHidden={handleToggleHidden}
-              variant="lent"
-            />
-          )}
-        </div>
       </div>
 
       {wizardOpen ? (
         <AccountCreationWizard
-          hasCashAccount={accountCounts.cash > 0}
+          hasCashAccount={accounts.some((account) => account.kind === 'cash')}
           saving={saving}
           onClose={closeWizard}
           onCreate={handleCreateAccount}

@@ -176,7 +176,9 @@ function AccountCard({
   return (
     <article
       aria-label={account.name}
-      className={`${surface} flex w-full min-w-0 max-w-md flex-col overflow-hidden sm:max-w-96`}
+      className={`${surface} flex w-full min-w-0 max-w-md flex-col overflow-hidden sm:max-w-96 ${
+        account.isHidden ? 'border-dashed opacity-90' : ''
+      }`}
     >
       <header className="space-y-2 px-5 pt-5">
         <h3 className="break-words text-lg font-semibold tracking-tight text-slate-950 dark:text-white">{account.name}</h3>
@@ -204,9 +206,15 @@ function AccountCard({
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className={`text-sm ${textMuted}`}>
-              {isDeleting ? 'Deleting' : account.isActive ? 'Active' : 'Inactive'}
-            </span>
+            {account.isHidden ? (
+              <span className="inline-flex items-center rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200">
+                Hidden
+              </span>
+            ) : (
+              <span className={`text-sm ${textMuted}`}>
+                {isDeleting ? 'Deleting' : account.isActive ? 'Active' : 'Inactive'}
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -254,6 +262,31 @@ function AccountCard({
                 <FaPencil className="h-4 w-4" aria-hidden="true" />
               </IconButton>
             ) : null}
+            {!archivedView && onToggleHidden ? (
+              account.isHidden ? (
+                <AppButton
+                  type="button"
+                  variant="secondary"
+                  onClick={() => onToggleHidden(account)}
+                  aria-label={`Unhide ${account.name}`}
+                  title="Unhide account"
+                  className="h-11 px-3 text-xs"
+                >
+                  <FaEye className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Unhide</span>
+                </AppButton>
+              ) : (
+                <IconButton
+                  disabled={false}
+                  label={`Hide ${account.name}`}
+                  title="Hide account"
+                  tone="blue"
+                  onClick={() => onToggleHidden(account)}
+                >
+                  <FaEyeSlash className="h-4 w-4" aria-hidden="true" />
+                </IconButton>
+              )
+            ) : null}
             {!archivedView && isOwner && onArchive ? (
               <IconButton
                 disabled={isDeleting}
@@ -263,25 +296,6 @@ function AccountCard({
                 onClick={() => onArchive(account)}
               >
                 <FaTrashCan className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
-            ) : null}
-            {!archivedView && isShared && onToggleHidden ? (
-              <IconButton
-                disabled={false}
-                label={
-                  account.isHidden
-                    ? `Unhide ${account.name}`
-                    : `Hide ${account.name}`
-                }
-                title={account.isHidden ? 'Unhide account' : 'Hide account'}
-                tone="blue"
-                onClick={() => onToggleHidden(account)}
-              >
-                {account.isHidden ? (
-                  <FaEye className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <FaEyeSlash className="h-4 w-4" aria-hidden="true" />
-                )}
               </IconButton>
             ) : null}
             {!archivedView && isShared && onLeave ? (

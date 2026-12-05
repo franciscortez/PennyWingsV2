@@ -8,6 +8,7 @@ import { invalidateAccountCaches } from '@/workflows/financial-cache/invalidate-
 import {
   archiveAccount as archiveAccountService,
   createAccount,
+  setAccountHidden as setAccountHiddenService,
   updateAccount as updateAccountService,
 } from '@/features/accounts/api'
 import { emptyAccountsData } from '@/features/accounts/model'
@@ -81,6 +82,25 @@ export function useAccountsData(userId: string | undefined) {
     onSuccess: refreshAccountCaches,
   })
 
+  const hideMutation = useMutation({
+    mutationFn: async ({
+      accountId,
+      hidden,
+      kind,
+    }: {
+      accountId: string
+      hidden: boolean
+      kind: AccountKind
+    }) => {
+      if (!userId) {
+        throw new Error('No user logged in.')
+      }
+
+      await setAccountHiddenService(userId, accountId, kind, hidden)
+    },
+    onSuccess: refreshAccountCaches,
+  })
+
   const addAccount = useCallback(
     async (values: AccountCreateValues) => {
       try {
@@ -117,6 +137,20 @@ export function useAccountsData(userId: string | undefined) {
     [archiveMutation],
   )
 
+  const setHidden = useCallback(
+    async (accountId: string, kind: AccountKind, hidden: boolean) => {
+      try {
+        await hideMutation.mutateAsync({ accountId, hidden, kind })
+        return { error: null }
+      } catch (error) {
+        return {
+          error: AppError.from(error, 'Unable to update account visibility.'),
+        }
+      }
+    },
+    [hideMutation],
+  )
+
   const error =
     accountsQuery.error instanceof Error
       ? accountsQuery.error.message
@@ -137,6 +171,7 @@ export function useAccountsData(userId: string | undefined) {
     error: userId ? error : null,
     loading: userId ? accountsQuery.isLoading : false,
     reload,
+    setHidden,
     saving: addMutation.isPending || editMutation.isPending,
   }
 }

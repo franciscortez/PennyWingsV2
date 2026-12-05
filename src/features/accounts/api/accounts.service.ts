@@ -41,6 +41,8 @@ type WalletRow = Pick<
   | 'wallet_type'
 >
 
+type HiddenFlag = { is_hidden?: boolean | null }
+
 type MembershipRow = Pick<
   Tables<'account_memberships'>,
   'id' | 'resource_id' | 'resource_type' | 'role' | 'is_hidden'
@@ -73,8 +75,15 @@ type MembershipInfo = {
   role: string
 }
 
+const resolveHidden = (
+  ownerId: string,
+  userId: string,
+  ownerHidden: boolean | null | undefined,
+  membership?: MembershipInfo,
+) => (ownerId === userId ? ownerHidden === true : (membership?.isHidden ?? false))
+
 const mapCardAccount = (
-  card: CardRow,
+  card: CardRow & HiddenFlag,
   userId: string,
   membership?: MembershipInfo,
 ): Account => ({
@@ -85,7 +94,7 @@ const mapCardAccount = (
   createdAt: card.created_at,
   id: card.id,
   isActive: card.is_active !== false,
-  isHidden: membership?.isHidden ?? false,
+  isHidden: resolveHidden(card.user_id, userId, card.is_hidden, membership),
   kind: 'card',
   lastFour: card.last_four ?? undefined,
   membershipId: membership?.id,
@@ -96,7 +105,7 @@ const mapCardAccount = (
 })
 
 const mapWalletAccount = (
-  wallet: WalletRow,
+  wallet: WalletRow & HiddenFlag,
   userId: string,
   membership?: MembershipInfo,
 ): Account => ({
@@ -108,7 +117,7 @@ const mapWalletAccount = (
   createdAt: wallet.created_at,
   id: wallet.id,
   isActive: wallet.is_active !== false,
-  isHidden: membership?.isHidden ?? false,
+  isHidden: resolveHidden(wallet.user_id, userId, wallet.is_hidden, membership),
   kind:
     wallet.wallet_type === 'cash'
       ? 'cash'
@@ -131,7 +140,7 @@ export const fetchAccounts = async (userId: string): Promise<AccountsData> => {
     supabase
       .from('bank_cards')
       .select(
-        'id, card_name, card_type, balance, color, text_color, last_four, is_active, status, created_at, user_id',
+        'id, card_name, card_type, balance, color, text_color, last_four, is_active, is_hidden, status, created_at, user_id',
       )
       .retry(false)
       .eq('is_active', true)
@@ -140,7 +149,7 @@ export const fetchAccounts = async (userId: string): Promise<AccountsData> => {
     supabase
       .from('e_wallets')
       .select(
-        'id, wallet_name, wallet_type, balance, color, text_color, account_identifier, is_active, status, created_at, user_id',
+        'id, wallet_name, wallet_type, balance, color, text_color, account_identifier, is_active, is_hidden, status, created_at, user_id',
       )
       .retry(false)
       .eq('is_active', true)
@@ -160,8 +169,8 @@ export const fetchAccounts = async (userId: string): Promise<AccountsData> => {
     throw AppError.from(firstError)
   }
 
-  const cards: CardRow[] = cardsResult.data ?? []
-  const wallets: WalletRow[] = walletsResult.data ?? []
+  const cards = (cardsResult.data ?? []) as unknown as (CardRow & HiddenFlag)[]
+  const wallets = (walletsResult.data ?? []) as unknown as (WalletRow & HiddenFlag)[]
   const memberships: MembershipRow[] = membershipsResult.data ?? []
   const membershipsByResource = new Map<string, MembershipInfo>(
     memberships.map((membership) => [
@@ -373,6 +382,26 @@ export const archiveAccount = async (
   const { error } = await supabase
     .from('e_wallets')
     .update({ is_active: false, status: 'archived', updated_at: updatedAt })
+    .eq('id', accountId)
+    .eq('user_id', userId)
+
+  if (error) throw AppError.from(error)
+}
+
+export const setAccountHidden = async (
+  userId: string,
+  accountId: string,
+  kind: AccountKind,
+  hidden: boolean,
+) => {
+  const values = {
+    is_hidden: hidden,
+    updated_at: new Date().toISOString(),
+  } as never
+
+  const { error } = await supabase
+    .from(kind === 'card' ? 'bank_cards' : 'e_wallets')
+    .update(values)
     .eq('id', accountId)
     .eq('user_id', userId)
 

@@ -1,1 +1,1 @@
-export { archiveAccount, createAccount, deleteArchivedAccount, fetchArchivedAccounts, restoreAccount, updateAccount } from './accounts.service'
+export { archiveAccount, createAccount, deleteArchivedAccount, fetchArchivedAccounts, restoreAccount, setAccountHidden, updateAccount } from './accounts.service'

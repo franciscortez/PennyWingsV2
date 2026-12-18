@@ -2,7 +2,10 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { AppError } from '@/shared/lib/errors'
-import { fetchDailySpending } from '@/features/reports/api/reports.service'
+import {
+  fetchDailySpending,
+  fetchMonthlyReports,
+} from '@/features/reports/api/reports.service'
 import { server } from '../mocks/server'
 
 type TransactionRow = {
@@ -181,5 +184,92 @@ describe('fetchDailySpending', () => {
     await expect(fetchDailySpending('user-1', '2026-03-01')).rejects.toBeInstanceOf(
       AppError,
     )
+  })
+})
+
+describe('fetchMonthlyReports', () => {
+  it('parses account_snapshot color and account_type and defaults missing legacy fields to null', async () => {
+    server.use(
+      http.post('*/rest/v1/rpc/sync_monthly_reports', () =>
+        HttpResponse.json(null),
+      ),
+      http.get('*/rest/v1/monthly_reports*', () =>
+        HttpResponse.json([
+          {
+            account_snapshot: [
+              {
+                account_type: 'debit',
+                balance: 15000,
+                color: '#08337A',
+                id: 'card-1',
+                is_active: true,
+                kind: 'card',
+                name: 'Payroll',
+              },
+              {
+                balance: 500,
+                id: 'wallet-legacy',
+                is_active: true,
+                kind: 'wallet',
+                name: 'GCash',
+              },
+              {
+                account_type: null,
+                balance: 200,
+                color: null,
+                id: 'cash-1',
+                is_active: false,
+                kind: 'cash',
+                name: 'Cash',
+              },
+            ],
+            category_breakdown: [],
+            expense_total: 0,
+            generated_at: '2026-04-01T00:00:00Z',
+            id: 'report-1',
+            income_total: 0,
+            net_cashflow: 0,
+            report_month: '2026-03-01',
+            transaction_count: 0,
+            transfer_total: 0,
+            user_id: 'user-1',
+            withdrawal_total: 0,
+          },
+        ]),
+      ),
+    )
+
+    const reports = await fetchMonthlyReports('user-1')
+
+    expect(reports).toHaveLength(1)
+    expect(reports[0].accountSnapshot).toEqual([
+      {
+        accountType: 'debit',
+        balance: 15000,
+        color: '#08337A',
+        id: 'card-1',
+        isActive: true,
+        kind: 'card',
+        name: 'Payroll',
+      },
+      {
+        accountType: null,
+        balance: 500,
+        color: null,
+        id: 'wallet-legacy',
+        isActive: true,
+        kind: 'wallet',
+        name: 'GCash',
+      },
+      {
+        accountType: null,
+        balance: 200,
+        color: null,
+        id: 'cash-1',
+        isActive: false,
+        kind: 'cash',
+        name: 'Cash',
+      },
+    ])
   })
 })

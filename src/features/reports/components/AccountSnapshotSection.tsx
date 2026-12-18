@@ -1,6 +1,7 @@
 import { FormattedFigure } from '@/shared/ui/FormattedFigure'
 import { Banknote, CreditCard, HandCoins, Wallet } from 'lucide-react'
 
+import { AccountLogoChip, getAccountLogo } from '@/features/accounts'
 import { reportCurrency } from '@/features/reports/lib/reportFormat'
 import type { MonthlyReport, ReportAccountSnapshot } from '@/features/reports/model/reports.types'
 
@@ -45,11 +46,23 @@ function AccountCard({ account }: { account: ReportAccountSnapshot }) {
           ? HandCoins
           : Wallet
 
+  const logo = getAccountLogo({
+    accountType: account.accountType ?? '',
+    color: account.color ?? '',
+    kind: account.kind,
+    name: account.name,
+  })
+
   return (
     <article className="flex flex-col items-start gap-3 sm:flex-row sm:items-center rounded-[1.25rem] border border-pink-100 bg-pink-50/40 p-4 dark:border-slate-800/80 dark:bg-slate-950/40">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-pink-700 dark:bg-slate-800 dark:text-pink-400">
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </span>
+      <AccountLogoChip
+        logo={logo}
+        fallback={
+          <span className="flex h-10 w-full items-center justify-center rounded-xl bg-white text-pink-700 dark:bg-slate-800 dark:text-pink-400">
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          </span>
+        }
+      />
       <div className="min-w-0 w-full">
         <div className="flex flex-wrap items-center gap-2">
           <p className="min-w-0 max-w-full [overflow-wrap:anywhere] text-sm font-semibold text-slate-800 dark:text-slate-200">{account.name}</p>

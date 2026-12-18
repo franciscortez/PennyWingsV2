@@ -71,7 +71,11 @@ const parseAccountSnapshot = (value: Json): ReportAccountSnapshot[] => {
       return []
     }
 
-    return [{ balance, id, isActive, kind, name }]
+    const accountType =
+      typeof item.account_type === 'string' ? item.account_type : null
+    const color = typeof item.color === 'string' ? item.color : null
+
+    return [{ accountType, balance, color, id, isActive, kind, name }]
   })
 }
 

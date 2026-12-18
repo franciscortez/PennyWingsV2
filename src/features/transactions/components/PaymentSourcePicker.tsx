@@ -21,9 +21,7 @@ import { ModalFrame } from '@/shared/ui/ModalFrame'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { figure, textMuted } from '@/shared/ui/surfaces'
 import { prefersReducedMotion } from '@/shared/lib/motion'
-import { AccountFace } from '@/features/accounts'
-import { getAccountKindLabel } from '@/features/accounts'
-import { darkChipKeys, getAccountLogo, type AccountLogo } from '@/features/accounts'
+import { AccountFace, AccountLogoChip, getAccountKindLabel, getAccountLogo } from '@/features/accounts'
 import { SourceAllList } from '@/features/transactions/components/SourceAllList'
 import type { Account } from '@/features/accounts/model'
 import type { FormPaymentMethod } from '@/features/transactions/model/transactions.types'
@@ -113,41 +111,6 @@ function IconChip({ method }: { method: FormPaymentMethod }) {
   return (
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pink-50 text-pink-800 dark:bg-slate-800 dark:text-pink-300">
       <MethodIcon method={method} />
-    </span>
-  )
-}
-
-/** White chip with the provider's wordmark, sized to keep the row height. */
-function LogoChip({ logo }: { logo: AccountLogo }) {
-  const tone = darkChipKeys.has(logo.key)
-    ? 'border-slate-700 bg-slate-900'
-    : 'border-slate-200 bg-white dark:border-slate-600'
-
-  return (
-    <span
-      className={`flex h-10 w-14 shrink-0 items-center justify-center rounded-xl border p-1.5 ${tone}`}
-    >
-      <img
-        src={logo.src}
-        alt=""
-        aria-hidden="true"
-        data-logo={logo.key}
-        decoding="async"
-        className="max-h-full max-w-full object-contain"
-      />
-    </span>
-  )
-}
-
-/** Provider logo when the account has one, otherwise the method icon. */
-function AccountChip({ account, method }: { account: Account; method: FormPaymentMethod }) {
-  const logo = getAccountLogo(account)
-  if (logo) return <LogoChip logo={logo} />
-
-  // Same width as a logo chip, so names line up in a mixed list.
-  return (
-    <span className="flex w-14 shrink-0 justify-center">
-      <IconChip method={method} />
     </span>
   )
 }
@@ -254,7 +217,10 @@ export function PaymentSourcePicker({
         )}
       >
         {!unselected && (method === 'card' || method === 'ewallet') && selectedAccount ? (
-          <AccountChip account={selectedAccount} method={method} />
+          <AccountLogoChip
+            logo={getAccountLogo(selectedAccount)}
+            fallback={<IconChip method={method} />}
+          />
         ) : (
           <IconChip method={unselected ? 'ewallet' : method} />
         )}

@@ -32,7 +32,9 @@ export type ReportCategoryBreakdown = {
 }
 
 export type ReportAccountSnapshot = {
+  accountType?: string | null
   balance: number
+  color?: string | null
   id: string
   isActive: boolean
   kind: Extract<AccountKind, 'card' | 'cash' | 'lent' | 'wallet'>

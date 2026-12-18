@@ -1,4 +1,5 @@
 export { AccountCardChip } from '@/features/accounts/components/AccountCardChip'
+export { AccountLogoChip } from '@/features/accounts/components/AccountLogoChip'
 export { AccountCreationWizard } from '@/features/accounts/components/AccountCreationWizard'
 export { BankCardFace } from '@/features/accounts/components/BankCardFace'
 export { MoneyNoteFace } from '@/features/accounts/components/MoneyNoteFace'

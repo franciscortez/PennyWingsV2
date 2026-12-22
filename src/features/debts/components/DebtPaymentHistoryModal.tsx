@@ -163,6 +163,7 @@ export function DebtPaymentHistoryModal({
 
   return (
     <ModalFrame
+      mobilePresentation="sheet"
       title={`Activity: ${debt.providerName}`}
       description="Purchases and repayments for this provider. Reverse or void entries if needed."
       onClose={onClose}

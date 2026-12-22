@@ -9,6 +9,7 @@ import {
 
 import { compactReportCurrency } from '@/features/reports/lib/reportFormat'
 import type { MonthlyReport } from '@/features/reports/model/reports.types'
+import { surface } from '@/shared/ui/surfaces'
 
 export function ReportSummarySection({
   report,
@@ -47,7 +48,7 @@ export function ReportSummarySection({
   ]
 
   return (
-    <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {items.map((item) => (
         <SummaryCard key={item.label} {...item} />
       ))}
@@ -69,27 +70,31 @@ function SummaryCard({
   value: string
 }) {
   const styles = {
-    emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
-    pink: 'bg-pink-50 text-pink-700 dark:bg-pink-950/30 dark:text-pink-400',
-    rose: 'bg-rose-50 text-rose-700 dark:text-rose-300 dark:bg-rose-950/30 dark:text-rose-400',
-    violet: 'bg-pink-50 text-pink-700 dark:bg-slate-800 dark:text-pink-400',
+    emerald: 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+    pink: 'bg-pink-500/12 text-pink-700 dark:bg-pink-400/15 dark:text-pink-300',
+    rose: 'bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+    violet: 'bg-slate-500/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300',
   }
 
   return (
-    <article className="flex min-h-36 flex-col items-start gap-3 sm:flex-row sm:items-center rounded-[2rem] border border-pink-100 bg-white shadow-wing dark:shadow-none p-5 dark:border-slate-800 dark:bg-slate-900">
-      <span
-        className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-[1.25rem] ${styles[accent]}`}
-      >
-        <Icon className="h-6 w-6" aria-hidden="true" />
-      </span>
-      <div className="min-w-0 w-full">
-        <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
+    <article className={`${surface} flex flex-col justify-between p-4 sm:p-5`}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">
           {label}
         </p>
-        <p className="mt-1 min-w-0 max-w-full [overflow-wrap:anywhere] text-2xl font-semibold tracking-tight text-slate-950 dark:text-slate-100">
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${styles[accent]}`}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+      </div>
+      <div className="mt-3 min-w-0">
+        <p className="min-w-0 max-w-full [overflow-wrap:anywhere] text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-[1.75rem] dark:text-white">
           <FormattedFigure value={value} />
         </p>
-        <p className="mt-1 min-w-0 max-w-full [overflow-wrap:anywhere] text-xs font-medium text-slate-600 dark:text-slate-400">{detail}</p>
+        <p className="mt-1 min-w-0 max-w-full [overflow-wrap:anywhere] text-xs font-medium text-slate-600 dark:text-slate-400">
+          {detail}
+        </p>
       </div>
     </article>
   )

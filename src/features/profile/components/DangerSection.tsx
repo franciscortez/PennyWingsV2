@@ -45,7 +45,6 @@ export default function DangerSection({
     },
   })
 
-  // Reset delete account form when modal is closed
   useEffect(() => {
     if (!showDeleteModal) {
       resetDeleteForm()
@@ -124,26 +123,28 @@ export default function DangerSection({
 
   return (
     <>
-      <article className="rounded-[2rem] border border-red-100 bg-red-50/20 p-6 dark:border-red-950/40 dark:bg-red-950/10 sm:p-8">
-        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[1.25rem] bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-300">
-            <ShieldAlert className="h-8 w-8" aria-hidden="true" />
+      <article className="pw-glass-card overflow-hidden rounded-[1.75rem] border-red-200/80 dark:border-red-950/60">
+        <div className="flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:p-7 sm:text-left">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-500/12 text-red-700 dark:bg-red-400/15 dark:text-red-300">
+            <ShieldAlert className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-200 tracking-tighter">Delete account</h2>
+            <h2 className="text-base font-semibold tracking-[-0.01em] text-slate-950 dark:text-white">
+              Delete account
+            </h2>
             <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
               Permanently delete your profile and all associated data, including bank cards, digital wallets, and transaction histories. This action is irreversible.
             </p>
           </div>
         </div>
 
-        <div className="mt-6 border-t border-red-100/60 pt-6 text-center sm:text-left dark:border-red-950/30">
+        <div className="flex items-center justify-center border-t border-red-100/80 bg-red-500/[0.03] px-6 py-4 sm:justify-end sm:px-7 dark:border-red-950/50 dark:bg-red-950/20">
           <AppButton
             type="button"
             variant="danger"
             onClick={handleDeleteTrigger}
             disabled={deletingAccount || reauthenticating}
-            className="bg-red-700 text-white hover:bg-red-800 hover:text-white dark:bg-red-700 dark:text-white dark:hover:bg-red-800 dark:hover:text-white motion-reduce:transform-none motion-reduce:transition-none"
+            className="w-full bg-red-700 text-white hover:bg-red-800 hover:text-white sm:w-auto dark:bg-red-700 dark:text-white dark:hover:bg-red-800 dark:hover:text-white motion-reduce:transform-none motion-reduce:transition-none"
           >
             {reauthenticating ? 'Opening Google...' : 'Delete my account'}
           </AppButton>

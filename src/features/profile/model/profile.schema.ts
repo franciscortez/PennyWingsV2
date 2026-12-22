@@ -21,10 +21,25 @@ export const changePasswordSchema = z
     message: 'Passwords do not match.',
   })
 
+export const DELETE_USER_DATA_CONFIRMATION = 'DELETE'
+
+export const deleteUserDataFormSchema = z.object({
+  confirmation: z
+    .string()
+    .trim()
+    .refine(
+      (value): boolean => value === DELETE_USER_DATA_CONFIRMATION,
+      {
+        message: `Type ${DELETE_USER_DATA_CONFIRMATION} to confirm.`,
+      },
+    ),
+})
+
 export const deleteAccountFormSchema = z.object({
   password: z.string().min(1, 'Enter your password to verify.'),
 })
 
 export type ProfileDetailsFormValues = z.infer<typeof profileDetailsSchema>
 export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>
+export type DeleteUserDataFormValues = z.infer<typeof deleteUserDataFormSchema>
 export type DeleteAccountFormValues = z.infer<typeof deleteAccountFormSchema>

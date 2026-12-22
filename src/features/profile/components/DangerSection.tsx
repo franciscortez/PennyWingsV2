@@ -2,27 +2,38 @@ import { AppButton, ModalFrame } from '@/shared/ui'
 import { appModalPanel } from '@/shared/ui/appDesignStyles'
 import { fieldInput, fieldLabel, fieldError } from '@/shared/ui/fieldStyles'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertTriangle, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ShieldAlert, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 
 import { useAuth } from '@/features/auth'
 import { alerts } from '@/shared/lib/alert'
-import type { DeleteAccountFormValues } from '@/features/profile/model/profile.schema'
-import { deleteAccountFormSchema } from '@/features/profile/model/profile.schema'
+import type {
+  DeleteAccountFormValues,
+  DeleteUserDataFormValues,
+} from '@/features/profile/model/profile.schema'
+import {
+  DELETE_USER_DATA_CONFIRMATION,
+  deleteAccountFormSchema,
+  deleteUserDataFormSchema,
+} from '@/features/profile/model/profile.schema'
 
 type DangerSectionProps = {
   googleReauthenticationComplete: boolean
   onGoogleReauthenticationHandled: () => void
+  onDeleteAllData?: () => Promise<void>
 }
 
 export default function DangerSection({
   googleReauthenticationComplete,
   onGoogleReauthenticationHandled,
+  onDeleteAllData,
 }: DangerSectionProps) {
   const { user, deleteAccount, reauthenticateWithGoogleForDeletion } = useAuth()
   const navigate = useNavigate()
+  const [deletingData, setDeletingData] = useState(false)
+  const [showDeleteDataModal, setShowDeleteDataModal] = useState(false)
   const [deletingAccount, setDeletingAccount] = useState(false)
   const [reauthenticating, setReauthenticating] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -31,6 +42,25 @@ export default function DangerSection({
   const isGoogleUser =
     user?.app_metadata?.provider === 'google' ||
     user?.identities?.some((identity) => identity.provider === 'google')
+
+  const {
+    control: deleteDataControl,
+    register: registerDeleteData,
+    handleSubmit: handleSubmitDeleteData,
+    formState: { errors: deleteDataErrors },
+    reset: resetDeleteDataForm,
+  } = useForm<DeleteUserDataFormValues>({
+    resolver: zodResolver(deleteUserDataFormSchema),
+    defaultValues: {
+      confirmation: '',
+    },
+  })
+
+  useEffect(() => {
+    if (!showDeleteDataModal) {
+      resetDeleteDataForm()
+    }
+  }, [showDeleteDataModal, resetDeleteDataForm])
 
   const {
     register: registerDelete,
@@ -52,8 +82,37 @@ export default function DangerSection({
     }
   }, [showDeleteModal, resetDeleteForm])
 
+  const deleteDataConfirmation = useWatch({
+    control: deleteDataControl,
+    name: 'confirmation',
+  })
+  const isDeleteDataConfirmed =
+    deleteDataConfirmation.trim() === DELETE_USER_DATA_CONFIRMATION
+
   // eslint-disable-next-line react-hooks/incompatible-library
   const isPasswordEntered = !!watchDelete('password')
+
+  const onConfirmDeleteAllData = useCallback(async () => {
+    if (!onDeleteAllData) {
+      return
+    }
+
+    setDeletingData(true)
+
+    try {
+      await onDeleteAllData()
+      setShowDeleteDataModal(false)
+      await alerts.success('All of your financial data has been deleted.')
+    } catch (error) {
+      await alerts.error(
+        error instanceof Error
+          ? error.message
+          : 'Unable to delete your data. Please try again.',
+      )
+    } finally {
+      setDeletingData(false)
+    }
+  }, [onDeleteAllData])
 
   const onDeleteAccount = useCallback(async (values?: DeleteAccountFormValues) => {
     setDeletingAccount(true)
@@ -124,31 +183,81 @@ export default function DangerSection({
 
   return (
     <>
-      <article className="rounded-[2rem] border border-red-100 bg-red-50/20 p-6 dark:border-red-950/40 dark:bg-red-950/10 sm:p-8">
-        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[1.25rem] bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-300">
-            <ShieldAlert className="h-8 w-8" aria-hidden="true" />
+      <div className="space-y-6">
+        <article className="rounded-[2rem] border border-red-100 bg-red-50/20 p-6 dark:border-red-950/40 dark:bg-red-950/10 sm:p-8">
+          <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[1.25rem] bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-300">
+              <Trash2 className="h-7 w-7" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-200 tracking-tighter">Delete all data</h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                Permanently delete all bank cards, digital wallets, transactions, debts, budgets, goals, monthly reports, custom categories, and shared-account links. Your login and profile stay intact. This action is irreversible.
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-200 tracking-tighter">Delete account</h2>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-              Permanently delete your profile and all associated data, including bank cards, digital wallets, and transaction histories. This action is irreversible.
-            </p>
-          </div>
-        </div>
 
-        <div className="mt-6 border-t border-red-100/60 pt-6 text-center sm:text-left dark:border-red-950/30">
-          <AppButton
-            type="button"
-            variant="danger"
-            onClick={handleDeleteTrigger}
-            disabled={deletingAccount || reauthenticating}
-            className="bg-red-700 text-white hover:bg-red-800 hover:text-white dark:bg-red-700 dark:text-white dark:hover:bg-red-800 dark:hover:text-white motion-reduce:transform-none motion-reduce:transition-none"
-          >
-            {reauthenticating ? 'Opening Google...' : 'Delete my account'}
-          </AppButton>
-        </div>
-      </article>
+          <div className="mt-6 border-t border-red-100/60 pt-6 text-center sm:text-left dark:border-red-950/30">
+            <AppButton
+              type="button"
+              variant="danger"
+              onClick={() => setShowDeleteDataModal(true)}
+              disabled={deletingData || deletingAccount || reauthenticating}
+              className="bg-red-700 text-white hover:bg-red-800 hover:text-white dark:bg-red-700 dark:text-white dark:hover:bg-red-800 dark:hover:text-white motion-reduce:transform-none motion-reduce:transition-none"
+            >
+              Delete all my data
+            </AppButton>
+          </div>
+        </article>
+
+        <article className="rounded-[2rem] border border-red-100 bg-red-50/20 p-6 dark:border-red-950/40 dark:bg-red-950/10 sm:p-8">
+          <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[1.25rem] bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-300">
+              <ShieldAlert className="h-8 w-8" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-200 tracking-tighter">Delete account</h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                Permanently delete your profile and all associated data, including bank cards, digital wallets, and transaction histories. This action is irreversible.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 border-t border-red-100/60 pt-6 text-center sm:text-left dark:border-red-950/30">
+            <AppButton
+              type="button"
+              variant="danger"
+              onClick={handleDeleteTrigger}
+              disabled={deletingData || deletingAccount || reauthenticating}
+              className="bg-red-700 text-white hover:bg-red-800 hover:text-white dark:bg-red-700 dark:text-white dark:hover:bg-red-800 dark:hover:text-white motion-reduce:transform-none motion-reduce:transition-none"
+            >
+              {reauthenticating ? 'Opening Google...' : 'Delete my account'}
+            </AppButton>
+          </div>
+        </article>
+      </div>
+
+      {showDeleteDataModal ? (
+        <ModalFrame mobilePresentation="sheet" title="Delete all data" titleId="delete-user-data-title" closeLabel="Close delete data modal" onClose={() => setShowDeleteDataModal(false)} closeDisabled={deletingData} panelClassName={`${appModalPanel} max-w-md`} headerLeading={<AlertTriangle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-300" aria-hidden="true" />} actions={
+          <div className="flex flex-wrap justify-end gap-3">
+            <AppButton type="button" variant="secondary" disabled={deletingData} onClick={() => setShowDeleteDataModal(false)}>Cancel</AppButton>
+            <AppButton type="submit" form="delete-user-data-form" variant="danger" disabled={deletingData || !isDeleteDataConfirmed} className="bg-red-700 text-white hover:bg-red-800 hover:text-white dark:bg-red-700 dark:text-white dark:hover:bg-red-800 dark:hover:text-white">{deletingData ? 'Deleting...' : 'Delete all data'}</AppButton>
+          </div>
+        }>
+          <form id="delete-user-data-form" onSubmit={handleSubmitDeleteData(() => onConfirmDeleteAllData())} className="space-y-6">
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              This permanently removes all of your accounts, transactions, debts, budgets, goals, monthly reports, custom categories, and shared-account links. Your PennyWings login and profile will remain active.
+            </p>
+            <div className="space-y-2">
+              <label htmlFor="delete-user-data-confirmation" className={fieldLabel}>
+                Type {DELETE_USER_DATA_CONFIRMATION} to confirm
+              </label>
+              <input id="delete-user-data-confirmation" autoComplete="off" type="text" placeholder={DELETE_USER_DATA_CONFIRMATION} {...registerDeleteData('confirmation')} aria-invalid={!!deleteDataErrors.confirmation} aria-describedby={deleteDataErrors.confirmation ? 'delete-user-data-confirmation-error' : undefined} className={fieldInput(!!deleteDataErrors.confirmation)} />
+              {deleteDataErrors.confirmation ? <p id="delete-user-data-confirmation-error" aria-live="polite" className={fieldError}>{deleteDataErrors.confirmation.message}</p> : null}
+            </div>
+          </form>
+        </ModalFrame>
+      ) : null}
 
       {showDeleteModal ? (
         <ModalFrame mobilePresentation="sheet" title="Verify password" titleId="delete-account-title" closeLabel="Close verify modal" onClose={() => setShowDeleteModal(false)} closeDisabled={deletingAccount} panelClassName={`${appModalPanel} max-w-md`} headerLeading={<AlertTriangle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-300" aria-hidden="true" />} actions={

@@ -7,11 +7,13 @@ import { useAuth } from '@/features/auth'
 import { consumePendingGoogleDeletion } from '@/features/auth'
 import { alerts } from '@/shared/lib/alert'
 import { DangerSection, GeneralSection, SecuritySection } from '@/features/profile'
+import { useDeleteUserData } from '@/workflows/user-data/useDeleteUserData'
 
 type TabType = 'general' | 'security' | 'danger'
 
 export default function ProfilePage() {
   const { user } = useAuth()
+  const deleteAllUserData = useDeleteUserData()
   const [googleReauthenticationStatus] = useState(() =>
     user ? consumePendingGoogleDeletion(user) : 'none',
   )
@@ -66,6 +68,7 @@ export default function ProfilePage() {
             onGoogleReauthenticationHandled={
               handleGoogleReauthenticationHandled
             }
+            onDeleteAllData={deleteAllUserData}
           />
         )}
       </div>

@@ -1,9 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
-import { Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ChevronDown, Plus, Search, SlidersHorizontal } from 'lucide-react'
 
 import { AppButton } from '@/shared/ui/Button'
-import { fieldInput } from '@/shared/ui/fieldStyles'
-import { surface, textMuted } from '@/shared/ui/surfaces'
+import { textMuted } from '@/shared/ui/surfaces'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { DebtRow } from '@/features/debts/components/DebtRow'
 import type { Debt, DebtCharge, DebtStatus, DebtType } from '@/features/debts/model/debts.types'
@@ -24,6 +23,12 @@ type DebtsListSectionProps = {
   onUnarchive: (debt: Debt) => void
   typeFilter?: DebtType | 'all'
 }
+
+const statusTabs: ReadonlyArray<{ id: DebtStatus; label: string }> = [
+  { id: 'outstanding', label: 'Active' },
+  { id: 'paid', label: 'Settled' },
+  { id: 'archived', label: 'Archived' },
+]
 
 export function DebtsListSection({
   activeTab: controlledTab,
@@ -53,7 +58,7 @@ export function DebtsListSection({
   const archivedTabRef = useRef<HTMLButtonElement>(null)
 
   const handleDelete = async (debt: Debt) => {
-    if (await onDelete?.(debt) && document.activeElement === document.body) {
+    if ((await onDelete?.(debt)) && document.activeElement === document.body) {
       archivedTabRef.current?.focus({ preventScroll: true })
     }
   }
@@ -68,7 +73,7 @@ export function DebtsListSection({
     return byDebt
   }, [charges])
 
-  const counts = useMemo(() => {
+  const counts = useMemo<Record<DebtStatus, number>>(() => {
     return {
       archived: debts.filter((d) => d.status === 'archived').length,
       outstanding: debts.filter((d) => d.status === 'outstanding').length,
@@ -76,16 +81,17 @@ export function DebtsListSection({
     }
   }, [debts])
 
+  const activeTabIndex = Math.max(
+    0,
+    statusTabs.findIndex((tab) => tab.id === activeTab),
+  )
+
   const filteredDebts = useMemo(() => {
     return debts
       .filter((debt) => {
-        // Tab filter
         if (debt.status !== activeTab) return false
-
-        // Type filter
         if (typeFilter !== 'all' && debt.debtType !== typeFilter) return false
 
-        // Search query
         if (searchQuery.trim()) {
           const query = searchQuery.trim().toLowerCase()
           const matchesProvider = debt.providerName.toLowerCase().includes(query)
@@ -97,7 +103,6 @@ export function DebtsListSection({
         return true
       })
       .sort((a, b) => {
-        // For outstanding debts, prioritize overdue and due soon debts first
         if (activeTab === 'outstanding') {
           if (a.dueDate && b.dueDate) {
             return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
@@ -110,85 +115,52 @@ export function DebtsListSection({
   }, [debts, activeTab, typeFilter, searchQuery])
 
   return (
-    <section aria-label="Debts list" className="space-y-6">
-      {/* Controls: Tabs & Search Bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        {/* Status Tabs */}
-        <div className="flex w-full rounded-full border border-pink-100 bg-white p-1 shadow-sm sm:w-auto dark:border-slate-800 dark:bg-slate-900">
-          <button
-            type="button"
-            onClick={() => setActiveTab('outstanding')}
-            aria-pressed={activeTab === 'outstanding'}
-            className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
-              activeTab === 'outstanding'
-                ? 'bg-pink-700 text-white shadow-wing dark:bg-pink-600'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-            }`}
-          >
-            <span>Active</span>
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-                activeTab === 'outstanding'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-              }`}
-            >
-              {counts.outstanding}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('paid')}
-            aria-pressed={activeTab === 'paid'}
-            className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
-              activeTab === 'paid'
-                ? 'bg-pink-700 text-white shadow-wing dark:bg-pink-600'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-            }`}
-          >
-            <span>Settled</span>
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-                activeTab === 'paid'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-              }`}
-            >
-              {counts.paid}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('archived')}
-            ref={archivedTabRef}
-            aria-pressed={activeTab === 'archived'}
-            className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:flex-none sm:px-4 ${
-              activeTab === 'archived'
-                ? 'bg-pink-700 text-white shadow-wing dark:bg-pink-600'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-            }`}
-          >
-            <span>Archived</span>
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-                activeTab === 'archived'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-              }`}
-            >
-              {counts.archived}
-            </span>
-          </button>
+    <section aria-label="Debts list" className="space-y-5">
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className="relative grid w-full grid-cols-3 rounded-full bg-slate-900/[0.045] p-1 sm:w-auto sm:min-w-[20.5rem] dark:bg-white/[0.07]"
+          style={{ '--debt-tab-index': activeTabIndex } as CSSProperties}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-white shadow-[0_1px_3px_rgb(15_23_42/0.12),0_1px_2px_rgb(15_23_42/0.06)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none dark:bg-slate-800 dark:shadow-none"
+            style={{ transform: 'translateX(calc(var(--debt-tab-index) * 100%))' }}
+          />
+          {statusTabs.map((tab) => {
+            const selected = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                ref={tab.id === 'archived' ? archivedTabRef : undefined}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-pressed={selected}
+                className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-colors active:scale-[0.98] motion-reduce:transform-none sm:gap-1.5 sm:px-4 ${
+                  selected
+                    ? 'text-slate-950 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-geist-mono tabular-nums ${
+                    selected
+                      ? 'bg-pink-500/12 text-pink-700 dark:bg-pink-400/15 dark:text-pink-300'
+                      : 'bg-slate-900/[0.06] text-slate-600 dark:bg-white/[0.08] dark:text-slate-400'
+                  }`}
+                >
+                  {counts[tab.id]}
+                </span>
+              </button>
+            )
+          })}
         </div>
 
-        {/* Search & Type Filter */}
         <div className="flex flex-1 flex-wrap items-center gap-2 sm:max-w-md sm:flex-nowrap sm:justify-end">
           <search className="relative min-w-40 flex-1 sm:min-w-0">
             <Search
-              size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
               aria-hidden="true"
             />
             <input
@@ -199,7 +171,7 @@ export function DebtsListSection({
               placeholder="Search debts..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className={fieldInput(false, 'h-11 pl-9 pr-4')}
+              className="h-11 w-full rounded-full border border-transparent bg-slate-900/[0.045] pl-9 pr-4 text-sm text-slate-900 placeholder:text-slate-500 transition-[background-color,border-color,box-shadow] hover:bg-slate-900/[0.065] focus:border-pink-600/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-500/20 dark:bg-white/[0.07] dark:text-slate-100 dark:placeholder:text-slate-400 dark:hover:bg-white/[0.1] dark:focus:border-pink-400/40 dark:focus:bg-slate-900"
             />
           </search>
 
@@ -208,7 +180,7 @@ export function DebtsListSection({
               aria-label="Filter by debt type"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as DebtType | 'all')}
-              className={fieldInput(false, 'h-11 px-3 pr-8 font-medium')}
+              className="h-11 appearance-none rounded-full border border-transparent bg-slate-900/[0.045] pl-4 pr-9 text-sm font-medium text-slate-800 transition-[background-color,border-color,box-shadow] hover:bg-slate-900/[0.065] focus:border-pink-600/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-500/20 dark:bg-white/[0.07] dark:text-slate-100 dark:hover:bg-white/[0.1] dark:focus:border-pink-400/40 dark:focus:bg-slate-900"
             >
               <option value="all">All Types</option>
               <option value="bnpl">BNPL</option>
@@ -216,16 +188,21 @@ export function DebtsListSection({
               <option value="personal_loan">Personal Loan</option>
               <option value="other">Other</option>
             </select>
+            <ChevronDown
+              size={15}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
+              aria-hidden="true"
+            />
           </div>
         </div>
       </div>
 
       {filteredDebts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-pink-200 bg-white/60 p-12 text-center dark:border-slate-800 dark:bg-slate-900/60">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-pink-100 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300">
-            <SlidersHorizontal size={24} aria-hidden="true" />
+        <div className="flex flex-col items-center justify-center rounded-[1.75rem] border border-dashed border-slate-200/90 bg-white/75 px-6 py-14 text-center backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/60">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink-500/10 text-pink-700 dark:bg-pink-400/15 dark:text-pink-300">
+            <SlidersHorizontal size={22} aria-hidden="true" />
           </div>
-          <h3 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="mt-4 text-base font-semibold tracking-tight text-slate-950 dark:text-slate-100">
             {searchQuery.trim() || typeFilter !== 'all'
               ? 'No matching debts found'
               : activeTab === 'outstanding'
@@ -252,19 +229,19 @@ export function DebtsListSection({
           )}
         </div>
       ) : (
-        <div className={surface}>
+        <div className="pw-glass-card overflow-visible rounded-[1.75rem]">
           <table aria-label="Debts" className="w-full table-fixed border-collapse text-sm">
-            <thead className={`text-xs ${textMuted}`}>
-              <tr>
-                <th scope="col" className="px-3 py-3 text-left font-medium sm:px-4">Debt</th>
-                <th scope="col" className="w-[34%] px-1.5 py-3 text-right font-medium sm:px-3 md:w-[26%] lg:w-[15%]">Outstanding</th>
+            <thead>
+              <tr className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">
+                <th scope="col" className="px-4 py-3.5 text-left font-semibold sm:px-5">Debt</th>
+                <th scope="col" className="w-[34%] px-2 py-3.5 text-right font-semibold sm:px-3 md:w-[26%] lg:w-[18%]">Outstanding</th>
                 {showFinancialColumns && (
                   <>
-                    <th scope="col" className="w-[17%] px-3 py-3 text-right font-medium">Paid / Total</th>
-                    <th scope="col" className="w-[15%] px-3 py-3 text-left font-medium">Due</th>
+                    <th scope="col" className="w-[17%] px-3 py-3.5 text-right font-semibold">Paid / Total</th>
+                    <th scope="col" className="w-[16%] px-3 py-3.5 text-left font-semibold">Due</th>
                   </>
                 )}
-                <th scope="col" className="w-14 py-3 pr-2 text-right font-medium sm:pr-3 md:w-48 xl:w-56">
+                <th scope="col" className="w-14 py-3.5 pr-3 text-right font-semibold sm:pr-4 md:w-48 xl:w-56">
                   <span className="sr-only md:not-sr-only">Actions</span>
                 </th>
               </tr>

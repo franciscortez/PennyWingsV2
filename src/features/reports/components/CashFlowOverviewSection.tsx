@@ -6,6 +6,7 @@ import {
   reportCurrency,
 } from '@/features/reports/lib/reportFormat'
 import type { MonthlyReport } from '@/features/reports/model/reports.types'
+import { surface, surfaceNested } from '@/shared/ui/surfaces'
 
 export function CashFlowOverviewSection({
   report,
@@ -32,31 +33,31 @@ export function CashFlowOverviewSection({
 
   return (
     <section className="space-y-6">
-      <article className="rounded-[2rem] border border-pink-100 bg-white shadow-wing dark:shadow-none p-4 sm:p-6 md:p-8 dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <article className={`${surface} p-5 sm:p-7`}>
+        <div className="mb-7 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tighter text-slate-950 dark:text-white">
+            <h2 className="text-lg font-semibold tracking-[-0.02em] text-slate-950 sm:text-xl dark:text-white">
               Income vs. expense
             </h2>
-            <p className="mt-1 text-sm font-medium italic text-slate-600 dark:text-slate-400">
+            <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-400">
               Monthly cash flow comparison
             </p>
           </div>
-          <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
-            Flow: <FormattedFigure value={compactReportCurrency.format(report.incomeTotal + report.expenseTotal)} />
+          <p className="inline-flex w-fit items-center rounded-full bg-slate-900/[0.045] px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-white/[0.07] dark:text-slate-300">
+            Flow: <span className="ml-1"><FormattedFigure value={compactReportCurrency.format(report.incomeTotal + report.expenseTotal)} /></span>
           </p>
         </div>
 
-        <div className="space-y-7">
+        <div className="space-y-6">
           <FlowBar
-            color="bg-emerald-700 dark:bg-emerald-400"
+            color="bg-emerald-600 dark:bg-emerald-400"
             icon={TrendingUp}
             label="Income"
             value={report.incomeTotal}
             width={incomeWidth}
           />
           <FlowBar
-            color="bg-rose-700 dark:bg-rose-300"
+            color="bg-rose-600 dark:bg-rose-400"
             icon={TrendingDown}
             label="Expense"
             value={report.expenseTotal}
@@ -65,26 +66,26 @@ export function CashFlowOverviewSection({
         </div>
       </article>
 
-      <article className="rounded-[2rem] border border-pink-100 bg-white p-6 shadow-wing sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
-        <div className="relative">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-[1.25rem] bg-pink-50 text-pink-700 dark:bg-slate-800 dark:text-pink-400">
-              <Activity className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
-                Pulse check
-              </p>
-              <h2 className="text-2xl font-semibold tracking-tighter text-slate-950 dark:text-white">Monthly efficiency</h2>
-            </div>
+      <article className={`${surface} p-5 sm:p-7`}>
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-pink-500/10 text-pink-700 dark:bg-pink-400/15 dark:text-pink-300">
+            <Activity className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">
+              Pulse check
+            </p>
+            <h2 className="text-xl font-semibold tracking-[-0.02em] text-slate-950 dark:text-white">
+              Monthly efficiency
+            </h2>
           </div>
-          <p className="max-w-2xl font-medium leading-relaxed text-slate-600 dark:text-slate-400">
-            {pulseMessage}
-          </p>
-          <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:max-w-md">
-            <PulseMetric label="Savings rate" value={savingsRate} />
-            <PulseMetric label="Burn rate" value={burnRate} />
-          </div>
+        </div>
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          {pulseMessage}
+        </p>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:max-w-md">
+          <PulseMetric label="Savings rate" value={savingsRate} />
+          <PulseMetric label="Burn rate" value={burnRate} />
         </div>
       </article>
     </section>
@@ -106,18 +107,19 @@ function FlowBar({
 }) {
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <span className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-400">
-          <Icon className="h-5 w-5 text-pink-700 dark:text-pink-400" aria-hidden="true" />
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
+          <Icon className="h-4 w-4 text-pink-700 dark:text-pink-400" aria-hidden="true" />
           {label}
         </span>
         <span className="text-sm font-semibold text-slate-950 dark:text-slate-100">
           <FormattedFigure value={reportCurrency.format(value)} />
         </span>
       </div>
-      <div className="h-4 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+      <div className="h-2.5 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
         <div
-          data-chart-mark={label.toLowerCase()} className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-200 ${color}`}
+          data-chart-mark={label.toLowerCase()}
+          className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${color}`}
           style={{ width: `${width}%` }}
         />
       </div>
@@ -133,11 +135,11 @@ function PulseMetric({
   value: number | null
 }) {
   return (
-    <div className="rounded-[1.25rem] bg-pink-50/60 dark:bg-slate-800 p-4">
-      <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
+    <div className={`${surfaceNested} p-4`}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">
         {label}
       </p>
-      <p className="mt-1 text-2xl font-semibold text-slate-950 dark:text-white">
+      <p className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-slate-950 dark:text-white">
         <FormattedFigure value={value === null ? 'N/A' : `${value}%`} />
       </p>
     </div>

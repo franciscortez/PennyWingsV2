@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { BarChart3, CreditCard, History, Home, MoreHorizontal } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 
 import { useMobileKeyboard } from '@/shared/hooks/useMobileKeyboard'
 import { prefetchRoute } from '@/app/router/routePrefetch'
 import { tabDestination, subscribeNavigation, navigationSnapshot } from '@/shared/config/navigation-state'
+
+import './mobile-navigation.css'
 
 const destinations = [
   { label: 'Home', name: 'Dashboard', href: '/dashboard', icon: Home },
@@ -18,84 +20,28 @@ export function MobileNavigation() {
   const { pathname } = useLocation()
   useSyncExternalStore(subscribeNavigation, navigationSnapshot)
   const keyboardOpen = useMobileKeyboard()
-  const navRef = useRef<HTMLElement | null>(null)
-  const itemRefs = useRef<Array<HTMLAnchorElement | null>>([])
-  const indicatorRef = useRef<HTMLSpanElement | null>(null)
-  const didInitIndicatorRef = useRef(false)
-  const moreActive = ['/more', '/profile', '/debts', '/monitoring'].includes(pathname)
-  const activeIndex = moreActive ? 4 : destinations.findIndex(({ href }) => pathname === href)
-
-  useLayoutEffect(() => {
-    const nav = navRef.current
-    const indicator = indicatorRef.current
-    if (!nav || !indicator) return
-
-    let disposed = false
-    const place = (x: number, w: number) => {
-      indicator.style.transform = `translateX(${x}px)`
-      indicator.style.width = `${w}px`
-      indicator.style.opacity = '1'
-    }
-
-    const update = () => {
-      if (disposed || !nav.getClientRects().length) return
-      const item = activeIndex >= 0 ? itemRefs.current[activeIndex] : null
-      if (!item) {
-        indicator.style.opacity = '0'
-        return
-      }
-      const x = item.offsetLeft
-      const w = item.offsetWidth
-      if (!didInitIndicatorRef.current) {
-        // First placement snaps into position; the dock now lives in the
-        // persistent shell, so every later tab change glides via the CSS
-        // transform transition.
-        didInitIndicatorRef.current = true
-        indicator.style.transition = 'none'
-        place(x, w)
-        void indicator.offsetWidth
-        indicator.style.transition = ''
-      } else {
-        place(x, w)
-      }
-    }
-
-    update()
-
-    const observer = new ResizeObserver(update)
-    observer.observe(nav)
-    for (const item of itemRefs.current) {
-      if (item) observer.observe(item)
-    }
-    window.addEventListener('resize', update)
-    const fonts = (document as Document & { fonts?: { ready: Promise<unknown> } }).fonts
-    fonts?.ready.then(update).catch(() => undefined)
-
-    return () => {
-      disposed = true
-      observer.disconnect()
-      window.removeEventListener('resize', update)
-    }
-  }, [activeIndex, keyboardOpen])
+  const path = pathname.replace(/\/+$/, '')
+  const section = ['/profile', '/debts', '/monitoring'].includes(path) ? '/more' : path
+  const activeIndex = destinations.findIndex(({ href }) => href === section)
 
   return (
-    <div className="mobile-navigation-shell md:hidden" hidden={keyboardOpen}>
-      <nav
-        ref={navRef}
-        aria-label="Primary mobile navigation"
-        className="mobile-dock md:hidden"
-      >
-        <span ref={indicatorRef} aria-hidden="true" className="mobile-dock-indicator" />
-        {destinations.map(({ href, icon: Icon, label, name }, index) => {
-          const active = pathname === href
-          const selected = active || (href === '/more' && moreActive)
+    <div className="mobile-navigation-shell" hidden={keyboardOpen}>
+      <nav aria-label="Primary mobile navigation" className="mobile-dock">
+        {activeIndex >= 0 && (
+          <span
+            aria-hidden="true"
+            className="mobile-dock-indicator"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          />
+        )}
+        {destinations.map(({ href, icon: Icon, label, name }) => {
+          const active = path === href
+          const selected = section === href
 
           return (
             <Link
               key={href}
-              ref={(element) => {
-                itemRefs.current[index] = element
-              }}
+              tabIndex={0}
               to={tabDestination(href)}
               state={{ restoreTab: true }}
               onClick={(event) => {

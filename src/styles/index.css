@@ -306,18 +306,6 @@ dialog.modal-overlay::backdrop {
   .animate-bounce {
     animation: none;
   }
-
-  .mobile-dock,
-  .mobile-dock-item,
-  .mobile-dock-icon,
-  .mobile-dock-indicator,
-  .mobile-dock-label {
-    transition: none !important;
-  }
-
-  .mobile-dock-item[data-selected='true'] .mobile-dock-icon {
-    animation: none !important;
-  }
 }
 
 /* Landing assistant question ticker. The track holds the list twice, so
@@ -367,110 +355,52 @@ dialog.modal-overlay::backdrop {
   --quick-add-gap: 16px;
 }
 
+.app-layout {
+  --sidebar-width: calc(96px + var(--mobile-safe-left));
+}
+
+.app-layout[data-sidebar-expanded="true"] {
+  --sidebar-width: calc(288px + var(--mobile-safe-left));
+}
+
+@media (width >= 80rem) {
+  .app-layout[data-sidebar-expanded="true"] {
+    --sidebar-width: calc(320px + var(--mobile-safe-left));
+  }
+}
+
+.app-layout > a[href="#main-content"]:focus {
+  top: calc(8px + var(--mobile-safe-top));
+  left: calc(8px + var(--mobile-safe-left));
+  z-index: 70;
+  background: var(--color-pink-800);
+  outline: 2px solid var(--color-white);
+  outline-offset: -4px;
+}
+
+@media (width >= 48rem) {
+  .app-layout > main {
+    padding-block: var(--mobile-safe-top) var(--mobile-safe-bottom);
+    padding-right: var(--mobile-safe-right);
+  }
+
+  .app-content {
+    padding-bottom: max(5rem, 80px);
+  }
+}
+
+@media (width >= 48rem) and (height <= 30rem) {
+  .app-layout > main {
+    padding-right: calc(72px + var(--mobile-safe-right));
+  }
+}
+
 @media (width < 48rem) {
   .app-content {
     padding-inline: max(1rem, var(--mobile-safe-left)) max(1rem, var(--mobile-safe-right));
     padding-bottom: calc(var(--mobile-dock-height) + 2rem + var(--mobile-safe-bottom));
   }
 
-  .mobile-navigation-shell {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 50;
-    display: flex;
-    flex-direction: column;
-    padding-bottom: var(--mobile-safe-bottom);
-    background: var(--color-white);
-    pointer-events: none;
-  }
-
-  .mobile-navigation-shell[hidden] {
-    display: none;
-  }
-
-  .mobile-dock {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    height: var(--mobile-dock-height);
-    align-items: center;
-    padding: 4px max(4px, var(--mobile-safe-right)) 4px max(4px, var(--mobile-safe-left));
-    --dock-accent: #e11d48;
-    color: var(--color-slate-600);
-    pointer-events: auto;
-  }
-
-  .mobile-dock-item {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    min-width: 0;
-    height: 48px;
-    min-height: 48px;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    background: transparent;
-    -webkit-tap-highlight-color: transparent;
-    transition: color 160ms ease;
-  }
-
-  .mobile-dock-indicator {
-    position: absolute;
-    top: 0;
-    bottom: auto;
-    left: 0;
-    z-index: 0;
-    width: 0;
-    height: 2px;
-    border-radius: 0;
-    background: var(--dock-accent);
-    opacity: 0;
-    pointer-events: none;
-    transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
-                opacity 180ms ease,
-                background-color 160ms ease;
-  }
-
-  .mobile-dock-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .mobile-dock-item[data-selected='true'] {
-    color: var(--dock-accent);
-  }
-
-  .mobile-dock-item:active {
-    color: var(--color-pink-800);
-  }
-
-  .mobile-dock-item:focus-visible {
-    outline: 2px solid var(--color-pink-700);
-    outline-offset: 2px;
-  }
-
-  .dark .mobile-navigation-shell,
-  .dark .mobile-dock {
-    --dock-accent: var(--color-pink-400);
-    background: var(--color-slate-900);
-    color: var(--color-slate-300);
-  }
-
-  .dark .mobile-dock-item:active {
-    color: var(--color-pink-300);
-  }
-
-  .dark .mobile-dock-item:focus-visible {
-    outline-color: var(--color-pink-300);
-  }
-
-  /* Quick add: the one floating action on phone pages other than Activity.
-     It sits a gutter above the dock and the page reserves room for it, so it
-     never covers the last row of content. */
   .app-layout:has(.quick-add-fab) .app-content {
     padding-bottom: calc(var(--mobile-dock-height) + var(--mobile-safe-bottom) + var(--quick-add-gap) + var(--quick-add-size) + 2rem);
   }
@@ -556,90 +486,79 @@ dialog.modal-overlay::backdrop {
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgb(255 250 253 / 0.82);
-    animation: quick-add-scrim-in 160ms ease-out;
+    background: rgb(15 23 42 / 0.28);
+    animation: quick-add-scrim-in 140ms ease-out;
   }
 
-  .dark .quick-add-scrim { background: rgb(2 6 23 / 0.72); }
+  .dark .quick-add-scrim { background: rgb(2 6 23 / 0.64); }
 
   .quick-add-dial {
+    --dial-right: max(var(--quick-add-gap), var(--mobile-safe-right));
+    --dial-bottom: calc(var(--mobile-dock-height) + var(--mobile-safe-bottom) + var(--quick-add-gap));
+    --dial-offset: calc(var(--quick-add-size) + 12px);
+    --dial-x: var(--dial-right);
+    --dial-y: calc(var(--dial-bottom) + var(--dial-offset));
     position: fixed;
-    right: max(var(--quick-add-gap), var(--mobile-safe-right));
-    bottom: calc(var(--mobile-dock-height) + var(--mobile-safe-bottom) + var(--quick-add-gap) + var(--quick-add-size) + 12px);
+    right: var(--dial-x);
+    bottom: var(--dial-y);
     z-index: 61;
     display: flex;
     flex-direction: column-reverse;
-    align-items: flex-end;
-    gap: 10px;
+    width: min(max(13rem, 208px), calc(100% - var(--dial-x) - max(12px, var(--mobile-safe-left))));
+    max-height: calc(100dvh - var(--dial-y) - var(--mobile-safe-top) - 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--color-slate-200);
+    border-radius: 20px;
+    background: white;
+    box-shadow: 0 10px 32px rgb(15 23 42 / .14);
+    transform-origin: right bottom;
+    animation: quick-add-dial-in 160ms var(--motion-ease-out);
+  }
+
+  @media (height < 390px) {
+    .quick-add-dial {
+      --dial-x: calc(var(--dial-right) + var(--dial-offset));
+      --dial-y: var(--dial-bottom);
+    }
   }
 
   .quick-add-dial-item {
-    display: inline-flex;
-    min-height: 48px;
+    display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 4px 8px 4px 18px;
-    border: 1px solid var(--color-pink-100);
-    border-radius: 999px;
-    background: white;
-    color: var(--color-slate-950);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 8px 20px rgb(157 23 77 / 0.14);
-    transform-origin: right bottom;
-    -webkit-tap-highlight-color: transparent;
-    animation: quick-add-dial-in 200ms var(--motion-ease-out) backwards;
-    animation-delay: calc(var(--dial-index) * 30ms);
-    transition: transform 120ms ease-out, background-color 160ms ease;
-  }
-
-  .quick-add-dial-item:active { background: var(--color-pink-50); transform: scale(0.97); }
-  .quick-add-dial-item:focus-visible { outline: 2px solid var(--color-pink-800); outline-offset: 2px; }
-
-  .quick-add-dial-icon {
-    display: grid;
-    width: 40px;
-    height: 40px;
+    justify-content: space-between;
     flex: none;
-    place-items: center;
-    border-radius: 999px;
-    background: var(--color-pink-50);
-    color: var(--color-pink-700);
+    gap: 12px;
+    min-height: 52px;
+    padding: 10px 17px;
+    color: var(--color-slate-950);
+    font-size: 1rem;
+    font-weight: 550;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: left;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* Money in reads apart from money out at a glance. */
-  .quick-add-dial-item[data-kind='income'] .quick-add-dial-icon {
-    background: var(--color-emerald-50);
-    color: var(--color-emerald-700);
-  }
+  .quick-add-dial-item + .quick-add-dial-item { border-bottom: 1px solid var(--color-slate-200); }
+  .quick-add-dial-icon { flex: none; color: var(--color-pink-800); }
+  .quick-add-dial-item[data-kind='income'] .quick-add-dial-icon { color: var(--color-emerald-700); }
+  .quick-add-dial-item:is(:active, :focus-visible) { background: var(--color-pink-50); }
+  .quick-add-dial-item:focus-visible { outline: 2px solid var(--color-pink-800); outline-offset: -4px; border-radius: 14px; }
 
-  .dark .quick-add-dial-item {
-    border-color: var(--color-slate-700);
-    background: var(--color-slate-900);
-    color: var(--color-slate-100);
-    box-shadow: none;
-  }
+  .dark .quick-add-dial { background: var(--color-slate-900); border-color: var(--color-slate-700); }
+  .dark .quick-add-dial-item { color: var(--color-slate-100); border-color: var(--color-slate-700); }
+  .dark .quick-add-dial-item:is(:active, :focus-visible) { background: var(--color-slate-800); outline-color: var(--color-pink-300); }
+  .dark .quick-add-dial-icon { color: var(--color-pink-300); }
+  .dark .quick-add-dial-item[data-kind='income'] .quick-add-dial-icon { color: var(--color-emerald-300); }
 
-  .dark .quick-add-dial-item:active { background: var(--color-slate-800); }
-  .dark .quick-add-dial-item:focus-visible { outline-color: var(--color-pink-300); }
-  .dark .quick-add-dial-icon { background: var(--color-slate-800); color: var(--color-pink-300); }
-  .dark .quick-add-dial-item[data-kind='income'] .quick-add-dial-icon { background: var(--color-slate-800); color: var(--color-emerald-300); }
 
   @media (prefers-reduced-motion: reduce) {
     .quick-add-fab-icon { transition: none; }
     .quick-add-fab[data-saved='true'] .quick-add-fab-icon,
     .quick-add-scrim,
-    .quick-add-dial-item { animation: none; }
-    .quick-add-dial-item:active { transform: none; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-
-    .mobile-dock-indicator,
-    .mobile-dock-item {
-      transition: none;
-    }
-
+    .quick-add-dial { animation: none; }
     .quick-add-fab {
       animation: none;
       transition: none;
@@ -648,11 +567,6 @@ dialog.modal-overlay::backdrop {
     .quick-add-fab:active {
       transform: none;
     }
-
-    .mobile-dock-item[data-selected='true'] .mobile-dock-icon {
-      animation: none;
-    }
-
   }
 
   @media (display-mode: standalone) {
@@ -756,185 +670,6 @@ dialog.modal-overlay::backdrop {
   .dark .segmented-option[aria-checked='false']:hover { color: white; }
 }
 
-/* Transaction entry: the amount is the headline, everything else is a
-   one-tap confirmation. One column on phones and narrow dialogs; from 60rem
-   the amount takes the left half and the details the right. */
-.txn-form {
-  display: grid;
-  gap: 16px;
-  grid-template-areas: "type" "amount" "details" "note";
-}
-
-.txn-area-type { grid-area: type; }
-.txn-area-amount { grid-area: amount; min-width: 0; }
-.txn-area-note { grid-area: note; }
-
-.txn-area-details {
-  grid-area: details;
-  display: grid;
-  min-width: 0;
-  align-content: start;
-  gap: 16px;
-}
-
-@media (min-width: 48rem) {
-  .txn-form, .txn-area-details { gap: 20px; }
-  .txn-form { padding-top: 8px; }
-}
-
-@media (min-width: 60rem) {
-  .txn-form {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    grid-template-rows: auto 1fr auto;
-    grid-template-areas:
-      "type details"
-      "amount details"
-      "note details";
-    column-gap: 32px;
-    row-gap: 24px;
-  }
-
-  .txn-area-amount { align-self: center; }
-
-  .txn-area-details {
-    padding-left: 32px;
-    border-left: 1px solid var(--color-pink-100);
-  }
-
-  .dark .txn-area-details { border-color: var(--color-slate-800); }
-}
-
-.txn-amount {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding-block: 12px 4px;
-}
-
-.txn-amount-field {
-  --amount-size: 3rem;
-  position: relative;
-  display: inline-flex;
-  max-width: 100%;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 0 8px 12px;
-  cursor: text;
-  font-family: var(--font-geist-mono);
-}
-
-.txn-amount-field[data-size='lg'] { --amount-size: 2.5rem; }
-.txn-amount-field[data-size='md'] { --amount-size: 2rem; }
-.txn-amount-field[data-size='sm'] { --amount-size: 1.625rem; }
-
-.txn-amount-field::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--color-slate-200);
-  transition: background-color 160ms ease;
-}
-
-.txn-amount-field:focus-within::after { background: var(--color-pink-700); }
-.txn-amount-field[data-invalid='true']::after { background: var(--color-red-700); }
-
-.txn-amount-currency {
-  margin-top: calc(var(--amount-size) * 0.14);
-  margin-right: 0.15em;
-  color: var(--color-slate-500);
-  font-size: calc(var(--amount-size) * 0.5);
-  font-weight: 500;
-  line-height: 1;
-}
-
-.txn-amount-field .txn-amount-input {
-  min-width: 0;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-slate-950);
-  caret-color: var(--color-pink-700);
-  font-family: inherit;
-  font-size: var(--amount-size);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  outline: none;
-}
-
-.txn-amount-input::placeholder { color: var(--color-slate-500); font-weight: 500; }
-.txn-amount-error { color: var(--color-red-700); font-size: 0.875rem; text-align: center; }
-
-.dark .txn-amount-field::after { background: var(--color-slate-700); }
-.dark .txn-amount-field:focus-within::after { background: var(--color-pink-300); }
-.dark .txn-amount-field[data-invalid='true']::after { background: var(--color-red-300); }
-.dark .txn-amount-currency { color: var(--color-slate-400); }
-.dark .txn-amount-field .txn-amount-input { color: var(--color-slate-100); caret-color: var(--color-pink-300); }
-.dark .txn-amount-input::placeholder { color: var(--color-slate-400); }
-.dark .txn-amount-error { color: var(--color-red-300); }
-
-/* Chips and pills share one selected look: pink wash, pink edge, darker
-   label. Filled pink stays reserved for the type thumb and Save. */
-.txn-chips {
-  /* Positioned so each chip's offsetLeft is measured from the row. */
-  position: relative;
-  display: flex;
-  min-width: 0;
-  gap: 8px;
-  padding: 3px 24px 3px 3px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-padding-inline: 3px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  /* The fade says "more this way" without a scrollbar. */
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-}
-
-.txn-chips::-webkit-scrollbar { display: none; }
-
-@media (pointer: fine), (min-width: 60rem) {
-  .txn-chips {
-    flex-wrap: wrap;
-    padding-right: 3px;
-    overflow: visible;
-    mask-image: none;
-  }
-}
-
-/* "View all" only where the row scrolls: touch screens under 60rem. */
-.txn-chips-all {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 2px;
-  margin: -10px -6px -10px 0;
-  padding: 0 6px 0 10px;
-  border-radius: 999px;
-  color: var(--color-pink-700);
-  font-size: 0.875rem;
-  font-weight: 600;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.txn-chips-all:active { background: var(--color-pink-50); }
-.txn-chips-all:focus-visible { outline: 2px solid var(--color-pink-800); outline-offset: -2px; }
-.dark .txn-chips-all { color: var(--color-pink-300); }
-.dark .txn-chips-all:active { background: rgb(201 68 102 / 0.18); }
-.dark .txn-chips-all:focus-visible { outline-color: var(--color-pink-300); }
-
-@media (pointer: fine), (min-width: 60rem) {
-  .txn-chips-all { display: none; }
-}
-
-/* The full list: two columns of tiles that wrap long names instead of
-   cutting them off. */
 .category-sheet-heading {
   margin: 0 0 8px 4px;
   color: var(--color-slate-600);
@@ -946,252 +681,9 @@ dialog.modal-overlay::backdrop {
 
 .dark .category-sheet-heading { color: var(--color-slate-400); }
 
-.category-sheet-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.category-sheet-tile {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px 10px 11px;
-  border: 1px solid var(--color-slate-400);
-  border-radius: 14px;
-  background: white;
-  color: var(--color-slate-800);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25;
-  text-align: left;
-  overflow-wrap: anywhere;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease-out;
-}
-
-.category-sheet-tile[aria-selected='true'] {
-  border-color: var(--color-pink-700);
-  background: var(--color-pink-50);
-  color: var(--color-pink-900);
-  font-weight: 600;
-}
-
-.category-sheet-tile:active { transform: scale(0.97); }
-.category-sheet-tile:focus-visible { outline: 2px solid var(--color-pink-800); outline-offset: 2px; }
-
-.dark .category-sheet-tile {
-  border-color: var(--color-slate-500);
-  background: var(--color-slate-900);
-  color: var(--color-slate-200);
-}
-
-.dark .category-sheet-tile[aria-selected='true'] {
-  border-color: var(--color-pink-300);
-  background: rgb(201 68 102 / 0.18);
-  color: var(--color-pink-100);
-}
-
-.dark .category-sheet-tile:focus-visible { outline-color: var(--color-pink-300); }
-
-@media (hover: hover) {
-  .category-sheet-tile[aria-selected='false']:hover {
-    border-color: var(--color-pink-300);
-    background: var(--color-pink-50);
-  }
-
-  .dark .category-sheet-tile[aria-selected='false']:hover {
-    border-color: var(--color-slate-400);
-    background: var(--color-slate-800);
-  }
-}
-
-.category-sheet-empty { padding: 24px 4px; text-align: center; }
-
-/* Hold the sheet's height while search narrows the list, so it does not
-   jump down under the thumb with every letter. */
-@media (max-width: 47.99rem) {
-  .category-sheet { min-height: min(32rem, 85dvh); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .category-sheet-tile { transition: none; }
-  .category-sheet-tile:active { transform: none; }
-}
-
-.txn-chip,
-.txn-pill {
-  display: inline-flex;
-  flex: none;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px solid var(--color-slate-400);
-  border-radius: 999px;
-  background: white;
-  color: var(--color-slate-800);
-  font-size: 0.875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease-out;
-}
-
-.txn-chip { padding: 0 16px 0 13px; scroll-snap-align: start; }
-.txn-pill { padding: 0 16px; font-weight: 600; }
-
-.txn-chip[aria-checked='true'],
-.txn-pill[aria-pressed='true'],
-.txn-date-input[data-custom='true'] {
-  border-color: var(--color-pink-700);
-  background: var(--color-pink-50);
-  color: var(--color-pink-900);
-  font-weight: 600;
-}
-
-.txn-chip:active,
-.txn-pill:active { transform: scale(0.97); }
-
-.txn-chip:focus-visible,
-.txn-pill:focus-visible,
-.txn-date-input:focus-visible {
-  outline: 2px solid var(--color-pink-800);
-  outline-offset: 2px;
-}
-
-.txn-chips[data-invalid='true'] .txn-chip { border-color: var(--color-red-700); }
-
-.txn-chip-dot {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  margin-inline: 3px;
-  border-radius: 999px;
-  background: var(--color-slate-400);
-  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.1);
-}
-
-.txn-chip-check { flex: none; color: var(--color-pink-700); }
-
-.txn-date-row,
-.txn-fee-row {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.txn-fee-row > input { flex: 1 1 7rem; }
-
-.txn-date-shell {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 9.5rem;
-}
-
-.txn-date-input {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  height: 44px;
-  padding: 0 16px;
-  /* A form field: its edge needs 3:1 against the sheet (slate-500). */
-  border: 1px solid var(--color-slate-500);
-  border-radius: 999px;
-  background: white;
-  color: var(--color-slate-800);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  -webkit-appearance: none;
-  appearance: none;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-
-.txn-date-input::-webkit-date-and-time-value { text-align: left; }
-
-.dark .txn-chip,
-.dark .txn-pill,
-.dark .txn-date-input {
-  border-color: var(--color-slate-500);
-  background: var(--color-slate-900);
-  color: var(--color-slate-200);
-  color-scheme: dark;
-}
-
-.dark .txn-chip[aria-checked='true'],
-.dark .txn-pill[aria-pressed='true'],
-.dark .txn-date-input[data-custom='true'] {
-  border-color: var(--color-pink-300);
-  background: rgb(201 68 102 / 0.18);
-  color: var(--color-pink-100);
-}
-
-.dark .txn-chip-check { color: var(--color-pink-300); }
-.dark .txn-chips[data-invalid='true'] .txn-chip { border-color: var(--color-red-300); }
-
-.dark .txn-chip:focus-visible,
-.dark .txn-pill:focus-visible,
-.dark .txn-date-input:focus-visible { outline-color: var(--color-pink-300); }
-
-@media (hover: hover) {
-  .txn-chip[aria-checked='false']:hover,
-  .txn-pill[aria-pressed='false']:hover {
-    border-color: var(--color-pink-300);
-    background: var(--color-pink-50);
-  }
-
-  /* A field keeps a 3:1 edge on hover too. */
-  .txn-date-input:not([data-custom='true']):hover {
-    border-color: var(--color-slate-600);
-    background: var(--color-pink-50);
-  }
-
-  .dark .txn-chip[aria-checked='false']:hover,
-  .dark .txn-pill[aria-pressed='false']:hover,
-  .dark .txn-date-input:not([data-custom='true']):hover {
-    border-color: var(--color-slate-400);
-    background: var(--color-slate-800);
-  }
-}
-
-/* Mouse and trackpad: every category stays on screen, at a compact size.
-   Touch keeps the 44px targets and the scrolling row. */
-@media (pointer: fine) {
-  .txn-chips { gap: 6px; }
-
-  .txn-chip {
-    min-height: 32px;
-    gap: 6px;
-    padding: 0 12px 0 9px;
-    font-size: 0.8125rem;
-  }
-
-  .txn-chip-dot { width: 8px; height: 8px; }
-  .txn-chip .txn-chip-check { width: 14px; height: 14px; }
-
-  .txn-pill,
-  .txn-date-input { min-height: 36px; height: 36px; font-size: 0.8125rem; }
-  .txn-pill { padding: 0 14px; }
-  .txn-fee-row > input { height: 36px; }
-}
-
-@media (pointer: fine) and (min-width: 48rem) {
-  .txn-area-details { gap: 18px; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .segmented-thumb,
-  .segmented-option,
-  .txn-chip,
-  .txn-pill,
-  .txn-date-input,
-  .txn-amount-field::after { transition: none; }
-
-  .txn-chip:active,
-  .txn-pill:active { transform: none; }
+  .segmented-option { transition: none; }
 }
 
 /* Route change: the routed page fades in and rises a few pixels while the
@@ -1292,66 +784,6 @@ dialog.modal-overlay::backdrop {
 .dark .app-design-modal :focus-visible {
   outline-color: var(--color-pink-300);
 }
-
-
-/* More is a routed page; its rows use the existing shell's safe-area gutters. */
-.more-page { width: 100%; max-width: 640px; margin-inline: auto; }
-.more-page h1 { margin: 0 0 16px; font-size: 1.875rem; line-height: 1.1; font-weight: 600; letter-spacing: -.05em; color: var(--color-slate-950); }
-.more-page h2 { margin: 16px 16px 8px; font-size: 1.125rem; line-height: 1.5; font-weight: 600; letter-spacing: -.025em; color: var(--color-pink-700); }
-.more-group { padding: 4px; border-radius: 32px; background: var(--color-white); }
-.more-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; border-radius: 20px; padding: 12px 16px; text-align: left; touch-action: manipulation; scroll-margin-block: 16px calc(var(--mobile-dock-height) + var(--mobile-safe-bottom) + 16px); font-size: 1rem; line-height: 1.5; font-weight: 550; color: var(--color-slate-950); transition: background-color 150ms ease, color 150ms ease; }
-.more-group .more-row { padding-inline: 12px; }
-.more-row > svg { flex-shrink: 0; color: var(--color-slate-600); stroke-width: 1.75; }
-.more-group .more-row > svg:first-child { color: var(--color-pink-700); }
-.more-row-copy { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-.more-description { display: block; margin-top: 4px; font-size: .875rem; font-weight: 400; line-height: 1.5; color: var(--color-slate-600); }
-.more-profile { min-height: 72px; border-radius: 32px; background: var(--color-pink-50); }
-.more-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
-.more-avatar { display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--color-pink-100); color: var(--color-pink-800); font-size: 1.125rem; font-weight: 600; }
-.more-avatar img, .more-avatar-loading { width: 100%; height: 100%; object-fit: cover; }
-.more-avatar-loading { background: var(--color-slate-200); }
-.more-value { flex-shrink: 0; font-size: .875rem; font-weight: 400; color: var(--color-slate-600); }
-.more-install summary { cursor: pointer; list-style: none; }
-.more-install summary::-webkit-details-marker { display: none; }
-.more-install summary > svg:last-child { transition: transform 150ms ease; }
-.more-install[open] summary > svg:last-child { transform: rotate(90deg); }
-.more-install-copy { padding: 0 12px 12px 48px; border-radius: 20px; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; color: var(--color-slate-600); }
-.more-install-copy p + p { margin-top: 12px; }
-.more-sign-out { margin-top: 16px; background: var(--color-red-700); color: var(--color-white); }
-.more-sign-out > svg { color: inherit; }
-.more-page :is(a, button, summary):focus-visible { outline: 2px solid var(--color-pink-700); outline-offset: -3px; }
-.dark .more-page h1 { color: var(--color-white); }
-.dark .more-page h2 { color: var(--color-pink-400); }
-.dark .more-group { background: var(--color-slate-900); }
-.dark .more-profile { background: color-mix(in srgb, var(--color-pink-400) 12%, var(--color-slate-900)); }
-.dark .more-avatar { background: color-mix(in srgb, var(--color-pink-400) 16%, var(--color-slate-900)); }
-.dark .more-row { color: var(--color-slate-100); }
-.dark .more-description, .dark .more-value, .dark .more-row > svg, .dark .more-install-copy { color: var(--color-slate-300); }
-.dark .more-group .more-row > svg:first-child, .dark .more-avatar { color: var(--color-pink-400); }
-.dark .more-sign-out, .dark .more-sign-out > svg { color: var(--color-white); }
-.dark .more-avatar-loading { background: var(--color-slate-700); }
-.dark .more-page :is(a, button, summary):focus-visible { outline-color: var(--color-pink-400); }
-.more-page .more-sign-out:focus-visible, .dark .more-page .more-sign-out:focus-visible { outline-color: var(--color-white); }
-.more-row:active { background: var(--color-pink-100); }
-.dark .more-row:active { background: var(--color-slate-800); }
-@media (hover: hover) {
-  .more-row:hover { background: var(--color-pink-50); }
-  .more-profile:hover { background: var(--color-pink-100); }
-  .more-sign-out:hover { background: var(--color-red-800); }
-  .dark .more-row:hover { background: var(--color-slate-800); }
-  .dark .more-profile:hover { background: color-mix(in srgb, var(--color-pink-400) 18%, var(--color-slate-900)); }
-  .dark .more-sign-out:hover { background: var(--color-red-800); }
-}
-.more-sign-out:active, .dark .more-sign-out:active { background: var(--color-red-900); }
-@media (min-width: 640px) {
-  .more-page h1 { font-size: 2.25rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .more-row, .more-install summary > svg:last-child { transition: none; }
-}
-
-/* Route focus announces the title without treating it as an interactive control. */
-.more-page h1:focus { outline: none; }
 
 /* Account picker: a swipeable rail of the real card and banknote faces. The
    rail bleeds to the sheet edges so the neighbours peek in; the centred card
@@ -1651,27 +1083,8 @@ dialog.modal-overlay::backdrop {
   );
 }
 
-.more-group {
-  position: relative;
-  background: rgb(255 255 255 / 0.72);
-  border: 1px solid rgb(255 255 255 / 0.82);
-  box-shadow:
-    0 16px 36px -22px rgb(80 28 48 / 0.2),
-    0 0 0 0.5px rgb(201 68 102 / 0.1),
-    inset 0 1.5px 0 rgb(255 255 255 / 0.92);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  backdrop-filter: blur(26px) saturate(190%);
-}
-
-.dark .more-group {
-  background: rgb(15 23 42 / 0.62);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.18);
-}
-
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .pw-glass-card,
-  .more-group {
+  .pw-glass-card {
     background: var(--color-white);
     border: 1px solid var(--color-pink-200);
     box-shadow: var(--shadow-wing);
@@ -1683,8 +1096,7 @@ dialog.modal-overlay::backdrop {
     display: none;
   }
 
-  .dark .pw-glass-card,
-  .dark .more-group {
+  .dark .pw-glass-card {
     background: var(--color-slate-900);
     border: 1px solid var(--color-slate-700);
     box-shadow: none;

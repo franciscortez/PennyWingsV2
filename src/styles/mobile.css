@@ -52,27 +52,6 @@
 @media (max-width: 767px) {
   .modal-panel :is(input, select, textarea), .mobile-assistant textarea { font-size: 16px; }
   .modal-header button { min-width: 44px; min-height: 44px; }
-  .mobile-dock-item {
-    flex-direction: column;
-    gap: 3px;
-    height: 58px;
-    min-height: 58px;
-    border-radius: 20px;
-  }
-
-  .mobile-dock-label {
-    display: block;
-    font-size: 11px;
-    line-height: 1.2;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .mobile-dock-icon svg {
-    width: 22px;
-    height: 22px;
-  }
-
   .modal-overlay[data-mobile-presentation="sheet"],
   .modal-overlay[data-mobile-presentation="fullscreen"] {
     inset: auto 0;
@@ -129,8 +108,8 @@
     top: var(--app-viewport-top, 0px);
     bottom: auto;
     height: var(--app-viewport-height, 100dvh);
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-block: var(--mobile-safe-top) var(--mobile-safe-bottom);
+    padding-inline: var(--mobile-safe-left) var(--mobile-safe-right);
   }
 
   html[data-keyboard="true"] .mobile-assistant {
@@ -150,6 +129,41 @@
     animation: txn-sheet-from-fab 240ms var(--motion-ease-out, ease-out);
   }
 }
+html[data-keyboard="true"] .modal-overlay:has(> :is(.txn-panel, .txn-picker)) {
+  top: var(--app-viewport-top, 0px);
+  bottom: auto;
+  height: var(--app-viewport-height, 100dvh);
+  container: entry-viewport / size;
+}
+
+html[data-keyboard="true"] .modal-overlay > :is(.txn-panel, .txn-picker) {
+  min-height: 0;
+  max-height: 100%;
+}
+
+.modal-overlay > :is(.txn-panel, .txn-picker):has(.connection-notice-compact) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal-overlay > :is(.txn-panel, .txn-picker):has(.connection-notice-compact) .modal-body {
+  flex: none;
+  overflow: visible;
+}
+
+@container entry-viewport (height < 25rem) {
+  .modal-overlay > :is(.txn-panel, .txn-picker) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 12px;
+  }
+
+  .modal-overlay > :is(.txn-panel, .txn-picker) .modal-body {
+    flex: none;
+    overflow: visible;
+  }
+}
+
 @keyframes txn-sheet-from-fab {
   from { opacity: .4; transform: translateY(40px) scale(.96); }
   to { opacity: 1; transform: none; }

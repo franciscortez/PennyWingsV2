@@ -63,6 +63,23 @@ async function contrast(locator: Locator) {
 test.describe('Desktop sidebar', () => {
   test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' })
 
+  test('assistant hint stays open under the pointer and dismisses with Escape', async ({ page }) => {
+    const launcher = page.getByRole('button', { name: 'Open PennyWings AI Assistant' })
+    const hint = page.locator('#assistant-launcher-tooltip')
+    await launcher.hover()
+    await hint.hover()
+    await expect(hint).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(hint).toBeHidden()
+    await page.mouse.move(0, 0)
+    await page.keyboard.press('Tab')
+    await launcher.focus()
+    await expect(hint).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(hint).toBeHidden()
+    await expect(launcher).toBeFocused()
+  })
+
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith('Mobile'), 'Desktop interactions use desktop browser projects.')
     await setupAuthenticatedMocks(page)
@@ -102,6 +119,8 @@ test.describe('Desktop sidebar', () => {
   test('supports keyboard focus, hoverable tooltips and Escape dismissal', async ({ page }) => {
     const sidebar = page.getByRole('complementary', { name: 'Desktop sidebar' })
     const toggle = sidebar.locator('button[aria-expanded]')
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(toggle).toBeFocused()
     await expect(page.getByRole('tooltip', { name: 'Expand sidebar', exact: true })).toBeVisible()
@@ -296,5 +315,37 @@ test.describe('Desktop sidebar', () => {
       expect(size!.width).toBeGreaterThanOrEqual(44)
       expect(size!.height).toBeGreaterThanOrEqual(44)
     }
+  })
+
+  test('keeps focused icon labels visible through landscape scrolling and safe areas', async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 768, height: 320 })
+    await page.addStyleTag({ content: `
+      .app-layout { --mobile-safe-left: 52px; --mobile-safe-top: 24px; --mobile-safe-bottom: 21px; }
+      html { font-size: 200%; }
+    ` })
+    const sidebar = page.getByRole('complementary', { name: 'Desktop sidebar' })
+    const toggle = sidebar.getByRole('button', { name: 'Expand sidebar' })
+    await toggle.focus()
+    if (browserName === 'firefox') {
+      await page.keyboard.press('Tab')
+      await expect(sidebar.locator('[data-sidebar-scroll-region]')).toBeFocused()
+    }
+    for (const control of await sidebar.locator('[data-sidebar-scroll-region] :is(a,button)').all()) {
+      await page.keyboard.press('Tab')
+      await expect(control).toBeFocused()
+      await expect(control).toBeInViewport({ ratio: 1 })
+      const bounds = await control.boundingBox()
+      expect(bounds!.x).toBeGreaterThanOrEqual(52)
+      expect(bounds!.y).toBeGreaterThanOrEqual(24)
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(299)
+      await expect(control).toHaveAccessibleDescription(/.+/)
+      const id = await control.getAttribute('aria-describedby')
+      await expect(page.locator(`[id="${id}"]`)).toBeVisible()
+    }
+    await toggle.click()
+    await expect(sidebar).toHaveCSS('width', '340px')
+    await expect.poll(() => sidebar.evaluate((element) =>
+      [...element.querySelectorAll('a,button')].every((item) => item.scrollWidth <= item.clientWidth + 1),
+    )).toBe(true)
   })
 })

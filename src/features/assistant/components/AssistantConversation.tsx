@@ -34,9 +34,9 @@ export function AssistantConversation({
           >
             {!isUser ? <AssistantMark size="sm" /> : null}
             <div
-              className={`max-w-[84%] break-words rounded-2xl px-4 py-3 text-sm font-medium leading-relaxed shadow-sm ${
+              className={`min-w-0 max-w-[84%] wrap-anywhere rounded-2xl px-4 py-3 text-base leading-relaxed ${
                 isUser
-                  ? 'whitespace-pre-wrap rounded-br-md bg-pink-600 text-white'
+                  ? 'whitespace-pre-wrap rounded-br-md bg-pink-800 text-white dark:bg-pink-300 dark:text-slate-950'
                   : 'rounded-bl-md border border-pink-100 bg-pink-50 text-gray-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
               }`}
             >
@@ -61,7 +61,7 @@ function AssistantThinking() {
     <div className="animate-assistant-message-in flex items-end gap-2" role="status">
       <AssistantMark size="sm" />
       <div className="rounded-2xl rounded-bl-md border border-pink-100 bg-pink-50 px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-        <p className="text-[11px] font-bold text-gray-500 dark:text-slate-400">
+        <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
           Reviewing your financial snapshot
         </p>
         <span className="mt-2 flex h-3 items-center gap-1" aria-hidden="true">

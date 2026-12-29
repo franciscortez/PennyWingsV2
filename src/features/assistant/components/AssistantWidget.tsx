@@ -1,3 +1,4 @@
+import './assistantPanel.css'
 import { useEffect, useRef, useState } from 'react'
 
 import { useAssistant } from '@/features/assistant/hooks/useAssistant'
@@ -33,6 +34,7 @@ export function AssistantWidget() {
     sendMessage(nextQuestion, () => setQuestion(''))
 
   const handleClear = () => {
+    inputRef.current?.focus({ preventScroll: true })
     clearConversation()
     setQuestion('')
   }
@@ -49,11 +51,11 @@ export function AssistantWidget() {
         ? document.activeElement
         : null
 
-    const isMobileViewport = !window.matchMedia('(min-width: 768px)').matches
+    const desktop = window.matchMedia('(min-width: 768px)')
     const focusFrame = window.requestAnimationFrame(() => {
-      if (isMobileViewport) {
+      if (!desktop.matches) {
         panelRef.current
-          ?.querySelector<HTMLElement>('button:not([disabled])')
+          ?.querySelector<HTMLElement>('button[data-assistant-close]')
           ?.focus()
       } else {
         inputRef.current?.focus()
@@ -62,6 +64,11 @@ export function AssistantWidget() {
 
     const panel = panelRef.current
     const overlay = registerOverlay(document)
+    const focusMobilePanel = () => {
+      if (!desktop.matches && overlay.isTopmost() && !panel?.contains(document.activeElement)) {
+        panel?.querySelector<HTMLElement>('button[data-assistant-close]')?.focus()
+      }
+    }
 
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       // Escape and Tab belong to the topmost overlay, so a modal above the
@@ -70,11 +77,12 @@ export function AssistantWidget() {
       if (event.defaultPrevented || !overlay.isTopmost()) return
 
       if (event.key === 'Escape') {
+        if (desktop.matches && !panel?.contains(document.activeElement)) return
         event.preventDefault()
         closeAssistant()
       }
 
-      if (event.key === 'Tab') {
+      if (event.key === 'Tab' && !desktop.matches) {
         const focusable = panelRef.current
           ? getTabbableElements(panelRef.current)
           : []
@@ -92,9 +100,11 @@ export function AssistantWidget() {
       }
     }
 
+    desktop.addEventListener('change', focusMobilePanel)
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       window.cancelAnimationFrame(focusFrame)
+      desktop.removeEventListener('change', focusMobilePanel)
       window.removeEventListener('keydown', handleKeyDown)
       overlay.release()
 
@@ -116,9 +126,9 @@ export function AssistantWidget() {
       {isOpen ? (
         <section
           ref={panelRef}
-          className="mobile-assistant animate-assistant-panel-in fixed inset-0 z-60 flex flex-col overflow-hidden border-pink-100 bg-white shadow-2xl md:inset-auto md:bottom-24 md:right-6 md:h-[min(42rem,calc(100vh-8rem))] md:w-[min(26rem,calc(100vw-3rem))] md:rounded-2xl md:border dark:border-slate-800 dark:bg-slate-900"
+          className="mobile-assistant animate-assistant-panel-in fixed inset-0 z-60 flex flex-col overflow-hidden border-pink-100 bg-white shadow-2xl md:inset-auto md:bottom-24 md:right-[calc(1.5rem+var(--mobile-safe-right))] md:h-[min(42rem,calc(100dvh-8rem))] md:w-[min(26rem,calc(100vw-3rem))] md:rounded-2xl md:border dark:border-slate-800 dark:bg-slate-900"
           role="dialog"
-          aria-modal="true"
+          aria-modal={!isDesktop}
           aria-labelledby="assistant-title"
         >
           <AssistantHeader
@@ -128,14 +138,17 @@ export function AssistantWidget() {
           />
 
           <div
-            className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 py-5 [-webkit-overflow-scrolling:touch] md:touch-auto md:overscroll-contain md:[-webkit-overflow-scrolling:auto]"
+            className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 py-4 [-webkit-overflow-scrolling:touch] md:touch-auto md:overscroll-contain md:[-webkit-overflow-scrolling:auto]"
             aria-live="polite"
             aria-busy={sending}
           >
             {messages.length === 0 && !sending ? (
               <AssistantWelcome
                 disabled={sending}
-                onSelect={(suggestion) => void submitQuestion(suggestion)}
+                onSelect={(suggestion) => {
+                  inputRef.current?.focus({ preventScroll: true })
+                  void submitQuestion(suggestion)
+                }}
               />
             ) : (
               <AssistantConversation messages={messages} sending={sending} />

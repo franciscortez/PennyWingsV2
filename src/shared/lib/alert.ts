@@ -1,5 +1,6 @@
 import Swal, { type SweetAlertIcon, type SweetAlertOptions } from 'sweetalert2'
 import 'sweetalert2/dist/sweetalert2.min.css'
+import './alert.css'
 
 import { registerOverlay } from '@/shared/lib/overlayStack'
 import { acquireScrollLock, reassertScrollLock } from '@/shared/lib/scrollLock'
@@ -15,18 +16,18 @@ const lightTheme = {
   background: '#ffffff',
   cancelButtonColor: '#475569',
   color: '#111827',
-  confirmButtonColor: '#be185d',
+  confirmButtonColor: 'var(--color-pink-800)',
   dangerButtonColor: '#be123c',
-  iconColor: '#be185d',
+  iconColor: 'var(--color-pink-800)',
 }
 
 const darkTheme = {
   background: '#0f172a',
   cancelButtonColor: '#475569',
   color: '#e2e8f0',
-  confirmButtonColor: '#db2777',
+  confirmButtonColor: 'var(--color-pink-800)',
   dangerButtonColor: '#e11d48',
-  iconColor: '#f472b6',
+  iconColor: 'var(--color-pink-300)',
 }
 
 const normalizeMessage = (message: AlertMessage) =>
@@ -35,32 +36,22 @@ const normalizeMessage = (message: AlertMessage) =>
 const getAlertTheme = () =>
   document.documentElement.classList.contains('dark') ? darkTheme : lightTheme
 
-const toastClasses = {
-  container: 'mobile-alert-toast',
-  popup: 'rounded-2xl border border-pink-50 shadow-lg dark:border-slate-800',
-}
-
-const confirmClasses = {
-  container: 'mobile-alert-confirm',
-  popup: 'rounded-[2.5rem] border border-pink-50 p-8 shadow-lg dark:border-slate-800',
-  title: 'mb-2 text-2xl font-black tracking-tight',
-  htmlContainer: 'mb-4 text-base font-medium opacity-80',
-  confirmButton: 'mr-2 rounded-2xl px-8 py-4 text-sm font-black uppercase',
-  cancelButton: 'rounded-2xl px-6 py-4 text-sm font-black uppercase',
-}
-
 const toast = Swal.mixin({
   toast: true,
   position: 'top-end',
   showConfirmButton: false,
-  timer: 2500,
+  showCloseButton: true,
+  closeButtonAriaLabel: 'Dismiss notification',
+  timer: 4000,
   timerProgressBar: false,
-  customClass: toastClasses,
+  customClass: { container: 'mobile-alert-toast' },
 })
 
 const confirm = Swal.mixin({
-  reverseButtons: false,
-  customClass: confirmClasses,
+  reverseButtons: true,
+  focusCancel: true,
+  focusConfirm: false,
+  customClass: { container: 'mobile-alert-confirm' },
 })
 
 const getActiveNativeDialog = () => {
@@ -109,6 +100,13 @@ const showToast = (icon: SweetAlertIcon, message: AlertMessage) => {
     text,
     titleText: title,
     didOpen: (popup) => {
+      const resume = () => {
+        if (!popup.matches(':hover, :focus-within')) Swal.resumeTimer()
+      }
+      popup.addEventListener('mouseenter', Swal.stopTimer)
+      popup.addEventListener('mouseleave', resume)
+      popup.addEventListener('focusin', Swal.stopTimer)
+      popup.addEventListener('focusout', () => queueMicrotask(resume))
       if (!activeDialog) {
         promoteToastToTopLayer(popup)
       }
@@ -136,6 +134,7 @@ const ask = async (options: SweetAlertOptions) => {
       showCancelButton: true,
       target,
       ...options,
+      icon: options.icon === 'question' ? undefined : options.icon,
       willOpen: (popup) => {
         document.body.classList.add('swal2-iosfix')
         options.willOpen?.(popup)
@@ -143,6 +142,7 @@ const ask = async (options: SweetAlertOptions) => {
       didOpen: (popup) => {
         document.body.classList.remove('swal2-iosfix')
         reassertScrollLock(document)
+        if (options.focusCancel !== false) Swal.getCancelButton()?.focus({ preventScroll: true })
         options.didOpen?.(popup)
       },
       didClose: () => {
@@ -165,26 +165,24 @@ export const alerts = {
   warning: (message: AlertMessage) => showToast('warning', message),
   info: (message: AlertMessage) => showToast('info', message),
   confirm: ask,
-  confirmDelete: (itemName = 'item', text?: string, confirmButtonText = 'Yes, Delete It') =>
+  confirmDelete: (
+    itemName = 'item',
+    text?: string,
+    confirmButtonText = `Delete ${itemName.toLowerCase()}`,
+    title = `Delete ${itemName.toLowerCase()}?`,
+  ) =>
     ask({
-      title: `Delete ${itemName}?`,
-      text: text ?? 'Every penny counts! This action cannot be undone.',
-      icon: 'warning',
+      titleText: title,
+      text: text ?? 'This action cannot be undone.',
       confirmButtonText,
       cancelButtonText: 'Cancel',
       confirmButtonColor: getAlertTheme().dangerButtonColor,
-      focusCancel: true,
-      focusConfirm: false,
-      didOpen: () => {
-        Swal.getCancelButton()?.focus()
-      },
     }),
   confirmLogout: () =>
     ask({
-      title: 'Wait! Leaving?',
-      text: 'Are you sure you want to sign out?',
-      icon: 'warning',
-      confirmButtonText: 'Yes, Log Me Out',
+      title: 'Sign out?',
+      text: 'You’ll need to sign in again to access your accounts on this device.',
+      confirmButtonText: 'Sign out',
       cancelButtonText: 'Cancel',
     }),
 }

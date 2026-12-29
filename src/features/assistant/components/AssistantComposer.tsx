@@ -45,11 +45,11 @@ export function AssistantComposer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="shrink-0 border-t border-pink-100 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-900 md:pb-3"
+      className="shrink-0 border-t border-pink-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
     >
       {error ? (
         <p
-          className="animate-assistant-message-in mb-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
+          className="animate-assistant-message-in mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-800 dark:bg-rose-950/30 dark:text-rose-300"
           role="alert"
         >
           {error}
@@ -66,9 +66,10 @@ export function AssistantComposer({
           onChange={(event) => onQuestionChange(event.target.value)}
           onKeyDown={handleInputKeyDown}
           maxLength={ASSISTANT_QUESTION_MAX_LENGTH}
+          enterKeyHint="send"
           rows={1}
           placeholder={sending ? 'You can prepare your next question' : 'Ask about your finances'}
-          className="max-h-32 min-h-12 flex-1 resize-none rounded-2xl border-2 border-pink-100 bg-pink-50/30 px-4 py-3 text-base font-medium text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-pink-500 focus:ring-4 focus:ring-pink-500/10 md:text-sm dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-100 dark:focus:border-pink-500"
+          className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-slate-400 bg-white px-3 py-3 text-base text-slate-950 placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-pink-800 dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus-visible:outline-pink-300"
         />
         {sending ? (
           <AppButton
@@ -76,7 +77,7 @@ export function AssistantComposer({
             onClick={onCancel}
             size="icon"
             variant="secondary"
-            className="h-12 w-12 shrink-0 rounded-2xl"
+            className="h-12 w-12 shrink-0 rounded-xl"
             aria-label="Stop generating response"
             title="Stop response"
           >
@@ -86,7 +87,7 @@ export function AssistantComposer({
           <AppButton
             type="submit"
             size="icon"
-            className="group/send h-12 w-12 shrink-0 rounded-2xl shadow-sm shadow-pink-200 dark:shadow-none"
+            className="group/send h-12 w-12 shrink-0 rounded-xl disabled:bg-slate-100 disabled:text-slate-600 disabled:opacity-100 dark:disabled:bg-slate-800 dark:disabled:text-slate-300"
             disabled={!question.trim()}
             aria-label="Send message"
             title="Send message"

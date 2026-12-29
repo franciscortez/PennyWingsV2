@@ -1,0 +1,83 @@
+.txn-delete {
+  --delete-ink: var(--color-slate-950);
+  --delete-muted: var(--color-slate-600);
+  --delete-line: var(--color-slate-200);
+  --delete-control: var(--color-slate-100);
+  --delete-danger: var(--color-red-700);
+  --delete-focus: var(--color-pink-800);
+  max-width: 440px;
+  border-radius: 24px;
+  border-color: var(--delete-line);
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: var(--delete-ink);
+  container: deletion / inline-size;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dark .txn-delete {
+  --delete-ink: var(--color-slate-50);
+  --delete-muted: var(--color-slate-300);
+  --delete-line: var(--color-slate-700);
+  --delete-control: var(--color-slate-800);
+  --delete-danger: var(--color-red-300);
+  --delete-focus: var(--color-pink-300);
+}
+
+.txn-delete .modal-header {
+  align-items: flex-start;
+  padding: 20px 12px 0 20px;
+  gap: 4px;
+}
+
+.txn-delete .modal-header button { width: 44px; height: 44px; margin-top: -8px; }
+.txn-delete .modal-header h2 { font-size: min(1.25rem, 10cqi); line-height: 1.25; font-weight: 650; }
+.txn-delete .modal-header p { font-size: .9375rem; font-weight: 400; color: var(--delete-muted); }
+.txn-delete .modal-body { padding: 18px 20px; flex: none; overflow: visible; }
+.txn-delete-record { color: var(--delete-muted); font-size: .9375rem; }
+.txn-delete-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
+.txn-delete-amount {
+  display: block;
+  margin-block: 4px;
+  color: var(--delete-ink);
+  font-size: clamp(1.125rem, 6.5cqi, 1.625rem);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+.txn-delete-name { color: var(--delete-ink); margin-top: 8px; font-weight: 600; }
+
+.txn-delete .modal-actions { padding: 12px 16px; border-color: var(--delete-line); }
+.txn-delete-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.txn-delete-actions button {
+  min-height: 48px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--delete-control);
+  font-size: 1rem;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.txn-delete-actions .txn-delete-confirm { color: var(--delete-danger); background: transparent; }
+.txn-delete button:focus-visible { outline: 2px solid var(--delete-focus); outline-offset: 1px; }
+.txn-delete-actions button[aria-disabled="true"] { cursor: wait; color: var(--delete-muted); }
+.txn-delete-actions button:active { background: var(--delete-line); }
+
+@media (hover: hover) and (pointer: fine) {
+  .txn-delete-actions button[aria-disabled="false"]:hover { background: var(--delete-line); }
+}
+
+@container deletion (width < 19rem) {
+  .txn-delete-actions { grid-template-columns: minmax(0, 1fr); }
+}
+
+.txn-delete .modal-actions:not(:has(.connection-notice)) {
+  position: sticky;
+  bottom: 0;
+  background: inherit;
+}

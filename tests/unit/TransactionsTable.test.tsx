@@ -67,7 +67,23 @@ describe('TransactionsTable UI Component', () => {
     render(<TransactionsTable {...defaultProps} />)
     const incomeFilter = screen.getByRole('button', { name: /^income/i })
     fireEvent.click(incomeFilter)
-    expect(defaultProps.onFilterChange).toHaveBeenCalledWith('income')
+    expect(defaultProps.onFilterChange).toHaveBeenCalledWith('income', defaultProps.searchQuery)
+  })
+
+  it('applies an uncommitted search draft when a type is selected', () => {
+    vi.useFakeTimers()
+    try {
+      const onFilterChange = vi.fn()
+      const onSearchChange = vi.fn()
+      render(<TransactionsTable {...defaultProps} searchQuery="other" onFilterChange={onFilterChange} onSearchChange={onSearchChange} />)
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+      fireEvent.click(screen.getByRole('button', { name: /^all$/i }))
+      expect(onFilterChange).toHaveBeenCalledWith('all', '')
+      act(() => { vi.advanceTimersByTime(250) })
+      expect(onSearchChange).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('renders empty state message when transaction list is empty', () => {

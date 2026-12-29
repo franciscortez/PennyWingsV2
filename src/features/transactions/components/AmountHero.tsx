@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import type { CSSProperties, Ref } from 'react'
 
 import { MoneyInput } from '@/shared/ui/MoneyInput'
 import { formatMoneyInput } from '@/shared/lib/moneyInput'
@@ -9,17 +9,6 @@ type AmountHeroProps = {
   inputRef?: Ref<HTMLInputElement>
   onValueChange: (value: string) => void
   value: string
-}
-
-/**
- * Steps the figure down as it grows so the longest amount still sits on one
- * line in a 320px sheet. Geist Mono keeps every character one `ch` wide.
- */
-const amountSize = (length: number) => {
-  if (length <= 6) return 'xl'
-  if (length <= 9) return 'lg'
-  if (length <= 12) return 'md'
-  return 'sm'
 }
 
 /**
@@ -35,20 +24,22 @@ export function AmountHero({
   value,
 }: AmountHeroProps) {
   const formatted = formatMoneyInput(value)
-  const width = Math.max(formatted.length, 4) + 0.5
+  const digits = Math.max(formatted.length, 4)
 
   return (
     <div className="txn-amount">
-      <label
+      <label htmlFor="transaction-amount" className="txn-label">Amount</label>
+      <div
         className="txn-amount-field"
         data-invalid={error ? 'true' : undefined}
-        data-size={amountSize(formatted.length)}
+        style={{ '--amount-length': digits } as CSSProperties}
       >
         <span className="txn-amount-currency" aria-hidden="true">
           ₱
         </span>
         <MoneyInput
           ref={inputRef}
+          id="transaction-amount"
           aria-describedby={error ? errorId : undefined}
           aria-invalid={Boolean(error)}
           aria-label="Amount (PHP)"
@@ -56,13 +47,13 @@ export function AmountHero({
           className="txn-amount-input"
           enterKeyHint="done"
           placeholder="0.00"
-          style={{ width: `${width}ch` }}
           value={value}
           onValueChange={onValueChange}
         />
-      </label>
+      </div>
+      {digits > 22 ? <span className="txn-full-value" aria-hidden="true">₱{formatted}</span> : null}
       {error ? (
-        <p id={errorId} className="txn-amount-error">
+        <p id={errorId} role="alert" className="txn-amount-error">
           {error}
         </p>
       ) : null}

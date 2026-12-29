@@ -1,0 +1,200 @@
+.txn-panel {
+  --entry-ink: var(--color-slate-950);
+  --entry-label: var(--color-slate-700);
+  --entry-subtle: var(--color-slate-600);
+  --entry-line: var(--color-slate-200);
+  --entry-border: var(--color-slate-500);
+  --entry-track: var(--color-slate-100);
+  --entry-paper: var(--color-white);
+  --entry-accent: var(--color-pink-800);
+  --entry-tint: var(--color-pink-50);
+  --entry-error: var(--color-red-700);
+  color: var(--entry-ink);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .txn-panel {
+  --entry-ink: var(--color-slate-50);
+  --entry-label: var(--color-slate-200);
+  --entry-subtle: var(--color-slate-300);
+  --entry-line: var(--color-slate-700);
+  --entry-border: var(--color-slate-400);
+  --entry-track: var(--color-slate-800);
+  --entry-paper: var(--color-slate-900);
+  --entry-accent: var(--color-pink-300);
+  --entry-tint: color-mix(in srgb, var(--color-pink-900) 32%, var(--entry-paper));
+  --entry-error: var(--color-red-300);
+}
+
+.txn-panel .modal-header h2 { font-size: 1.125rem; line-height: 1.25; }
+.txn-panel .modal-header button { width: 44px; height: 44px; flex: none; }
+.txn-panel .modal-actions { border-color: var(--entry-line); padding-top: 12px; }
+.txn-panel .txn-save { min-height: 50px; padding-inline: 12px; }
+.txn-panel .modal-body { container: entry / inline-size; scroll-padding-block: 12px; }
+
+.txn-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "amount" "type" "details" "date" "note";
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.txn-area-type { grid-area: type; }
+.txn-area-amount { grid-area: amount; }
+.txn-area-date { grid-area: date; }
+.txn-area-note { grid-area: note; }
+.txn-area-details {
+  grid-area: details;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  align-content: start;
+  gap: 14px;
+}
+
+.txn-field, .txn-amount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.txn-label {
+  display: block;
+  color: var(--entry-label);
+  font-size: .875rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.txn-amount { container-type: inline-size; gap: 2px; }
+.txn-amount-field {
+  --amount-size: clamp(16px, calc((100cqi - 8px) / (.61 * var(--amount-length) + .66)), 3rem);
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  border-bottom: 2px solid var(--entry-line);
+  padding-bottom: 6px;
+}
+.txn-amount-currency {
+  font-weight: 600;
+  font-size: max(16px, var(--amount-size) * .68);
+  color: var(--entry-accent);
+}
+.txn-amount-field .txn-amount-input {
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--entry-ink);
+  caret-color: var(--entry-accent);
+  font: 600 var(--amount-size) / 1.18 var(--font-geist-mono);
+  letter-spacing: -.04em;
+  outline: none;
+}
+.txn-amount-field:focus-within { border-color: var(--entry-accent); }
+.txn-amount-field[data-invalid] { border-color: var(--entry-error); }
+.txn-amount-field[data-invalid]:focus-within { outline: 2px solid var(--entry-error); outline-offset: 2px; }
+.txn-amount-error { font-size: .875rem; color: var(--entry-error); }
+.txn-full-value { overflow-wrap: anywhere; }
+.txn-form input::placeholder { color: var(--entry-subtle); opacity: 1; font-weight: 400; }
+
+.txn-form .segmented { border-radius: 14px; background: var(--entry-track); }
+.txn-form .segmented-thumb { display: none; }
+.txn-form .segmented-option {
+  color: var(--entry-subtle);
+  font-size: .875rem;
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 6px 2px;
+}
+.txn-form .segmented-option[aria-checked="true"] {
+  color: var(--entry-accent);
+  background: var(--entry-paper);
+  outline: 1px solid var(--entry-accent);
+  outline-offset: -1px;
+  transition: none;
+}
+
+.txn-form .txn-input, .txn-pill {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--entry-border);
+  border-radius: 12px;
+  background: var(--entry-paper);
+  color: var(--entry-ink);
+}
+.txn-form .txn-input {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: max(16px, 1rem);
+}
+.txn-form .txn-input[aria-invalid="true"] { border-color: var(--entry-error); }
+.txn-pill { flex: 1 1 auto; padding: 6px 10px; font-size: .875rem; font-weight: 600; }
+.txn-form .txn-pill[aria-pressed="true"], .txn-form .txn-date-input[data-custom] {
+  border-color: var(--entry-accent);
+  background: var(--entry-tint);
+  color: var(--entry-accent);
+}
+.txn-form :is(.segmented-option, .txn-pill, .txn-input):focus-visible {
+  outline: 2px solid var(--entry-accent);
+  outline-offset: 2px;
+}
+.txn-date-row, .txn-fee-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.txn-date-shell { display: flex; min-width: 0; flex: 1 1 10rem; }
+.txn-form .txn-date-input { appearance: none; padding-inline: 8px; font-size: clamp(16px, 1rem, 8cqi); }
+.txn-date-input::-webkit-date-and-time-value { text-align: left; }
+.txn-fee-row { container-type: inline-size; }
+.txn-fee-row .txn-input {
+  flex: 1 1 max(7rem, 8ch + 26px);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(16px, calc((100cqi - 30px) / (.62 * var(--fee-length))), 1rem);
+}
+.txn-fee-row .txn-input[data-long] { flex-basis: 100%; }
+
+@container entry (width < 21rem) {
+  .txn-form .segmented-option { font-size: .8125rem; }
+}
+
+@container entry (width < 19rem) {
+  .txn-form .segmented { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container entry (width >= 46rem) {
+  .txn-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-areas: "amount details" "type details" "date details" "note details";
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 44px;
+    row-gap: 22px;
+    padding-top: 16px;
+  }
+  .txn-area-details { gap: 20px; }
+}
+
+@media (width >= 48rem) {
+  .txn-panel .modal-header { padding-top: 20px; }
+  .txn-panel .modal-header h2 { font-size: 1.25rem; }
+  .txn-panel .txn-save { display: flex; margin-left: auto; width: min(100%, 240px); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .txn-form .txn-pill[aria-pressed="false"]:hover { background: var(--entry-track); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .txn-pill { transition: transform 120ms ease-out; }
+  .txn-pill:active { transform: scale(.97); }
+}
+
+@media (forced-colors: active) {
+  .txn-form :is([aria-checked="true"], [aria-pressed="true"], [data-custom]) {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+}

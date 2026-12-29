@@ -1,11 +1,12 @@
 import { Check, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
-import { fieldError, fieldLabel, textMuted } from '@/shared/ui'
+import { fieldError, textMuted } from '@/shared/ui'
 import { prefersReducedMotion } from '@/shared/lib/motion'
 import { CategorySheet } from '@/features/transactions/components/CategorySheet'
 import { isHexColor } from '@/features/transactions/lib/categoryColor'
 import type { TransactionCategory } from '@/features/categories/model'
+import './picker.css'
 
 type CategoryChipsProps = {
   categories: TransactionCategory[]
@@ -138,9 +139,9 @@ export function CategoryChips({
   }
 
   return (
-    <div className="min-w-0 space-y-2">
-      <div className="flex min-h-6 items-center justify-between gap-3">
-        <p id="transaction-category-label" className={`${fieldLabel} ml-1`}>
+    <div className="txn-category">
+      <div className="txn-category-label">
+        <p id="transaction-category-label" className="txn-label">
           Category
         </p>
         {ordered.length >= VIEW_ALL_MIN ? (
@@ -196,7 +197,7 @@ export function CategoryChips({
                     style={isHexColor(category.color) ? { background: category.color } : undefined}
                   />
                 )}
-                <span className="txn-chip-label">{category.name}</span>
+                <span dir="auto" className="txn-chip-label">{category.name}</span>
               </button>
             )
           })}

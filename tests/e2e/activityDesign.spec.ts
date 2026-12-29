@@ -192,6 +192,27 @@ test.describe('Activity design', () => {
     }
   })
 
+  test('a category outage does not replace the pending ledger with an error screen', async ({ page }) => {
+    await page.route('**/rest/v1/categories*', route =>
+      route.fulfill({ status: 400, json: { message: 'Categories unavailable' } }),
+    )
+    let resume!: () => void
+    const pending = new Promise<void>(resolve => { resume = resolve })
+    await page.route('**/rest/v1/transactions*', async route => {
+      await pending
+      await route.fallback()
+    })
+    try {
+      await page.goto('/transactions')
+      await expect(page.locator('.mobile-alert-toast')).toBeVisible({ timeout: 15000 })
+      await expect(page.getByLabel('Loading transactions')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+    } finally {
+      resume()
+    }
+    await expect(page.getByRole('navigation', { name: 'Transaction pagination' })).toBeVisible()
+  })
+
   test('URL-backed filters, search, pagination and view-only rows stay intact', async ({ page }) => {
     await ready(page, '/transactions?page=3')
     const pagination = page.getByRole('navigation', { name: 'Transaction pagination' })
@@ -215,7 +236,45 @@ test.describe('Activity design', () => {
     await page.setViewportSize({ width: 375, height: 900 })
     const viewOnly = page.getByRole('article').filter({ hasText: 'Fixture expense 3' })
     await expect(viewOnly.getByText('View only')).toBeVisible()
-    await expect(viewOnly.getByRole('button')).toHaveCount(0)
+    await expect(viewOnly.getByRole('button')).toHaveCount(1)
+    await expect(viewOnly.getByRole('button', { name: /^(Edit|Delete)/ })).toHaveCount(0)
+    await viewOnly.getByRole('button', { name: 'View transaction details for Fixture expense 3' }).click()
+    const details = page.getByRole('dialog', { name: 'Transaction details' })
+    await expect(details.getByText('View only')).toBeVisible()
+    await expect(details.getByRole('button', { name: /^(Edit|Delete)/ })).toHaveCount(0)
+    await expect(details.getByRole('link')).toHaveCount(0)
+  })
+
+  test('phone controls clear the dock and support touch and keyboard navigation', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await ready(page)
+    const filters = page.getByRole('group', { name: 'Filter Type' }).getByRole('button')
+    const actions = page.locator('article:visible button')
+    const controls = filters.or(actions)
+    await filters.first().focus()
+    for (const control of await controls.all()) {
+      await expect(control).toBeFocused()
+      const box = (await control.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.y).toBeGreaterThanOrEqual(0)
+      expect(box.y + box.height).toBeLessThanOrEqual(844 - 68 - 16 - 56)
+      await page.keyboard.press('Tab')
+    }
+  })
+
+  test('failed initial ledger load offers retry without reporting empty activity', async ({ page }) => {
+    let unavailable = true
+    await page.route('**/rest/v1/transactions*', route => unavailable
+      ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+      : route.fallback())
+    await page.goto('/transactions')
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('No entries found')).toHaveCount(0)
+    unavailable = false
+    await retry.click()
+    await expect(page.locator('[data-transaction-amount]:visible')).toHaveCount(10)
   })
 
   test('loading keeps one heading and pulses only when motion is allowed', async ({ page }) => {

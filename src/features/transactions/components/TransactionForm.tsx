@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo, useRef, useState, type RefObject } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import {
   useForm,
   type FieldErrors,
@@ -10,12 +10,13 @@ import {
 
 import { twMerge } from 'tailwind-merge'
 
-import { AppButton, fieldError, fieldInput, fieldLabel } from '@/shared/ui'
+import { AppButton, fieldError } from '@/shared/ui'
 import { ModalFrame } from '@/shared/ui/ModalFrame'
 import { MoneyInput } from '@/shared/ui/MoneyInput'
 import { SegmentedControl, type SegmentedOption } from '@/shared/ui/SegmentedControl'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { toDateInputValue } from '@/shared/lib/date'
+import { formatMoneyInput } from '@/shared/lib/moneyInput'
 import { AmountHero } from '@/features/transactions/components/AmountHero'
 import { CategoryChips } from '@/features/transactions/components/CategoryChips'
 import { DateChips } from '@/features/transactions/components/DateChips'
@@ -34,6 +35,7 @@ import {
   applyType,
   type TransactionFormState,
 } from '@/features/transactions/lib/transaction-form-state'
+import './entry.css'
 
 type TransactionFormProps = {
   cardAccounts: Account[]
@@ -59,7 +61,8 @@ type TransactionFormProps = {
   onSubmit: (values: TransactionFormValues) => Promise<boolean>
   /** Where focus lands on close when the opener may be gone (quick add dial). */
   returnFocusRef?: RefObject<HTMLElement | null>
-  /** Busy submission: mutation saving plus option loading. */
+  optionsLoading?: boolean
+  retryOptions?: () => void
   saving: boolean
   transaction: Transaction | null
   walletAccounts: Account[]
@@ -130,6 +133,8 @@ export function TransactionForm({
   onClose,
   onSubmit,
   returnFocusRef,
+  optionsLoading = false,
+  retryOptions,
   saving,
   transaction,
   walletAccounts,
@@ -272,12 +277,22 @@ export function TransactionForm({
     )
   }
 
+  const formRef = useRef<HTMLFormElement>(null)
   const submitForm = handleSubmit(async (values) => {
+    if (saving || optionsLoading || retryOptions) return
     const saved = await onSubmit(values)
 
     if (saved) {
       onClose()
     }
+  }, () => {
+    requestAnimationFrame(() => {
+      const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      if (!invalid) return
+      const target = invalid.querySelector<HTMLElement>('[tabindex="0"]') ?? invalid
+      target.focus({ preventScroll: true })
+      target.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    })
   })
 
   const formId = 'transaction-form'
@@ -300,13 +315,18 @@ export function TransactionForm({
     <ModalFrame
       mobilePresentation="sheet"
       actions={
-        <AppButton
-          disabled={saving}
+        retryOptions && !optionsLoading ? (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <span role="alert" className="me-auto text-sm">Couldn’t load transaction options.</span>
+            <AppButton type="button" className="min-h-11" onClick={retryOptions}>Retry</AppButton>
+          </div>
+        ) : <AppButton
+          disabled={saving || optionsLoading}
           form={formId}
           type="submit"
-          className="w-full"
+          className="txn-save w-full rounded-2xl text-base shadow-none"
         >
-          {saveLabel}
+          {optionsLoading ? 'Loading options…' : saveLabel}
         </AppButton>
       }
       closeDisabled={dismissDisabled}
@@ -318,7 +338,7 @@ export function TransactionForm({
       overlayClassName={pickerOpen ? 'invisible' : undefined}
       returnFocusRef={returnFocusRef}
       panelClassName={twMerge(
-        'txn-panel font-geist motion-reduce:[&_button]:transform-none motion-reduce:[&_button]:transition-none md:max-w-lg min-[60rem]:max-w-[56rem] shadow-wing-lg dark:shadow-none focus-visible:ring-pink-800 dark:focus-visible:ring-pink-300',
+        'txn-panel font-geist motion-reduce:[&_button]:transform-none motion-reduce:[&_button]:transition-none md:max-w-[560px] min-[60rem]:max-w-[920px] shadow-wing-lg dark:shadow-none focus-visible:ring-pink-800 dark:focus-visible:ring-pink-300',
         enterFrom === 'fab' ? 'txn-sheet-from-fab' : undefined,
       )}
       headerClassName="[&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-slate-950 dark:[&_h2]:text-slate-100 [&_button]:h-11 [&_button]:w-11 [&_button]:text-slate-600 dark:[&_button]:text-slate-300 [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-offset-2 [&_button]:focus-visible:outline-pink-800 dark:[&_button]:focus-visible:outline-pink-300"
@@ -327,18 +347,11 @@ export function TransactionForm({
     >
       <form
         id={formId}
+        ref={formRef}
         noValidate
         onSubmit={submitForm}
         className="txn-form"
       >
-        <SegmentedControl
-          className="txn-area-type"
-          label="Transaction type"
-          options={typeOptions}
-          value={form.type}
-          onChange={updateType}
-        />
-
         <div className="txn-area-amount">
           <AmountHero
             error={errors.amount?.message}
@@ -348,6 +361,14 @@ export function TransactionForm({
             onValueChange={(value) => updateField('amount', value)}
           />
         </div>
+
+        <SegmentedControl
+          className="txn-area-type"
+          label="Transaction type"
+          options={typeOptions}
+          value={form.type}
+          onChange={updateType}
+        />
 
         <div className="txn-area-details">
           <AccountSourcePanel
@@ -391,17 +412,17 @@ export function TransactionForm({
             onChange={(value) => updateField('category_id', value)}
             onSheetOpenChange={setPickerOpen}
           />
-
-          <DateChips
-            error={errors.transaction_date?.message}
-            errorId="transaction-date-error"
-            value={form.transaction_date}
-            onChange={(value) => updateField('transaction_date', value)}
-          />
         </div>
 
-        <div className="txn-area-note min-w-0 space-y-2">
-          <label htmlFor="transaction-note" className={`${fieldLabel} ml-1 block`}>
+        <DateChips
+          error={errors.transaction_date?.message}
+          errorId="transaction-date-error"
+          value={form.transaction_date}
+          onChange={(value) => updateField('transaction_date', value)}
+        />
+
+        <div className="txn-area-note txn-field">
+          <label htmlFor="transaction-note" className="txn-label">
             Note <span className="font-normal text-slate-600 dark:text-slate-400">(optional)</span>
           </label>
           <input
@@ -414,7 +435,7 @@ export function TransactionForm({
             onChange={(event) =>
               updateField('description', event.target.value)
             }
-            className={fieldInput(false)}
+            className="txn-input"
           />
         </div>
       </form>
@@ -484,11 +505,12 @@ function AccountSourcePanel({
       : undefined
 
   return (
-    <div className="min-w-0 space-y-2">
-      <p className={`${fieldLabel} ml-1 block`} aria-hidden="true">
+    <div className="txn-field">
+      <p className="txn-label" aria-hidden="true">
         {label}
       </p>
       <PaymentSourcePicker
+        transactionEntry
         allowCash={form.type !== 'withdrawal'}
         allowLent={form.type === 'transfer' || form.type === 'withdrawal'}
         cardAccounts={cardAccounts}
@@ -539,11 +561,12 @@ function DestinationPanel({
     errors.to_wallet_id?.message
 
   return (
-    <div className="min-w-0 space-y-2">
-      <p className={`${fieldLabel} ml-1 block`} aria-hidden="true">
+    <div className="txn-field">
+      <p className="txn-label" aria-hidden="true">
         To Account
       </p>
       <PaymentSourcePicker
+        transactionEntry
         allowCash={canTransferToCash}
         allowLent
         cardAccounts={cardAccounts}
@@ -580,16 +603,17 @@ function TransactionFeePanel({
 }) {
   const presets = [0, 15, 25]
   const currentFee = Number(form.fee_amount || '0')
+  const formattedFee = formatMoneyInput(form.fee_amount)
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="txn-field">
       <label
         htmlFor="transaction-fee"
-        className={`${fieldLabel} ml-1 block`}
+        className="txn-label"
       >
         {form.type === 'withdrawal' ? 'Withdrawal' : 'Transfer'} Fee (PHP)
       </label>
-      <div className="txn-fee-row">
+      <div className="txn-fee-row" style={{ '--fee-length': Math.max(1, formattedFee.length) } as CSSProperties}>
         {presets.map((preset) => (
           <button
             key={preset}
@@ -608,11 +632,13 @@ function TransactionFeePanel({
           placeholder="0.00"
           value={form.fee_amount}
           onValueChange={(value) => onUpdate('fee_amount', value)}
-          className={fieldInput(Boolean(errors.fee_amount), 'h-11 min-w-0 flex-1 px-4 font-geist-mono tabular-nums')}
+          className="txn-input"
+          data-long={formattedFee.length > 6 || undefined}
         />
       </div>
+      {formattedFee.length > 22 ? <span className="txn-full-value" aria-hidden="true">₱{formattedFee}</span> : null}
       {errors.fee_amount ? (
-        <p id="transaction-fee-error" className={`ml-1 ${fieldError}`}>
+        <p id="transaction-fee-error" role="alert" className={fieldError}>
           {errors.fee_amount.message}
         </p>
       ) : null}

@@ -2,7 +2,10 @@ import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { AppButton, PageHeader } from '@/shared/ui'
+import '@/styles/finance.css'
+import './activity.css'
+import { DeleteTransactionDialog } from './DeleteTransactionDialog'
+import { AppButton } from '@/shared/ui'
 import { useAuth } from '@/features/auth'
 import { OfflineDataState } from '@/shared/ui/OfflineDataState'
 import { useUnavailableOfflineData } from '@/shared/hooks/useUnavailableOfflineData'
@@ -39,6 +42,7 @@ export default function Transactions() {
   const filterType = getTypeFromUrl(searchParams.get('type'))
   const searchQuery = searchParams.get('search') ?? ''
   const [formOpen, setFormOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null)
   // Phones create through the shell's quick add button, so the header action
   // only renders where that button does not (the same 768px breakpoint).
   const isPhone = useMediaQuery('(max-width: 767px)')
@@ -56,7 +60,10 @@ export default function Transactions() {
     lentAccounts,
     loading,
     hasLoadedData,
+    ledgerUnavailable,
     optionsLoading,
+    retryOptions,
+    reload,
     removeTransaction,
     saving,
     totalCount,
@@ -102,38 +109,20 @@ export default function Transactions() {
   }, [hasLoadedData, loading, page, setPage, totalPages])
 
   if (unavailable) return <OfflineDataState />
-  if (loading) {
-    return (
-      <>
-        <TransactionsSkeleton />
-      </>
-    )
-  }
+  if (loading) return <TransactionsSkeleton />
 
-  const setFilterType = (type: TransactionFilterType) => {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current)
-      next.set('type', type)
-      next.set('page', '1')
-      return next
-    })
-  }
-
-  const setSearchQuery = (value: string) => {
+  const updateFilters = (value: string, type?: TransactionFilterType) => {
+    if (!type && value === searchQuery) return
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current)
-
-        if (value) {
-          next.set('search', value)
-        } else {
-          next.delete('search')
-        }
-
+        if (type) next.set('type', type)
+        if (value) next.set('search', value)
+        else next.delete('search')
         next.set('page', '1')
         return next
       },
-      { replace: true },
+      { replace: !type },
     )
   }
 
@@ -166,16 +155,8 @@ export default function Transactions() {
   }
 
   const handleDelete = async (transaction: Transaction) => {
-    const confirmed = await alerts.confirmDelete(
-      'Transaction',
-      'Delete this transaction? The balance changes will be reversed.',
-    )
-
-    if (!confirmed) {
-      return
-    }
-
     const { error: deleteError } = await removeTransaction(transaction)
+    setPendingDelete(null)
 
     if (deleteError) {
       alerts.error(deleteError.message)
@@ -186,39 +167,49 @@ export default function Transactions() {
 
   return (
     <>
-      <div className="activity-design space-y-6 lg:space-y-8 motion-reduce:[&_button]:transform-none motion-reduce:[&_button]:transition-none">
-        <PageHeader
-          className="min-w-0 [&_h1]:[overflow-wrap:anywhere]"
-          title="Transaction History"
-          description="Manage your cashflow with precision."
-          actions={
-            isPhone ? undefined : (
-              <AppButton type="button" onClick={openCreateForm} className="min-w-0 max-w-full">
-                <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 [overflow-wrap:anywhere]">New Transaction</span>
-              </AppButton>
-            )
-          }
-        />
-
-        <TransactionsTable
-          currentUserId={user?.id}
-          deletingId={deletingId}
-          filterType={filterType}
-          loading={loading}
-          page={page}
-          pageSize={pageSize}
-          searchQuery={searchQuery}
-          totalCount={totalCount}
-          totalPages={totalPages}
-          transactions={transactions}
-          onDelete={handleDelete}
-          onEdit={openEditForm}
-          onFilterChange={setFilterType}
-          onPageChange={setPage}
-          onSearchChange={setSearchQuery}
-        />
+      <div className="activity-design">
+        <header className="activity-header">
+          <h1>Transaction History</h1>
+          {!isPhone && (
+            <AppButton type="button" onClick={openCreateForm}>
+              <Plus className="size-5 shrink-0" aria-hidden="true" />
+              <span>New Transaction</span>
+            </AppButton>
+          )}
+        </header>
+        {ledgerUnavailable ? (
+          <section className="activity-empty" role="alert">
+            <p>Couldn’t load your transactions.</p>
+            <AppButton type="button" variant="secondary" onClick={() => void reload()}>Try again</AppButton>
+          </section>
+        ) : (
+          <TransactionsTable
+            currentUserId={user?.id}
+            deletingId={deletingId}
+            filterType={filterType}
+            loading={loading}
+            page={page}
+            pageSize={pageSize}
+            searchQuery={searchQuery}
+            totalCount={totalCount}
+            totalPages={totalPages}
+            transactions={transactions}
+            onDelete={setPendingDelete}
+            onEdit={openEditForm}
+            onFilterChange={(type, search) => updateFilters(search, type)}
+            onPageChange={setPage}
+            onSearchChange={updateFilters}
+          />
+        )}
       </div>
+
+      {pendingDelete && (
+        <DeleteTransactionDialog
+          transaction={pendingDelete}
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={handleDelete}
+        />
+      )}
 
       {formOpen ? (
         <TransactionForm
@@ -229,7 +220,9 @@ export default function Transactions() {
           dismissDisabled={saving}
           getRecentCategoryIds={getRecentCategoryIds}
           lentAccounts={lentAccounts}
-          saving={saving || optionsLoading}
+          optionsLoading={optionsLoading}
+          retryOptions={retryOptions}
+          saving={saving}
           transaction={editingTransaction}
           walletAccounts={walletAccounts}
           onClose={closeForm}

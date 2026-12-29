@@ -40,6 +40,7 @@ export function useTransactionsData({
     creating,
     lentAccounts,
     optionsLoading,
+    retryOptions,
     refreshTransactionCaches,
     walletAccounts,
   } = useTransactionComposer(userId)
@@ -110,7 +111,9 @@ export function useTransactionsData({
     lentAccounts,
     loading: userId ? transactionsQuery.isLoading : false,
     hasLoadedData: transactionsQuery.data !== undefined && !transactionsQuery.isPlaceholderData,
+    ledgerUnavailable: Boolean(userId && transactionsQuery.isError && transactionsQuery.data === undefined),
     optionsLoading,
+    retryOptions,
     reload,
     removeTransaction,
     saving: creating || updateMutation.isPending,

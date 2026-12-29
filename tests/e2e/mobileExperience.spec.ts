@@ -144,7 +144,7 @@ test('password login restores the protected URL including filters', async ({ pag
   await page.route('**/auth/v1/logout*', (route) => route.fulfill({ status: 204 }))
   await page.getByRole('link', { name: 'More', exact: true }).click()
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
-  await page.getByRole('button', { name: /yes.*log.*out/i }).click()
+  await page.locator('.swal2-popup').getByRole('button', { name: 'Sign out', exact: true }).click()
   await expect(page).toHaveURL(/\/login$/)
   // Begin a fresh signed-out launch; the shared fixture's init script is neutralized.
   await page.addInitScript(() => { for (const key of Object.keys(localStorage)) if (key.endsWith('-auth-token')) localStorage.removeItem(key) })
@@ -165,13 +165,20 @@ test('tab return and browser Back restore scroll; reselecting a tab returns to i
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(450)
   await nav.getByRole('link', { name: 'Accounts', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'My Accounts', exact: true })).toBeVisible()
-  await page.evaluate(() => window.scrollTo({ top: 700, behavior: 'instant' }))
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(700)
+  await expect(page.getByLabel('Loading accounts')).toHaveCount(0)
+  const accountsOffset = await page.evaluate(() => Math.min(700, document.documentElement.scrollHeight - innerHeight))
+  expect(accountsOffset).toBeGreaterThan(450)
+  await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), accountsOffset)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(accountsOffset)
   await nav.getByRole('link', { name: 'Home (Dashboard)' }).click()
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(450)
+  await expect.poll(() => page.evaluate(() => {
+    const history = JSON.parse(sessionStorage.getItem('pennywings:navigation') ?? '{}')
+    return history.tabs?.['/accounts']?.y
+  })).toBe(accountsOffset)
   await page.goBack()
   await expect(page).toHaveURL(/\/accounts$/)
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(700)
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(accountsOffset)
   await nav.getByRole('link', { name: 'Accounts', exact: true }).click()
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
@@ -190,7 +197,9 @@ test('debts filter bar fits iPhone widths without zoom-prone fields', async ({ p
   await mockDebts(page)
   await page.goto('/debts')
   const search = page.getByPlaceholder('Search debts...')
-  const typeFilter = page.getByLabel('Filter by debt type')
+  const typeFilter = page.getByRole('radiogroup', { name: 'Filter by debt type' })
+  const choices = typeFilter.getByRole('radio')
+  await expect(choices).toHaveCount(5)
   await expect(search).toBeVisible()
   const tabs = page.getByRole('region', { name: 'Debts list' }).getByRole('button', { name: /^(Active|Settled|Archived)/ })
   await expect(tabs).toHaveCount(3)
@@ -198,9 +207,11 @@ test('debts filter bar fits iPhone widths without zoom-prone fields', async ({ p
   await tabs.evaluateAll(buttons => buttons.forEach(button => { button.lastElementChild!.textContent = '88' }))
   for (const width of [320, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
-    for (const field of [search, typeFilter]) {
+    for (const field of [search, ...await typeFilter.locator('label').all()]) {
       expect(await field.evaluate(element => parseFloat(getComputedStyle(element).fontSize)), `field font at ${width}`).toBeGreaterThanOrEqual(16)
     }
+    const targets = await choices.evaluateAll(inputs => inputs.map(input => input.getBoundingClientRect().height))
+    expect(Math.min(...targets), `debt type hit target at ${width}`).toBeGreaterThanOrEqual(44)
     const placeholderRoom = await search.evaluate((input: HTMLInputElement) => {
       const style = getComputedStyle(input)
       const ctx = document.createElement('canvas').getContext('2d')!
@@ -230,22 +241,39 @@ test('debts filter bar fits iPhone widths without zoom-prone fields', async ({ p
 test('debts filter bar keeps the type filter readable on tablet and desktop widths', async ({ page }) => {
   await mockDebts(page)
   await page.goto('/debts')
-  const typeFilter = page.getByLabel('Filter by debt type')
+  const typeFilter = page.getByRole('radiogroup', { name: 'Filter by debt type' })
   await expect(typeFilter).toBeVisible()
-  await typeFilter.selectOption('personal_loan')
+  const card = typeFilter.getByRole('radio', { name: 'Credit Card' })
+  await card.click()
+  await expect(card).toBeChecked()
+  await card.press('ArrowRight')
+  await expect(typeFilter.getByRole('radio', { name: 'Personal Loan' })).toBeChecked()
+  await expect(page).toHaveURL(/[?&]type=personal_loan(?:&|$)/)
   const tabs = page.getByRole('region', { name: 'Debts list' }).getByRole('button', { name: /^(Active|Settled|Archived)/ })
   for (const width of [640, 744, 768, 820, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 })
-    const room = await typeFilter.evaluate((select: HTMLSelectElement) => {
-      const style = getComputedStyle(select)
+    const measurements = await typeFilter.locator('label').evaluateAll(labels => labels.map(label => {
+      const style = getComputedStyle(label)
       const ctx = document.createElement('canvas').getContext('2d')!
       ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-      const content = select.getBoundingClientRect().width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth) - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-      return content - ctx.measureText(select.selectedOptions[0].text).width
-    })
-    expect(room, `type filter text room at ${width}`).toBeGreaterThanOrEqual(0)
-    // Desktop keeps the compact pill; the 44px minimum is a phone affordance.
-    expect(Math.max(...await tabs.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().height))), `tab height at ${width}`).toBeLessThan(44)
+      const content = label.getBoundingClientRect().width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth) - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      const text = document.createRange()
+      text.selectNodeContents(label.querySelector('span')!)
+      return {
+        room: content - ctx.measureText(label.textContent ?? '').width,
+        lines: text.getClientRects().length,
+        overflow: label.scrollWidth - label.clientWidth,
+      }
+    }))
+    expect(measurements).toHaveLength(5)
+    for (const measurement of measurements) {
+      expect(measurement.room, `type filter text room at ${width}`).toBeGreaterThanOrEqual(0)
+      expect(measurement.lines, `type filter lines at ${width}`).toBe(1)
+      expect(measurement.overflow, `type filter overflow at ${width}`).toBe(0)
+    }
+    const heights = await tabs.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().height))
+    expect(Math.min(...heights), `minimum tab height at ${width}`).toBeGreaterThanOrEqual(44)
+    expect(Math.max(...heights), `compact tab height at ${width}`).toBeLessThanOrEqual(48)
   }
 })
 

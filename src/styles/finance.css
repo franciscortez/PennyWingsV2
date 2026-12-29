@@ -1,0 +1,20 @@
+:is(.dashboard-design, .accounts-design, .activity-design, .reports-design, .monitoring-design, .debts-design, .profile-design, .more-page) {
+  --paper: var(--color-white);
+  --tint: var(--color-pink-50);
+  --muted: var(--color-slate-600);
+  --accent: var(--color-pink-800);
+  --positive: var(--color-emerald-800);
+  --pad: clamp(14px, 4cqi, 24px);
+  color: var(--color-slate-950);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dark :is(.dashboard-design, .accounts-design, .activity-design, .reports-design, .monitoring-design, .debts-design, .profile-design, .more-page) {
+  --paper: var(--color-slate-900);
+  --tint: color-mix(in srgb, var(--color-pink-900) 32%, var(--paper));
+  --muted: var(--color-slate-300);
+  --accent: var(--color-pink-300);
+  --positive: var(--color-emerald-300);
+  color: var(--color-slate-50);
+}

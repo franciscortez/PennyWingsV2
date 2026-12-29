@@ -1,15 +1,6 @@
-import {
-  appChoice,
-  appChoiceActive,
-  appChoiceIdle,
-  appModalPanel,
-} from '@/shared/ui/appDesignStyles'
+import './debtModal.css'
+import { appModalPanel } from '@/shared/ui/appDesignStyles'
 
 // Scoped modal styles for debts feature pages
-export const debtModalPanel = `${appModalPanel} max-w-lg`
-export const debtModalPanelWide = `${appModalPanel} max-w-xl`
-
-// Choice pill styles for debt type selectors and action filters
-export const debtChoice = appChoice
-export const debtChoiceActive = appChoiceActive
-export const debtChoiceIdle = appChoiceIdle
+export const debtModalPanel = `${appModalPanel} debt-modal max-w-lg`
+export const debtModalPanelWide = `${appModalPanel} debt-modal max-w-xl`

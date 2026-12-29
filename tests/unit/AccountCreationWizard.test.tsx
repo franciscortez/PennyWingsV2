@@ -31,7 +31,7 @@ describe('AccountCreationWizard scroll lock and lifecycle', () => {
       />,
     )
 
-    expect(screen.getByRole('dialog', { name: 'Step 1 of 3' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Add account' })).toBeInTheDocument()
     expect(getScrollLockOwnerCount()).toBe(1)
     expect(document.body.style.position).toBe('fixed')
 
@@ -58,16 +58,16 @@ describe('AccountCreationWizard scroll lock and lifecycle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('dialog', { name: 'Step 2 of 3' })).toBeInTheDocument()
+      expect(screen.getByRole('dialog', { name: 'Choose a bank' })).toBeInTheDocument()
     })
     expect(getScrollLockOwnerCount()).toBe(1)
 
     // Select a provider and continue to Step 3
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'BDO' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'BDO' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('dialog', { name: 'Step 3 of 3' })).toBeInTheDocument()
+      expect(screen.getByRole('dialog', { name: 'Account details' })).toBeInTheDocument()
     })
     expect(getScrollLockOwnerCount()).toBe(1)
 
@@ -75,7 +75,7 @@ describe('AccountCreationWizard scroll lock and lifecycle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('dialog', { name: 'Step 2 of 3' })).toBeInTheDocument()
+      expect(screen.getByRole('dialog', { name: 'Choose a bank' })).toBeInTheDocument()
     })
     expect(getScrollLockOwnerCount()).toBe(1)
   })

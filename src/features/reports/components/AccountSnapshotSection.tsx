@@ -11,24 +11,17 @@ export function AccountSnapshotSection({
   report: MonthlyReport
 }) {
   return (
-    <section className="rounded-[2rem] border border-pink-100 bg-white shadow-wing dark:shadow-none p-4 sm:p-6 md:p-8 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-6">
-        <h2 className="text-xl font-semibold tracking-tighter text-slate-950 dark:text-white">
-          Account snapshot
-        </h2>
-        <p className="mt-1 text-sm font-medium text-slate-600 dark:text-slate-400">
-          Closing balances reconstructed at the end of this month.
-        </p>
-      </div>
-
+    <section className="report-panel">
+      <h2>Account snapshot</h2>
+      <p className="report-note">Reconstructed closing balances for the month.</p>
       {report.accountSnapshot.length ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="report-accounts">
           {report.accountSnapshot.map((account) => (
             <AccountCard key={`${account.kind}-${account.id}`} account={account} />
           ))}
         </div>
       ) : (
-        <p className="rounded-[1.25rem] bg-pink-50 px-5 py-8 text-center text-sm font-medium text-slate-600 dark:bg-slate-950 dark:text-slate-400">
+        <p className="report-note">
           No account balances were captured.
         </p>
       )}
@@ -54,7 +47,7 @@ function AccountCard({ account }: { account: ReportAccountSnapshot }) {
   })
 
   return (
-    <article className="flex flex-col items-start gap-3 sm:flex-row sm:items-center rounded-[1.25rem] border border-pink-100 bg-pink-50/40 p-4 dark:border-slate-800/80 dark:bg-slate-950/40">
+    <article className="report-account">
       <AccountLogoChip
         logo={logo}
         fallback={
@@ -63,7 +56,7 @@ function AccountCard({ account }: { account: ReportAccountSnapshot }) {
           </span>
         }
       />
-      <div className="min-w-0 w-full">
+      <div className="report-line">
         <div className="flex flex-wrap items-center gap-2">
           <p className="min-w-0 max-w-full [overflow-wrap:anywhere] text-sm font-semibold text-slate-800 dark:text-slate-200">{account.name}</p>
           {!account.isActive ? (
@@ -72,7 +65,7 @@ function AccountCard({ account }: { account: ReportAccountSnapshot }) {
             </span>
           ) : null}
         </div>
-        <p className="mt-1 text-sm font-semibold text-pink-800 dark:text-pink-400">
+        <p className="font-semibold">
           <FormattedFigure value={reportCurrency.format(account.balance)} />
         </p>
       </div>

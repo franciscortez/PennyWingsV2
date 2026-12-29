@@ -78,7 +78,7 @@ export default function Register() {
       subtitle="Sign up with your email, or continue with Google."
       panel={authPanels.signup}
     >
-      <form className="space-y-5" onSubmit={submitRegistration} noValidate>
+      <form aria-labelledby="auth-title" onSubmit={submitRegistration} noValidate>
         <TextInput
           id="register-email"
           label="Email address"
@@ -86,7 +86,7 @@ export default function Register() {
           error={errors.email?.message}
           {...register('email')}
           placeholder="you@example.com"
-          autoComplete="email"
+          autoComplete="username"
           spellCheck={false}
           autoCapitalize="none"
           required
@@ -119,10 +119,10 @@ export default function Register() {
           />
           <label
             htmlFor="terms"
-            className="cursor-pointer text-sm leading-relaxed text-slate-600"
+            className="auth-agreement cursor-pointer"
           >
             I agree to the{' '}
-            <Link to="/terms-and-conditions" className={`inline-flex min-h-6 items-center ${textLink}`}>
+            <Link to="/terms-and-conditions" className={textLink}>
               Terms and Agreement
             </Link>{' '}
             and understand how my data is handled.
@@ -149,9 +149,9 @@ export default function Register() {
         onClick={handleGoogleLogin}
       />
 
-      <p className="mt-8 text-sm text-slate-600">
+      <p className="auth-switch">
         Already have an account?{' '}
-        <Link to="/login" className={`inline-flex min-h-6 items-center ${textLink}`}>
+        <Link to="/login" className={`inline-flex items-center ${textLink}`}>
           Sign in
         </Link>
       </p>

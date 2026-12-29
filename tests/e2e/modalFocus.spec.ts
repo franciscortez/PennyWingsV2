@@ -182,6 +182,12 @@ test.describe('transaction and monitoring forms', () => {
     await expect(dialog).toBeHidden()
     await expect(assistant).toBeVisible()
     await expect(opener).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(assistant).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(assistant).toHaveAttribute('aria-modal', 'true')
+    await expect(assistant.locator('[data-assistant-close]')).toBeFocused()
+    await expectTabContained(page, assistant)
   })
 })
 

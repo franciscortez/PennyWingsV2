@@ -92,6 +92,16 @@ describe('assistant draft state', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 
+  it('keeps keyboard focus in the composer when a suggested question disappears', async () => {
+    const user = userEvent.setup()
+    sendAssistantMessage.mockResolvedValue({ message: 'Done.' })
+    renderAssistant()
+    const input = await openAssistantPanel(user)
+    await user.click(screen.getByRole('button', { name: /summary of my finances/i }))
+    await screen.findByText('Done.')
+    expect(input).toHaveFocus()
+  })
+
   it('clears the draft with the conversation', async () => {
     const user = userEvent.setup()
     sendAssistantMessage.mockResolvedValue({ message: 'Done.' })
@@ -104,6 +114,7 @@ describe('assistant draft state', () => {
     await user.type(input, 'half-typed follow up')
     await user.click(screen.getByRole('button', { name: /clear/i }))
 
+    expect(input).toHaveFocus()
     expect(input).toHaveValue('')
   })
 })

@@ -1,0 +1,116 @@
+.account-sharing {
+  --share-accent: var(--color-pink-800);
+  --share-fill: var(--color-pink-50);
+  --share-line: var(--color-slate-200);
+  --share-secondary: var(--color-slate-600);
+  color: var(--color-slate-950);
+  overflow-wrap: anywhere;
+}
+.dark .account-sharing {
+  --share-accent: var(--color-pink-200);
+  --share-fill: var(--color-slate-800);
+  --share-line: var(--color-slate-700);
+  --share-secondary: var(--color-slate-300);
+  color: var(--color-white);
+}
+.account-sharing .modal-header {
+  align-items: center;
+  padding-block: 20px 16px;
+}
+.account-sharing .modal-header p,
+.account-sharing .share-caption {
+  color: var(--share-secondary);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.account-sharing section,
+.account-sharing li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.account-sharing section + section,
+.account-sharing li + li {
+  border-top: 1px solid var(--share-line);
+  margin-top: 18px;
+  padding-top: 18px;
+}
+.account-sharing h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+.account-sharing h3 span {
+  color: var(--share-secondary);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.share-access {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-slate-100);
+  border-radius: 14px;
+}
+.dark .share-access { background: var(--color-slate-950); }
+.share-access button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 8px 6px;
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--share-secondary);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  touch-action: manipulation;
+}
+.share-access svg { flex: none; }
+.share-access button[aria-pressed="true"] {
+  color: var(--share-accent);
+  background: var(--color-white);
+  border-color: var(--share-line);
+}
+.dark .share-access button[aria-pressed="true"] { background: var(--share-fill); }
+.share-access button:focus-visible {
+  outline: 2px solid var(--share-accent);
+  outline-offset: 1px;
+}
+.share-access button:active { background: var(--share-fill); }
+.share-access button:disabled { cursor: wait; }
+@media (hover: hover) {
+  .share-access button:hover { color: var(--share-accent); }
+}
+.share-code,
+.share-identity {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.share-code {
+  justify-content: space-between;
+  background: var(--share-fill);
+  padding: 8px 10px 8px 14px;
+  border-radius: 12px;
+}
+.share-code output {
+  min-width: 0;
+  color: var(--share-accent);
+  font: 600 1.125rem/1.35 var(--font-geist-mono, monospace);
+  user-select: all;
+}
+.share-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--share-fill);
+  color: var(--share-accent);
+  font-weight: 600;
+}

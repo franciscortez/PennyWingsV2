@@ -1,0 +1,118 @@
+.more-page {
+  --more-line: color-mix(in srgb, var(--muted) 18%, var(--paper));
+  --sign-out: var(--color-red-700);
+  max-width: 56rem;
+  margin-inline: auto;
+  container: more / inline-size;
+  padding-bottom: 5rem;
+}
+
+.dark .more-page { --sign-out: var(--color-red-300); }
+
+.more-page h1 {
+  margin-bottom: 18px;
+  color: var(--accent);
+  font-size: clamp(1.125rem, 1rem + .8cqi, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+
+.more-page h1:focus { outline: none; }
+.more-page h2 { font-size: 1rem; font-weight: 600; margin: 0 0 10px; }
+.more-sections { display: grid; gap: 20px; margin-top: 20px; }
+.more-sections > section { min-width: 0; }
+.more-group { background: var(--paper); border: 1px solid var(--more-line); border-radius: 20px; }
+.more-group > * + * { border-top: 1px solid var(--more-line); }
+.more-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px var(--pad);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  font-size: 1rem;
+  font-weight: 550;
+  line-height: 1.4;
+  scroll-margin-block: 12px calc(var(--mobile-dock-height) + var(--mobile-safe-bottom) + var(--quick-add-size) + 24px);
+}
+.more-row > svg { flex: none; width: 21px; height: 21px; stroke-width: 1.8; color: var(--accent); }
+.more-row > svg:last-child { width: 18px; height: 18px; color: var(--muted); }
+.more-row-copy { min-width: 0; flex: 1; }
+.more-description, .more-value {
+  display: block;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 450;
+}
+.more-description { margin-top: 3px; }
+.more-value { flex: none; }
+.more-profile { padding-block: 16px; gap: 14px; background: var(--tint); border-radius: 20px; }
+.more-name { display: block; font-size: 1.125rem; font-weight: 650; letter-spacing: -.025em; }
+.more-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: max(52px, 2em);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.more-avatar img, .more-avatar-loading { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.more-avatar-loading { background: var(--more-line); }
+.more-install summary { list-style: none; }
+.more-install summary::-webkit-details-marker { display: none; }
+.more-install[open] summary > svg:last-child { transform: rotate(90deg); }
+.more-install-copy { padding: 0 var(--pad) 16px; color: var(--muted); font-size: .9375rem; line-height: 1.55; }
+.more-install-copy p + p { margin-top: 10px; }
+.more-sign-out {
+  margin-top: 16px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--sign-out);
+}
+.more-sign-out > svg { color: inherit; }
+.more-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 16px; }
+.more-row:active { background: color-mix(in srgb, var(--accent) 9%, var(--paper)); border-radius: 16px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .more-row:hover { color: var(--accent); }
+  .more-row:hover > svg:last-child { color: var(--accent); }
+  .more-sign-out:hover { color: var(--sign-out); text-decoration: underline; text-underline-offset: 3px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .more-row { transition: color 120ms ease-out, background-color 120ms ease-out; }
+  .more-install summary > svg:last-child { transition: transform 150ms ease-out; }
+}
+
+@container more (min-width: 42rem) {
+  .more-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
+  .more-row { min-height: 62px; }
+  .more-profile { padding-block: 22px; }
+  .more-sign-out { min-height: 48px; }
+}
+
+@media (width < 48rem) {
+  .more-row:has(.more-value) .more-row-copy { flex: 0 1 auto; }
+}
+
+@container more (width < 16rem) {
+  .more-profile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .more-profile .more-row-copy { grid-area: 2 / 1 / 3 / 3; }
+  .more-row:has(.more-value) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
+  .more-value { grid-column: 2; }
+}
+
+@media (forced-colors: active) {
+  .more-group, .more-profile { border: 1px solid CanvasText; }
+  .more-row:focus-visible { outline-color: Highlight; }
+}

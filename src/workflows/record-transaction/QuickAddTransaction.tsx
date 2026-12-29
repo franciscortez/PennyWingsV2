@@ -11,7 +11,6 @@ import {
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
@@ -35,11 +34,6 @@ const dialOptions: Array<{ icon: LucideIcon; label: string; type: TransactionTyp
 const LONG_PRESS_MS = 450
 const SAVED_PULSE_MS = 900
 
-type QuickAddState =
-  | { step: 'closed' }
-  | { step: 'dial' }
-  | { step: 'form'; type: TransactionType }
-
 /**
  * Phone-only floating "+" mounted once in the signed-in shell, on every page.
  * A tap opens a new expense in place (no navigation). Press and hold, right
@@ -50,14 +44,19 @@ type QuickAddState =
 export function QuickAddTransaction() {
   const isPhone = useMediaQuery('(max-width: 767px)')
 
-  if (!isPhone) {
+  const [draft, setDraft] = useState<TransactionType | null>(null)
+
+  if (!isPhone && !draft) {
     return null
   }
 
-  return <QuickAddLauncher />
+  return <QuickAddLauncher draft={draft} setDraft={setDraft} />
 }
 
-function QuickAddLauncher() {
+function QuickAddLauncher({ draft, setDraft }: {
+  draft: TransactionType | null
+  setDraft: (type: TransactionType | null) => void
+}) {
   const { user } = useAuth()
   const keyboardOpen = useMobileKeyboard()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -66,7 +65,7 @@ function QuickAddLauncher() {
   const longPressed = useRef(false)
   const dialId = useId()
   const hintId = useId()
-  const [state, setState] = useState<QuickAddState>({ step: 'closed' })
+  const [dialOpen, setDialOpen] = useState(false)
   const [saved, setSaved] = useState(false)
   // Warmed on the first touch so accounts and categories are usually cached by
   // the time the form opens.
@@ -81,10 +80,9 @@ function QuickAddLauncher() {
     creating,
     lentAccounts,
     optionsLoading,
+    retryOptions,
     walletAccounts,
-  } = useTransactionComposer(user?.id, { enabled: warm || state.step !== 'closed' })
-
-  const dialOpen = state.step === 'dial'
+  } = useTransactionComposer(user?.id, { enabled: warm || dialOpen || draft !== null })
 
   useEffect(() => () => window.clearTimeout(pressTimer.current), [])
 
@@ -102,15 +100,10 @@ function QuickAddLauncher() {
 
     itemRefs.current[0]?.focus()
 
-    // Functional updates: picking an item opens the form, whose dialog takes
-    // focus before these listeners are removed. That focus move must not
-    // read as "focus left the dial" and close the form it just opened.
-    const closeDialOnly = () =>
-      setState((current) => (current.step === 'dial' ? { step: 'closed' } : current))
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        closeDialOnly()
+        setDialOpen(false)
         buttonRef.current?.focus()
       }
     }
@@ -118,7 +111,7 @@ function QuickAddLauncher() {
       const target = event.target as Node
       if (buttonRef.current?.contains(target)) return
       if (itemRefs.current.some((item) => item?.contains(target))) return
-      closeDialOnly()
+      setDialOpen(false)
     }
 
     document.addEventListener('keydown', onKeyDown)
@@ -131,13 +124,16 @@ function QuickAddLauncher() {
 
   const openDial = () => {
     setWarm(true)
-    setState({ step: 'dial' })
+    setDialOpen(true)
   }
 
-  const openForm = (type: TransactionType) => setState({ step: 'form', type })
+  const openForm = (type: TransactionType) => {
+    setDialOpen(false)
+    setDraft(type)
+  }
 
   const close = () => {
-    if (!creating) setState({ step: 'closed' })
+    if (!creating) setDraft(null)
   }
 
   const cancelPress = () => window.clearTimeout(pressTimer.current)
@@ -161,14 +157,15 @@ function QuickAddLauncher() {
       return
     }
     if (dialOpen) {
-      setState({ step: 'closed' })
+      setDialOpen(false)
       return
     }
     openForm('expense')
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'Enter' && event.shiftKey) {
+    longPressed.current = false
+    if ((event.key === 'Enter' && event.shiftKey) || event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
       event.preventDefault()
       openDial()
     }
@@ -213,20 +210,22 @@ function QuickAddLauncher() {
         className="quick-add-fab md:hidden"
         // The open sheet covers the button, so it only steps aside for the
         // keyboard when nothing of its own is open (focus returns to it).
-        hidden={keyboardOpen && state.step === 'closed'}
+        hidden={keyboardOpen && !dialOpen && !draft}
         aria-label="Quick add transaction"
         aria-describedby={hintId}
-        aria-haspopup="dialog"
-        aria-expanded={state.step !== 'closed'}
+        aria-haspopup={dialOpen ? 'menu' : 'dialog'}
+        aria-expanded={dialOpen || draft !== null}
         aria-controls={dialOpen ? dialId : undefined}
-        aria-keyshortcuts="Shift+Enter"
+        aria-keyshortcuts="Shift+Enter Shift+F10"
         data-open={dialOpen ? 'true' : undefined}
         data-saved={saved ? 'true' : undefined}
         onClick={handleClick}
         onContextMenu={(event) => {
           event.preventDefault()
           cancelPress()
-          longPressed.current = false
+          if ('pointerType' in event.nativeEvent && event.nativeEvent.pointerType === 'touch') {
+            longPressed.current = true
+          }
           openDial()
         }}
         onFocus={() => setWarm(true)}
@@ -249,7 +248,10 @@ function QuickAddLauncher() {
           <div
             className="quick-add-scrim"
             aria-hidden="true"
-            onClick={() => setState({ step: 'closed' })}
+            onClick={() => {
+              setDialOpen(false)
+              buttonRef.current?.focus({ preventScroll: true })
+            }}
           />
           <div id={dialId} role="menu" aria-label="Add another kind" className="quick-add-dial">
             {dialOptions.map(({ icon: Icon, label, type }, index) => (
@@ -263,7 +265,6 @@ function QuickAddLauncher() {
                 tabIndex={-1}
                 className="quick-add-dial-item"
                 data-kind={type}
-                style={{ '--dial-index': index } as CSSProperties}
                 onClick={() => openForm(type)}
                 onKeyDown={(event) => handleDialKeyDown(event, index)}
               >
@@ -277,19 +278,21 @@ function QuickAddLauncher() {
         </>
       ) : null}
 
-      {state.step === 'form' ? (
+      {draft ? (
         <TransactionForm
-          key={state.type}
+          key={draft}
           cardAccounts={cardAccounts}
           cashAccount={cashAccount}
           categories={categories}
           dismissDisabled={creating}
           enterFrom="fab"
           getRecentCategoryIds={getRecentCategoryIds}
-          initialType={state.type}
+          initialType={draft}
           lentAccounts={lentAccounts}
           returnFocusRef={buttonRef}
-          saving={creating || optionsLoading}
+          optionsLoading={optionsLoading}
+          retryOptions={retryOptions}
+          saving={creating}
           transaction={null}
           walletAccounts={walletAccounts}
           onClose={close}

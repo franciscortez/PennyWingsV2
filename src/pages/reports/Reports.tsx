@@ -1,13 +1,11 @@
-import { useSearchParams } from 'react-router'
-import { reportMonth } from '@/shared/config/navigation-state'
-import { FileChartColumn } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { useAuth } from '@/features/auth'
+import { reportMonth } from '@/shared/config/navigation-state'
 import { OfflineDataState } from '@/shared/ui/OfflineDataState'
 import { useUnavailableOfflineData } from '@/shared/hooks/useUnavailableOfflineData'
 import { useErrorAlert } from '@/shared/hooks/useErrorAlert'
-import { useReportsData } from '@/features/reports'
 import {
   AccountSnapshotSection,
   CashFlowOverviewSection,
@@ -15,12 +13,13 @@ import {
   ReportsHeader,
   ReportsSkeleton,
   ReportSummarySection,
-} from '@/features/reports'
-import {
   currentMonthInput,
   formatReportMonth,
   toReportMonth,
+  useReportsData,
 } from '@/features/reports'
+import '@/styles/finance.css'
+import './reports.css'
 
 export default function Reports() {
   const { user } = useAuth()
@@ -47,62 +46,34 @@ export default function Reports() {
   )
 
   if (unavailable) return <OfflineDataState />
-  if (loading) {
-    return (
-      <>
-        <ReportsSkeleton />
-      </>
-    )
-  }
+  if (loading) return <ReportsSkeleton />
 
   return (
-    <>
-      <div className="app-design min-w-0 space-y-8 pb-20">
-        <ReportsHeader
-          onMonthChange={setSelectedMonth}
-          selectedMonth={selectedMonth}
-        />
-
-        {selectedReport ? (
-          <>
+    <div className="app-design reports-design">
+      <ReportsHeader onMonthChange={setSelectedMonth} selectedMonth={selectedMonth} />
+      {error && !hasLoadedData ? (
+        <section role="alert" className="report-panel report-message">
+          <h2>Reports are unavailable</h2>
+          <p>Check your connection and try again.</p>
+          <button type="button" onClick={() => window.location.reload()}>Reload reports</button>
+        </section>
+      ) : selectedReport ? (
+        <div className="report-layout">
+          <div className="report-column">
             <ReportSummarySection report={selectedReport} />
-            <section className="grid grid-cols-1 gap-7 xl:grid-cols-5">
-              <div className="min-w-0 xl:col-span-3">
-                <CashFlowOverviewSection report={selectedReport} />
-              </div>
-              <div className="min-w-0 xl:col-span-2">
-                <CategoryAllocationSection report={selectedReport} />
-              </div>
-            </section>
+            <CashFlowOverviewSection report={selectedReport} />
+          </div>
+          <div className="report-column">
+            <CategoryAllocationSection report={selectedReport} />
             <AccountSnapshotSection report={selectedReport} />
-          </>
-        ) : (
-          <EmptyReport month={toReportMonth(selectedMonth)} />
-        )}
-      </div>
-    </>
-  )
-}
-
-function EmptyReport({
-  month,
-}: {
-  month: string
-}) {
-  return (
-    <section className="rounded-[2rem] border border-pink-100 bg-white px-6 py-14 text-center md:px-10 dark:border-slate-800 dark:bg-slate-900">
-      <div className="relative">
-        <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-pink-50 text-pink-700 dark:bg-slate-850 dark:text-pink-400">
-          <FileChartColumn className="h-10 w-10" aria-hidden="true" />
-        </span>
-        <h2 className="mt-6 text-2xl font-semibold tracking-tighter text-slate-950 dark:text-white md:text-3xl">
-          No report for {formatReportMonth(month)}
-        </h2>
-        <p className="mx-auto mt-3 max-w-lg text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-400">
-          Automatic reports begin with your first account or transaction.
-          There is nothing to calculate for this earlier month.
-        </p>
-      </div>
-    </section>
+          </div>
+        </div>
+      ) : (
+        <section className="report-panel report-message" role="status">
+          <h2>No report for {formatReportMonth(toReportMonth(selectedMonth))}</h2>
+          <p>Automatic reports begin with your first account or transaction. Choose another month to see its report.</p>
+        </section>
+      )}
+    </div>
   )
 }

@@ -149,6 +149,7 @@ export async function blockUnmockedBackend(page: Page) {
  * Playwright does not scroll the background into view before the modal opens.
  */
 export async function openInViewportEditForm(page: Page) {
+  await expect(page.getByRole('main').getByRole('button', { name: /^Edit transaction / }).first()).toBeVisible()
   const opened = await page.evaluate(() => {
     const buttons = Array.from(
       document.querySelectorAll<HTMLButtonElement>(

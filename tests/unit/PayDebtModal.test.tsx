@@ -115,6 +115,14 @@ const chooseSource = (
 ) => chooseSourceWith(user, repay, 'Source Account', method, account)
 
 describe('PayDebtModal', () => {
+  it.each([0.01, 0.02])('keeps rounded presets distinct for %s PHP', outstandingAmount => {
+    renderModal({ debt: { ...mockDebt, outstandingAmount } })
+    const presets = within(screen.getByRole('group', { name: 'Portion of remaining balance' }))
+    expect(presets.getAllByRole('button', { pressed: true })).toHaveLength(1)
+    expect(presets.getAllByRole('button')).toHaveLength(Math.round(outstandingAmount * 100))
+    expect(presets.getByRole('button', { pressed: true })).toHaveTextContent('Full')
+  })
+
   it('renders remaining balance and defaults payment amount to outstanding balance', () => {
     renderModal()
 

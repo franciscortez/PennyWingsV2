@@ -4,22 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 
 import { AppButton } from '@/shared/ui/Button'
 import { MoneyInput } from '@/shared/ui/MoneyInput'
-import {
-  fieldError,
-  fieldHint,
-  fieldInput,
-  fieldLabel,
-  fieldTextarea,
-} from '@/shared/ui/fieldStyles'
-import { ModalFrame } from '@/shared/ui/ModalFrame'
-import {
-  debtChoice,
-  debtChoiceActive,
-  debtChoiceIdle,
-  debtModalPanel,
-} from '@/features/debts/lib/debtStyles'
+import { fieldError, fieldHint, fieldInput, fieldLabel } from '@/shared/ui/fieldStyles'
+import { DebtFormSheet } from './DebtFormSheet'
 import { debtCreateFormSchema } from '@/features/debts/model/debts.schema'
-import type { Debt, DebtCreateValues, DebtType } from '@/features/debts/model/debts.types'
+import type { Debt, DebtCreateValues } from '@/features/debts/model/debts.types'
 
 type AddDebtModalProps = {
   existingDebts?: Debt[]
@@ -39,13 +27,6 @@ const providerSuggestions = [
   'BPI Card',
   'GCredit',
   'Maya Credit',
-]
-
-const debtTypes: Array<{ id: DebtType; label: string }> = [
-  { id: 'bnpl', label: 'BNPL' },
-  { id: 'credit_card', label: 'Credit Card' },
-  { id: 'personal_loan', label: 'Personal Loan' },
-  { id: 'other', label: 'Other' },
 ]
 
 const currencyFormatter = new Intl.NumberFormat('en-PH', {
@@ -78,7 +59,6 @@ export function AddDebtModal({
     resolver: zodResolver(debtCreateFormSchema),
   })
 
-  const selectedType = useWatch({ control, name: 'debt_type' })
   const watchedProvider = useWatch({ control, name: 'provider_name' })
   const typedProvider = (watchedProvider ?? '').trim().toLowerCase()
   const matchingDebt =
@@ -104,126 +84,53 @@ export function AddDebtModal({
   }
 
   return (
-    <ModalFrame
-      mobilePresentation="sheet"
-      title="Add New Debt"
-      description="Track an installment, credit card balance, or personal loan."
+    <DebtFormSheet
+      errors={errors}
+      register={register}
       onClose={onClose}
-      closeLabel="Close add debt dialog"
-      closeDisabled={saving}
-      panelClassName={debtModalPanel}
-      actions={
-        <div className="flex w-full items-center justify-end gap-3">
-          <AppButton
-            variant="secondary"
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            type="submit"
-            form="add-debt-form"
-            disabled={saving}
-          >
-            {saving ? 'Creating…' : 'Create Debt'}
-          </AppButton>
-        </div>
-      }
-    >
-      <form
-        id="add-debt-form"
-        onSubmit={handleSubmit(handleFormSubmit)}
-        className="space-y-5"
-      >
-        {/* Provider Name */}
-        <div>
-          <label htmlFor="provider-name" className={fieldLabel}>
-            Provider or Creditor Name
-          </label>
-          <div className="mt-1">
-            <input
-              id="provider-name"
-              type="text"
-              autoComplete="off"
-              placeholder="e.g. Atome, SPayLater, BDO"
-              className={fieldInput(Boolean(errors.provider_name))}
-              {...register('provider_name')}
-            />
-          </div>
-          {errors.provider_name && (
-            <p className={`mt-1.5 ${fieldError}`}>{errors.provider_name.message}</p>
-          )}
-
-          {matchingDebt && onAddPurchaseInstead && (
-            <div
-              role="status"
-              className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-pink-200 bg-pink-50/70 p-3 dark:border-pink-900/60 dark:bg-pink-950/30"
-            >
-              <p className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                {matchingDebt.providerName} already has{' '}
-                <span className="font-geist-mono tabular-nums">
-                  {currencyFormatter.format(matchingDebt.outstandingAmount)}
-                </span>{' '}
-                outstanding. Add this as a purchase instead?
-              </p>
-              <button
-                type="button"
-                onClick={() => onAddPurchaseInstead(matchingDebt)}
-                className="shrink-0 rounded-full bg-pink-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-pink-800 active:scale-95"
-              >
-                Add purchase
-              </button>
-            </div>
-          )}
-
-          {/* Suggestions */}
-          <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Provider suggestions">
-            {providerSuggestions.map((name) => (
+      onSubmit={handleSubmit(handleFormSubmit)}
+      saving={saving}
+      suggestions={
+        <>
+          <div className="debt-form-suggestions" role="group" aria-label="Provider suggestions">
+            {providerSuggestions.map(name => (
               <button
                 key={name}
                 type="button"
-                onClick={() => setValue('provider_name', name, { shouldValidate: true })}
+                onClick={() => setValue('provider_name', name, { shouldDirty: true, shouldValidate: true })}
                 aria-label={`Use ${name} as provider`}
-                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-pink-300 hover:bg-pink-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-pink-700 dark:hover:bg-slate-700"
+                aria-pressed={typedProvider === name.toLowerCase()}
               >
-                + {name}
+                {name}
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Debt Type Selector */}
+          {matchingDebt && onAddPurchaseInstead && (
+            <div role="status" className="debt-form-match">
+              <p>
+                {matchingDebt.providerName} already has{' '}
+                <strong className="tabular-nums">
+                  {currencyFormatter.format(matchingDebt.outstandingAmount)}
+                </strong>{' '}
+                outstanding. Add this as a purchase instead?
+              </p>
+              <AppButton
+                type="button"
+                variant="secondary"
+                onClick={() => onAddPurchaseInstead(matchingDebt)}
+                className="min-w-0 rounded-xl px-3 whitespace-normal"
+              >
+                Add purchase
+              </AppButton>
+            </div>
+          )}
+        </>
+      }
+      amountField={
         <div>
-          <label className={fieldLabel}>Debt Type</label>
-          <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Debt type">
-            {debtTypes.map(({ id, label }) => {
-              const active = selectedType === id
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setValue('debt_type', id)}
-                  className={`${debtChoice} ${active ? debtChoiceActive : debtChoiceIdle}`}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Original Amount */}
-        <div>
-          <label htmlFor="original-amount" className={fieldLabel}>
-            Total Amount (PHP)
-          </label>
-          <div className="relative mt-1">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-5 text-sm font-semibold text-slate-500 dark:text-slate-400">
+          <label htmlFor="original-amount" className={fieldLabel}>Total Amount (PHP)</label>
+          <div className="relative mt-2">
+            <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-600 dark:text-slate-400">
               ₱
             </span>
             <Controller
@@ -235,55 +142,23 @@ export function AddDebtModal({
                   id="original-amount"
                   autoComplete="off"
                   placeholder="0.00"
-                  className={fieldInput(Boolean(errors.original_amount), 'pl-10 font-geist-mono tabular-nums')}
+                  aria-invalid={Boolean(errors.original_amount)}
+                  aria-describedby={errors.original_amount ? 'original-amount-error' : 'original-amount-hint'}
+                  className={fieldInput(Boolean(errors.original_amount), 'pr-3 pl-9 font-semibold tabular-nums')}
                   onValueChange={onChange}
                 />
               )}
             />
           </div>
-          {errors.original_amount && (
-            <p className={`mt-1.5 ${fieldError}`}>{errors.original_amount.message}</p>
+          {errors.original_amount ? (
+            <p id="original-amount-error" role="alert" className={`mt-1.5 ${fieldError}`}>
+              {errors.original_amount.message}
+            </p>
+          ) : (
+            <p id="original-amount-hint" className={`mt-1.5 ${fieldHint}`}>Enter the full balance or purchase price.</p>
           )}
-          <p className={`mt-1 ${fieldHint}`}>
-            The total borrowed balance or total purchase price.
-          </p>
         </div>
-
-        {/* Due Date */}
-        <div>
-          <label htmlFor="due-date" className={fieldLabel}>
-            Due Date (Optional)
-          </label>
-          <div className="mt-1">
-            <input
-              id="due-date"
-              type="date"
-              autoComplete="off"
-              className={fieldInput(Boolean(errors.due_date))}
-              {...register('due_date')}
-            />
-          </div>
-          <p className={`mt-1 ${fieldHint}`}>
-            Set an optional payment deadline to receive due and overdue reminders.
-          </p>
-        </div>
-
-        {/* Note */}
-        <div>
-          <label htmlFor="debt-note" className={fieldLabel}>
-            Note or Reference (Optional)
-          </label>
-          <div className="mt-1">
-            <textarea
-              id="debt-note"
-              rows={2}
-              placeholder="e.g. 3-month installment plan for phone purchase"
-              className={fieldTextarea(Boolean(errors.note))}
-              {...register('note')}
-            />
-          </div>
-        </div>
-      </form>
-    </ModalFrame>
+      }
+    />
   )
 }

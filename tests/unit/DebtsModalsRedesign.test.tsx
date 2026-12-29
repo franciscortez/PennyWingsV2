@@ -58,10 +58,10 @@ describe('Debts Modals Redesign', () => {
 
       // Test pill choice
       const creditCardPill = screen.getByRole('radio', { name: /Credit Card/i })
-      expect(creditCardPill).toHaveAttribute('aria-checked', 'false')
+      expect(creditCardPill).not.toBeChecked()
 
       await user.click(creditCardPill)
-      expect(creditCardPill).toHaveAttribute('aria-checked', 'true')
+      expect(creditCardPill).toBeChecked()
     })
   })
 
@@ -81,7 +81,7 @@ describe('Debts Modals Redesign', () => {
       expect(dialog).toHaveClass('max-w-lg')
 
       const bnplPill = screen.getByRole('radio', { name: /BNPL/i })
-      expect(bnplPill).toHaveAttribute('aria-checked', 'true')
+      expect(bnplPill).toBeChecked()
     })
   })
 })

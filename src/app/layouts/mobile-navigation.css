@@ -1,0 +1,113 @@
+.mobile-navigation-shell {
+  display: none;
+}
+
+@media (width < 48rem) {
+  .mobile-navigation-shell:not([hidden]) {
+    --dock-paper: var(--color-white);
+    --dock-ink: var(--color-slate-600);
+    --dock-accent: var(--color-pink-800);
+    --dock-selected: var(--color-pink-50);
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    display: block;
+    padding-bottom: var(--mobile-safe-bottom);
+    background: var(--dock-paper);
+  }
+
+  .dark .mobile-navigation-shell:not([hidden]) {
+    --dock-paper: var(--color-slate-900);
+    --dock-ink: var(--color-slate-300);
+    --dock-accent: var(--color-pink-300);
+    --dock-selected: color-mix(in srgb, var(--color-pink-900) 40%, var(--dock-paper));
+  }
+
+  .mobile-dock {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    height: var(--mobile-dock-height);
+    padding: 5px max(4px, var(--mobile-safe-right)) 5px max(4px, var(--mobile-safe-left));
+    border-top: 1px solid color-mix(in srgb, var(--dock-ink) 16%, transparent);
+    background: var(--dock-paper);
+  }
+
+  .mobile-dock-indicator {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    inset: 0;
+    border-radius: 16px;
+    background: var(--dock-selected);
+    pointer-events: none;
+  }
+
+  .mobile-dock-item {
+    position: relative;
+    display: flex;
+    container-type: inline-size;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 44px;
+    color: var(--dock-ink);
+    border-radius: 16px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-dock-item[aria-current],
+  .mobile-dock-item:active {
+    color: var(--dock-accent);
+  }
+
+  .mobile-dock-item:focus-visible {
+    outline: 2px solid var(--dock-accent);
+    outline-offset: -2px;
+  }
+
+  .mobile-dock-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .mobile-dock-label {
+    font-size: clamp(10px, .75rem, 20cqi);
+    line-height: 1.2;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+
+  .mobile-dock-item[aria-current] .mobile-dock-label {
+    font-weight: 650;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .mobile-dock-item:hover {
+      color: var(--dock-accent);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-dock-indicator {
+      transition: transform 190ms cubic-bezier(.23, 1, .32, 1);
+    }
+
+    .mobile-dock-icon {
+      transition: transform 130ms ease-out;
+    }
+
+    .mobile-dock-item:active .mobile-dock-icon {
+      transform: scale(.92);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .mobile-dock-item[aria-current] {
+      text-decoration: underline;
+    }
+  }
+}

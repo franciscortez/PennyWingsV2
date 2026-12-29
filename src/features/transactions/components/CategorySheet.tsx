@@ -93,16 +93,17 @@ export function CategorySheet({
 
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = flat.length - 1
-    // Two columns: left and right step one tile, up and down step a row.
+    const grid = event.currentTarget.parentElement
+    const columns = grid && getComputedStyle(grid).display === 'flex' ? 1 : 2
     const next =
       event.key === 'ArrowRight'
         ? Math.min(index + 1, last)
         : event.key === 'ArrowLeft'
           ? Math.max(index - 1, 0)
           : event.key === 'ArrowDown'
-            ? Math.min(index + 2, last)
+            ? Math.min(index + columns, last)
             : event.key === 'ArrowUp'
-              ? Math.max(index - 2, 0)
+              ? Math.max(index - columns, 0)
               : event.key === 'Home'
                 ? 0
                 : event.key === 'End'
@@ -130,7 +131,7 @@ export function CategorySheet({
       initialFocusRef={initialRef}
       onClose={onClose}
       overlayClassName="items-end p-0 [--modal-gutter:0px] md:items-center md:p-4 md:[--modal-gutter:1rem]"
-      panelClassName="picker-sheet category-sheet font-geist rounded-b-none pb-[env(safe-area-inset-bottom)] shadow-wing-lg dark:shadow-none md:max-w-lg md:rounded-b-[2rem] md:pb-0"
+      panelClassName="picker-sheet txn-picker category-sheet font-geist rounded-b-none shadow-wing-lg dark:shadow-none md:max-w-lg md:rounded-b-[2rem]"
       title="Choose category"
     >
       {showSearch ? (
@@ -143,7 +144,7 @@ export function CategorySheet({
           />
           <input
             type="search"
-            aria-controls={listId}
+            aria-controls={flat.length ? listId : undefined}
             aria-label="Search categories"
             autoComplete="off"
             className={fieldInput(false, 'h-11 pl-11')}
@@ -220,7 +221,7 @@ export function CategorySheet({
                             }
                           />
                         )}
-                        <span className="min-w-0">{category.name}</span>
+                        <span dir="auto" className="min-w-0">{category.name}</span>
                       </button>
                     )
                   })}

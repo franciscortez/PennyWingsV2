@@ -1,5 +1,8 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
+
+import '@/styles/finance.css'
+import './monitoring.css'
 
 import { BudgetModal } from '@/features/budgets'
 import { BudgetsPanel } from '@/features/budgets'
@@ -51,6 +54,7 @@ export default function Monitoring() {
     loading,
     hasLoadedData,
     optionsLoading,
+    optionsUnavailable,
     removeBudget,
     removeGoal,
     saving,
@@ -58,6 +62,15 @@ export default function Monitoring() {
   } = useMonitoringData(user?.id, activeTab)
   useErrorAlert(error)
   const unavailable = useUnavailableOfflineData(hasLoadedData)
+
+  const activeButton = useRef<HTMLButtonElement>(null)
+  const restoreTabFocus = useRef(false)
+
+  useLayoutEffect(() => {
+    if (loading || !restoreTabFocus.current) return
+    restoreTabFocus.current = false
+    if (document.activeElement === document.body) activeButton.current?.focus()
+  }, [activeTab, loading])
 
   const linkedGoalCount = useMemo(
     () => goals.filter((goal) => goal.linkedAccount).length,
@@ -72,12 +85,18 @@ export default function Monitoring() {
     setGoalModal({ mode: 'create', goal: null })
   }, [])
 
-  if (unavailable) return <OfflineDataState />
-  if (loading) {
+  if (unavailable) return <div className="wrap-anywhere"><OfflineDataState /></div>
+  if (loading) return <MonitoringSkeleton />
+  if (error && !hasLoadedData) {
     return (
-      <>
-        <MonitoringSkeleton />
-      </>
+      <div className="app-design monitoring-design">
+        <h1>Budgets &amp; Goals</h1>
+        <section className="plans-unavailable" role="alert">
+          <h2>Your plans are unavailable</h2>
+          <p>Check your connection and reload to try again.</p>
+          <button type="button" onClick={() => window.location.reload()}>Reload plans</button>
+        </section>
+      </div>
     )
   }
 
@@ -94,6 +113,8 @@ export default function Monitoring() {
   }
 
   const handleTabChange = (tab: MonitoringTab) => {
+    if (tab === activeTab) return
+    restoreTabFocus.current = document.activeElement?.matches(':focus-visible') ?? false
     setSearchParams({ tab })
   }
 
@@ -179,47 +200,58 @@ export default function Monitoring() {
 
   return (
     <>
-      <div className="app-design min-w-0 space-y-8 pb-20">
+      <div
+        className="app-design monitoring-design"
+        onFocus={event => {
+          if (event.target.matches(':focus-visible')) {
+            event.target.scrollIntoView?.({ block: 'nearest', behavior: 'instant' })
+          }
+        }}
+      >
         <MonitoringHeader
           activeTab={activeTab}
           onCreateBudget={openCreateBudgetModal}
           onCreateGoal={openCreateGoalModal}
         />
 
-        <MonitoringSummarySection
-          budgetCount={budgets.length}
-          goalCount={goals.length}
-          linkedGoalCount={linkedGoalCount}
-          loading={loading}
-          summary={summary}
-        />
-
-        <MonitoringTabs
-          activeTab={activeTab}
-          budgetCount={budgets.length}
-          goalCount={goals.length}
-          onChange={handleTabChange}
-        />
-
-        {activeTab === 'budgets' ? (
-          <BudgetsPanel
-            budgets={budgets}
-            deletingId={deletingId}
-            loading={loading}
-            onCreate={openCreateBudgetModal}
-            onDelete={handleDeleteBudget}
-            onEdit={(budget) => setBudgetModal({ mode: 'edit', budget })}
+        <div className="plans-layout">
+          <MonitoringSummarySection
+            budgetCount={budgets.length}
+            goalCount={goals.length}
+            linkedGoalCount={linkedGoalCount}
+            summary={summary}
           />
-        ) : (
-          <GoalsPanel
-            deletingId={deletingId}
-            goals={goals}
-            loading={loading}
-            onCreate={openCreateGoalModal}
-            onDelete={handleDeleteGoal}
-            onEdit={(goal) => setGoalModal({ mode: 'edit', goal })}
-          />
-        )}
+
+          <div className="plans-content">
+            <MonitoringTabs
+              activeButton={activeButton}
+              activeTab={activeTab}
+              budgetCount={budgets.length}
+              goalCount={goals.length}
+              onChange={handleTabChange}
+            />
+
+            {activeTab === 'budgets' ? (
+              <BudgetsPanel
+                budgets={budgets}
+                deletingId={deletingId}
+                loading={loading}
+                onCreate={openCreateBudgetModal}
+                onDelete={handleDeleteBudget}
+                onEdit={(budget) => setBudgetModal({ mode: 'edit', budget })}
+              />
+            ) : (
+              <GoalsPanel
+                deletingId={deletingId}
+                goals={goals}
+                loading={loading}
+                onCreate={openCreateGoalModal}
+                onDelete={handleDeleteGoal}
+                onEdit={(goal) => setGoalModal({ mode: 'edit', goal })}
+              />
+            )}
+          </div>
+        </div>
       </div>
 
       {budgetModal ? (
@@ -227,7 +259,7 @@ export default function Monitoring() {
           budget={budgetModal.budget}
           categories={expenseCategories}
           mode={budgetModal.mode}
-          saving={saving || optionsLoading}
+          saving={saving}
           onClose={closeBudgetModal}
           onSubmit={handleSaveBudget}
         />
@@ -238,7 +270,9 @@ export default function Monitoring() {
           accounts={accounts}
           goal={goalModal.goal}
           mode={goalModal.mode}
-          saving={saving || optionsLoading}
+          saving={saving}
+          optionsLoading={optionsLoading}
+          optionsUnavailable={optionsUnavailable}
           onClose={closeGoalModal}
           onSubmit={handleSaveGoal}
         />

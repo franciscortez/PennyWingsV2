@@ -130,7 +130,7 @@ export function SourceAllList({
           />
           <input
             type="search"
-            aria-controls={listId}
+            aria-controls={flat.length ? listId : undefined}
             aria-label="Search accounts"
             autoComplete="off"
             className={fieldInput(false, 'h-11 pl-11')}
@@ -205,7 +205,7 @@ export function SourceAllList({
                         </span>
                         <span className="source-all-meta">
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold text-slate-950 dark:text-slate-100">
+                            <span dir="auto" className="block truncate text-sm font-semibold text-slate-950 dark:text-slate-100">
                               {account.name}
                             </span>
                             <span className={`flex items-center gap-1.5 text-xs ${textMuted}`}>

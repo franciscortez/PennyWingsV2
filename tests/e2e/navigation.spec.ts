@@ -22,7 +22,7 @@ test.describe('Public Navigation & Informational Pages', () => {
 
   test('loads home landing page and navigation header', async ({ page }) => {
     await page.goto('/')
-    await expect(page).toHaveTitle(/Penny Wings/i)
+    await expect(page).toHaveTitle('PennyWings')
   })
 
   test('loads terms and conditions page', async ({ page }) => {

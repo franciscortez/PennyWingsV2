@@ -70,7 +70,7 @@ export default function Login() {
       subtitle="Sign in to pick up where your ledger left off."
       panel={authPanels.login}
     >
-      <form className="space-y-5" onSubmit={submitLogin} noValidate>
+      <form aria-labelledby="auth-title" onSubmit={submitLogin} noValidate>
         <TextInput
           id="login-email"
           label="Email address"
@@ -78,7 +78,7 @@ export default function Login() {
           error={errors.email?.message}
           {...register('email')}
           placeholder="you@example.com"
-          autoComplete="email"
+          autoComplete="username"
           spellCheck={false}
           autoCapitalize="none"
           required
@@ -108,9 +108,9 @@ export default function Login() {
         onClick={handleGoogleLogin}
       />
 
-      <p className="mt-8 text-sm text-slate-600">
+      <p className="auth-switch">
         New to PennyWings?{' '}
-        <Link to="/signup" className={`inline-flex min-h-6 items-center ${textLink}`}>
+        <Link to="/signup" className={`inline-flex items-center ${textLink}`}>
           Start free
         </Link>
       </p>

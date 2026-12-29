@@ -1,5 +1,4 @@
 import { Plus } from 'lucide-react'
-import { AppButton, PageHeader } from '@/shared/ui'
 import type { MonitoringTab } from '@/workflows/financial-cache/monitoring.keys'
 
 type MonitoringHeaderProps = {
@@ -9,10 +8,15 @@ type MonitoringHeaderProps = {
 }
 
 export function MonitoringHeader({ activeTab, onCreateBudget, onCreateGoal }: MonitoringHeaderProps) {
-  return <PageHeader title="Budgets & Goals" description="Keep spending limits and savings targets visible before they drift." actions={
-    <AppButton type="button" onClick={activeTab === 'budgets' ? onCreateBudget : onCreateGoal} className="motion-reduce:transform-none motion-reduce:transition-none">
-      <Plus className="h-5 w-5" aria-hidden="true" />
-      {activeTab === 'budgets' ? 'New budget' : 'New goal'}
-    </AppButton>
-  } />
+  const budgets = activeTab === 'budgets'
+
+  return (
+    <header className="plans-header">
+      <h1>Budgets &amp; Goals</h1>
+      <button type="button" onClick={budgets ? onCreateBudget : onCreateGoal}>
+        <Plus size={18} aria-hidden="true" />
+        {budgets ? 'New budget' : 'New goal'}
+      </button>
+    </header>
+  )
 }

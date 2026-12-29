@@ -1,0 +1,21 @@
+.join-account .modal-header {
+  align-items: center;
+  padding-block: 20px 16px;
+}
+
+.join-account .modal-body {
+  padding-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+
+.join-account .modal-actions {
+  padding-top: 12px;
+}
+
+.join-account .modal-body input {
+  height: auto;
+  min-height: 56px;
+  padding-block: 10px;
+  font-size: clamp(1rem, 5vw, 1.375rem);
+  letter-spacing: .055em;
+}

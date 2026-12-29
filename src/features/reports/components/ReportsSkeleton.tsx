@@ -1,12 +1,20 @@
-import { surface } from '@/shared/ui/surfaces'
-
 export function ReportsSkeleton() {
-  return <div className="min-w-0 space-y-8 pb-20" aria-busy="true" aria-label="Loading reports">
-    <h1 className="sr-only">Reports</h1>
-    <div className="space-y-8 motion-safe:animate-pulse" aria-hidden="true">
-      <div className="flex flex-wrap justify-between gap-4"><div className="h-10 w-64 max-w-full rounded-full bg-slate-200 dark:bg-slate-700" /><div className="h-12 w-44 max-w-full rounded-full bg-slate-200 dark:bg-slate-700" /></div>
-      <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">{[1,2,3,4].map(item => <div key={item} className={`${surface} h-36 p-5`}><div className="h-5 w-1/2 rounded-full bg-slate-200 dark:bg-slate-700" /><div className="mt-4 h-8 w-2/3 rounded-full bg-slate-100 dark:bg-slate-800" /></div>)}</div>
-      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">{[1,2].map(item => <div key={item} className={`${surface} h-80 p-5`}><div className="h-6 w-1/2 rounded-full bg-slate-200 dark:bg-slate-700" /><div className="mt-8 h-24 rounded-[1.25rem] bg-slate-100 dark:bg-slate-800" /></div>)}</div>
+  return (
+    <div className="reports-design" aria-busy="true" aria-label="Loading reports">
+      <header className="report-header">
+        <h1>Reports</h1>
+        <div className="report-placeholder" aria-hidden="true" />
+      </header>
+      <div className="report-layout motion-safe:animate-pulse" aria-hidden="true">
+        <div className="report-column">
+          <div className="report-panel report-summary h-44" />
+          <div className="report-panel h-80" />
+        </div>
+        <div className="report-column">
+          <div className="report-panel h-72" />
+          <div className="report-panel h-64" />
+        </div>
+      </div>
     </div>
-  </div>
+  )
 }

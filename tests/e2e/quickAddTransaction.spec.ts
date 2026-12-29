@@ -191,6 +191,102 @@ test.describe('Mobile quick add', () => {
     await expect(form(page)).toHaveCount(0)
   })
 
+  test('a context menu and release click after a long press keep the choices open', async ({ page }) => {
+    await ready(page, '/dashboard')
+    const launcher = quickAdd(page)
+    await launcher.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true })
+    await expect(dial(page)).toBeVisible()
+    await launcher.dispatchEvent('contextmenu')
+    await launcher.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true })
+    await launcher.dispatchEvent('click')
+    await expect(dial(page)).toBeVisible()
+    await expect(form(page)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(launcher).toBeFocused()
+  })
+
+  test('option failure allows retry without losing draft values', async ({ page }) => {
+    let failed = true
+    await page.route('**/rest/v1/categories*', route => failed
+      ? route.fulfill({ status: 400, json: { message: 'Categories unavailable' } })
+      : route.fallback())
+    await ready(page, '/more')
+    await quickAdd(page).click()
+    const dialog = form(page)
+    const amount = dialog.getByRole('textbox', { name: 'Amount (PHP)' })
+    await amount.fill('950.25')
+    const retry = dialog.getByRole('button', { name: 'Retry', exact: true })
+    await expect(retry).toBeVisible({ timeout: 15000 })
+    failed = false
+    await retry.click()
+    await expect(dialog.getByRole('radio', { name: 'Groceries' })).toBeVisible()
+    await expect(amount).toHaveValue('950.25')
+    await expect(dialog.getByRole('button', { name: 'Save expense' })).toBeEnabled()
+  })
+
+  test('rotation preserves a Quick Add draft and its original return target', async ({ page }) => {
+    await ready(page, '/dashboard')
+    await quickAdd(page).click()
+    const dialog = form(page)
+    const amount = dialog.getByRole('textbox', { name: 'Amount (PHP)' })
+    await amount.fill('1250.75')
+    const note = dialog.getByPlaceholder('Short note...')
+    await note.fill('Keep this draft')
+    for (const [width, height] of [[844, 390], [390, 844]]) {
+      await page.setViewportSize({ width, height })
+      await expect(amount).toHaveValue('1,250.75')
+      await expect(note).toHaveValue('Keep this draft')
+      await expect(dialog).toBeVisible()
+    }
+    await dialog.getByRole('button', { name: 'Close transaction form' }).click()
+    await expect(quickAdd(page)).toBeFocused()
+  })
+
+  test('a short visual viewport keeps the note and save action reachable', async ({ page }) => {
+    await ready(page, '/dashboard')
+    await quickAdd(page).click()
+    const dialog = form(page)
+    await expect(dialog).toBeVisible()
+    await page.evaluate(() => {
+      document.documentElement.dataset.keyboard = 'true'
+      document.documentElement.style.setProperty('--app-viewport-height', '260px')
+    })
+    await expect.poll(async () => {
+      const box = await dialog.boundingBox()
+      return box!.y + box!.height
+    }).toBeLessThanOrEqual(261)
+    const note = dialog.getByPlaceholder('Short note...')
+    await note.fill('Train ticket')
+    for (const control of [note, dialog.getByRole('button', { name: 'Save expense' })]) {
+      await control.scrollIntoViewIfNeeded()
+      await expect(control).toBeInViewport({ ratio: 0.98 })
+      const box = await control.boundingBox()
+      expect(box!.y + box!.height).toBeLessThanOrEqual(261)
+    }
+  })
+
+  test('short landscape screens keep all shortcuts above the safe area and dock', async ({ page }) => {
+    await page.setViewportSize({ width: 667, height: 320 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await ready(page, '/dashboard')
+    await page.addStyleTag({ content: ':root { --mobile-safe-top: 12px; --mobile-safe-bottom: 34px; --mobile-safe-right: 44px; }' })
+    await quickAdd(page).focus()
+    await page.keyboard.press('Shift+Enter')
+    const options = dial(page).getByRole('menuitem')
+    await expect(options).toHaveCount(3)
+    const launcher = await quickAdd(page).boundingBox()
+    for (const option of await options.all()) {
+      const box = await option.boundingBox()
+      expect(box!.y).toBeGreaterThanOrEqual(12)
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+      expect(box!.y + box!.height).toBeLessThanOrEqual(320 - 34 - 68)
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(launcher!.x)
+    }
+    await page.keyboard.press('Escape')
+    await expect(quickAdd(page)).toBeFocused()
+  })
+
   test('sits above the dock on the right, clears content, shows on Activity and is absent on desktop', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await ready(page, '/dashboard')

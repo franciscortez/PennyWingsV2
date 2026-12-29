@@ -1,6 +1,42 @@
 import { expect, test } from '@playwright/test'
 import { setupAuthenticatedMocks } from './helpers/authMock'
 
+test('only one layer reserves each device inset as the phone rotates', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Safe area emulation uses Chromium DevTools')
+  await setupAuthenticatedMocks(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const session = await page.context().newCDPSession(page)
+  const portrait = async () => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } })
+  }
+  await portrait()
+  await page.goto('/more')
+  await page.getByRole('button', { name: /AI Assistant/ }).click()
+  const assistant = page.locator('.mobile-assistant')
+  await expect(assistant).toHaveCSS('padding-top', '47px')
+  await expect(assistant.locator('header')).toHaveCSS('padding-top', '12px')
+  await expect(assistant).toHaveCSS('padding-bottom', '34px')
+  await expect(assistant.locator('form')).toHaveCSS('padding-bottom', '12px')
+  await page.locator('html').evaluate(el => { el.dataset.keyboard = 'true' })
+  await expect(assistant).toHaveCSS('padding-bottom', '0px')
+  await page.locator('html').evaluate(el => { delete el.dataset.keyboard })
+  await page.setViewportSize({ width: 667, height: 360 })
+  await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 21, left: 44, right: 44 } })
+  await expect(assistant).toHaveCSS('padding-left', '44px')
+  await expect(assistant).toHaveCSS('padding-right', '44px')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(assistant).toHaveCSS('right', '68px')
+  await page.goto('/dashboard')
+  await expect(page.locator('.dashboard-design')).toHaveCSS('padding-right', '0px')
+  await portrait()
+  await page.goto('/transactions')
+  await page.getByRole('button', { name: 'Quick add transaction' }).click()
+  await page.getByRole('button', { name: /Payment Method/ }).click()
+  await expect(page.locator('.source-sheet')).toHaveCSS('padding-bottom', '0px')
+  await expect(page.locator('.source-sheet .modal-actions')).toHaveCSS('padding-bottom', '34px')
+})
+
 test('serves a standalone manifest with correctly sized butterfly icons', async ({ request }) => {
   const response = await request.get('/manifest.webmanifest')
   expect(response.ok()).toBe(true)
@@ -20,7 +56,7 @@ test('serves a standalone manifest with correctly sized butterfly icons', async 
   }
 })
 
-test('browser theme color follows saved app theme, toggles, and public light mode', async ({ page }) => {
+test('browser theme color follows the saved app theme and toggles', async ({ page }) => {
   await setupAuthenticatedMocks(page)
   await page.emulateMedia({ colorScheme: 'light' })
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'))
@@ -35,7 +71,14 @@ test('browser theme color follows saved app theme, toggles, and public light mod
   await page.getByRole('link', { name: 'More', exact: true }).click()
   await page.getByRole('button', { name: 'Switch to light mode' }).click()
   await expect(page.locator('meta[name="theme-color"][media="all"]')).toHaveAttribute('content', '#c94466')
+  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light')
+})
+
+test('a public route uses light browser chrome without overwriting the saved dark theme', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('theme', 'dark'))
   await page.goto('/forgot-password')
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible()
+  await expect(page).toHaveURL(/\/forgot-password$/)
   await expect(page.locator('html')).not.toHaveClass(/dark/)
   await expect(page.locator('meta[name="theme-color"][media="all"]')).toHaveAttribute('content', '#c94466')
   expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark')

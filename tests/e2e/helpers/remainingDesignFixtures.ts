@@ -21,7 +21,7 @@ export async function setupRemainingMocks(page: Page, options: { empty?: boolean
     if (method !== 'GET') {
       const body = method === 'DELETE' ? {} : route.request().postDataJSON()
       requests.push({ table, method, body })
-      if (method === 'POST') state[table].push({ ...body, id: `${table}-new`, created_at: '2026-01-01', category: table === 'budgets' ? category : undefined })
+      if (method === 'POST') state[table].push({ ...body, id: `${table}-new-${requests.length}`, created_at: '2026-01-01', category: table === 'budgets' ? category : undefined })
       if (method === 'PATCH') Object.assign(state[table][0], body)
       if (method === 'DELETE') state[table].shift()
       await route.fulfill({ status: 204 }); return

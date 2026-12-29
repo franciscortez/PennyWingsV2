@@ -63,9 +63,9 @@ async function indicatorContrast(page: Page) {
       const inset = style.boxShadow.match(/(?:rgba?|oklch)\([^)]*\)/)?.[0]
       if (inset) pairs.push({ name: 'Calendar edge against heatmap', ratio: Math.max(ratio(style.outlineColor, style.backgroundColor), ratio(inset, style.backgroundColor)) })
     }
-    for (const icon of root.querySelectorAll('section[aria-label="Financial overview"] article:first-child span > svg')) {
-      const badge = icon.parentElement!
-      pairs.push({ name: 'Semantic income/expense icon', ratio: ratio(getComputedStyle(badge).color, getComputedStyle(badge).backgroundColor) })
+    for (const icon of root.querySelectorAll('.dash-flows svg')) {
+      const surface = icon.closest('.dash-overview')!
+      pairs.push({ name: 'Semantic income/expense icon', ratio: ratio(getComputedStyle(icon).color, getComputedStyle(surface).backgroundColor) })
     }
     for (const bar of root.querySelectorAll('[role="progressbar"] > div')) {
       pairs.push({ name: 'Progress fill/track', ratio: ratio(getComputedStyle(bar).backgroundColor, getComputedStyle(bar.parentElement!).backgroundColor) })
@@ -141,6 +141,7 @@ test.describe('Dashboard design', () => {
       expect(await page.getByRole('link', { name: /Budget Status/ }).evaluate(element => getComputedStyle(element).transitionProperty)).toBe('none')
       const contrast = await textContrast(page)
       const indicators = await indicatorContrast(page)
+      expect(indicators.filter(pair => pair.name === 'Semantic income/expense icon')).toHaveLength(2)
       expect(indicators.filter(pair => pair.ratio < 3)).toEqual([])
       await testInfo.attach('indicators.json', { body: JSON.stringify(indicators, null, 2), contentType: 'application/json' })
       await testInfo.attach('contrast.json', { body: JSON.stringify(contrast, null, 2), contentType: 'application/json' })
@@ -159,6 +160,32 @@ test.describe('Dashboard design', () => {
     await checkGeometry(page, 320)
     await page.addStyleTag({ content: 'html { font-size: 200%; }' })
     await checkGeometry(page, 320)
+  })
+
+  test('keyboard focus clears mobile navigation as it moves across the month', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await ready(page)
+    const days = page.locator('.calendar-day:enabled')
+    await page.getByRole('link', { name: /Savings Goals/ }).focus()
+    for (let index = 0; index < await days.count(); index++) {
+      await page.keyboard.press('Tab')
+      const day = days.nth(index)
+      await expect(day).toBeFocused()
+      const box = (await day.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.y).toBeGreaterThanOrEqual(0)
+      expect(box.y + box.height).toBeLessThanOrEqual(844 - 68 - 16 - 56)
+    }
+  })
+
+  test('a failed first load never presents missing balances as zero', async ({ page }) => {
+    await page.route('**/rest/v1/bank_cards*', route => route.fulfill({ status: 503, json: { message: 'Unavailable' } }))
+    await page.goto('/dashboard')
+    await expect(page.getByRole('heading', { name: 'Your balances are unavailable' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('[data-dashboard-balance]')).toHaveCount(0)
+    await page.route('**/rest/v1/bank_cards*', route => route.fulfill({ json: [] }))
+    await page.getByRole('button', { name: 'Reload dashboard' }).click()
+    await expect(page.locator('[data-dashboard-balance]')).toHaveText('₱3,500.00', { timeout: 30_000 })
   })
 
   test('loading skeletons remain still with reduced motion', async ({ page }) => {
@@ -193,6 +220,7 @@ test.describe('Dashboard design', () => {
     await page.route(matcher, route => route.fulfill({ status: 500, json: { message: 'Calendar unavailable' } }))
     await ready(page)
     await expect(page.getByText('Daily spending is unavailable', { exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.dashboard-calendar')).not.toContainText('₱0 this month')
     expect((await textContrast(page)).failures).toEqual([])
   })
 })
@@ -218,8 +246,8 @@ test('all five heatmap intensities retain AA text and readable selection in both
       expect((await textContrast(page)).failures).toEqual([])
       const indicators = await indicatorContrast(page)
       expect(indicators.filter(pair => pair.ratio < 3)).toEqual([])
-      expect((await days.nth(index).boundingBox())!.width).toBeGreaterThanOrEqual(24)
-      expect((await days.nth(index).boundingBox())!.height).toBeGreaterThanOrEqual(24)
+      expect((await days.nth(index).boundingBox())!.width).toBeGreaterThanOrEqual(44)
+      expect((await days.nth(index).boundingBox())!.height).toBeGreaterThanOrEqual(44)
       await page.getByRole('button', { name: 'Close day details' }).click()
       await expect(days.nth(index)).toBeFocused()
     }

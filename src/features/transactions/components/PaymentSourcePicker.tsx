@@ -1,5 +1,7 @@
+import './picker.css'
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -28,6 +30,7 @@ import type { FormPaymentMethod } from '@/features/transactions/model/transactio
 
 /** Below this the carousel shows everything at a glance, so "View all" adds nothing. */
 const VIEW_ALL_MIN = 3
+const CONFIRM_LABEL_LIMIT = 22
 
 type PaymentSourcePickerProps = {
   allowCash: boolean
@@ -49,6 +52,7 @@ type PaymentSourcePickerProps = {
   /** Accounts below this balance are marked "Insufficient" in the sheet. */
   requiredAmount?: number
   sheetTitle?: string
+  transactionEntry?: boolean
   /** No source chosen yet: the tile shows a prompt instead of a default method. */
   unselected?: boolean
   unselectedLabel?: string
@@ -132,6 +136,7 @@ export function PaymentSourcePicker({
   onOpenChange,
   requiredAmount,
   sheetTitle = 'Pay with',
+  transactionEntry = false,
   unselected = false,
   unselectedLabel = 'Choose a source account',
   walletAccounts,
@@ -188,6 +193,7 @@ export function PaymentSourcePicker({
 
   const tileEyebrow = unselected ? 'Not selected' : methodLabels[method]
   const tileText = unselected ? unselectedLabel : tileTitle
+  const tileBalance = !unselected && selectedAccount ? balanceFormatter.format(selectedAccount.balance) : null
 
   const tabs: FormPaymentMethod[] = [
     ...(allowCash ? (['cash'] as const) : []),
@@ -209,11 +215,13 @@ export function PaymentSourcePicker({
         aria-describedby={error ? errorId : undefined}
         aria-haspopup="dialog"
         aria-invalid={Boolean(error)}
-        aria-label={`${label}, ${tileEyebrow}, ${tileText}`}
+        aria-label={`${label}, ${tileEyebrow}, ${tileText}${transactionEntry && tileBalance ? `, ${tileBalance}` : ''}`}
         onClick={() => setOpen(true)}
         className={fieldInput(
           Boolean(error),
-          'flex h-auto min-h-14 items-center gap-3 rounded-[1.25rem] px-4 py-2.5 text-left active:scale-[0.99] motion-reduce:transform-none',
+          transactionEntry
+            ? 'txn-source-tile h-auto rounded-xl px-3 py-2 text-left'
+            : 'flex h-auto min-h-14 items-center gap-3 rounded-[1.25rem] px-4 py-2.5 text-left active:scale-[0.99] motion-reduce:transform-none',
         )}
       >
         {!unselected && (method === 'card' || method === 'ewallet') && selectedAccount ? (
@@ -228,13 +236,13 @@ export function PaymentSourcePicker({
           <span className={`block text-xs font-medium ${textMuted}`}>
             {tileEyebrow}
           </span>
-          <span className="block truncate text-sm font-semibold text-slate-950 dark:text-slate-100">
+          <span dir="auto" className="block truncate text-sm font-semibold text-slate-950 dark:text-slate-100">
             {tileText}
           </span>
         </span>
-        {!unselected && selectedAccount ? (
-          <span className={`shrink-0 text-sm font-semibold text-slate-800 dark:text-slate-200 ${figure}`}>
-            {balanceFormatter.format(selectedAccount.balance)}
+        {tileBalance ? (
+          <span className={`source-balance shrink-0 text-sm font-semibold text-slate-800 dark:text-slate-200 ${figure}`}>
+            {tileBalance}
           </span>
         ) : null}
         <ChevronRight
@@ -260,6 +268,7 @@ export function PaymentSourcePicker({
           requiredAmount={requiredAmount}
           tabs={tabs}
           title={sheetTitle}
+          transactionEntry={transactionEntry}
           onChoose={choose}
           onClose={() => setOpen(false)}
         />
@@ -274,6 +283,7 @@ export function PaymentSourcePicker({
  * Use button below it always describe that one card.
  */
 function SourceSheet({
+  transactionEntry,
   accountsFor,
   initialAccountId,
   initialMethod,
@@ -293,6 +303,7 @@ function SourceSheet({
   requiredAmount?: number
   tabs: FormPaymentMethod[]
   title: string
+  transactionEntry: boolean
 }) {
   const firstTabWithAccounts = tabs.find((tab) => accountsFor(tab).length > 0) ?? tabs[0]
   // Open on the current account's tab; when that tab is empty (no cash
@@ -409,6 +420,11 @@ function SourceSheet({
     .filter((section) => section.accounts.length > 0)
   const totalAccounts = sections.reduce((sum, section) => sum + section.accounts.length, 0)
   const showingAll = view === 'all'
+  const detailsId = useId()
+  const fullLabel = active ? `Use ${active.name}${shortBy !== null ? ' anyway' : ''}` : 'Nothing to choose'
+  const confirmLabel = transactionEntry && fullLabel.length > CONFIRM_LABEL_LIMIT
+    ? (shortBy === null ? 'Use account' : 'Use anyway')
+    : fullLabel
   // "View all" shows two card faces side by side, so on desktop it takes the
   // transaction form's width instead of the carousel's single-card panel.
   const panelWidth = showingAll
@@ -435,12 +451,13 @@ function SourceSheet({
       actions={
         showingAll ? undefined : (
           <AppButton
-            className="w-full"
+            aria-describedby={transactionEntry && active ? detailsId : undefined}
+            className={transactionEntry ? 'txn-source-confirm w-full' : 'w-full'}
             disabled={!active}
             onClick={confirm}
             type="button"
           >
-            {active ? `Use ${active.name}${shortBy !== null ? ' anyway' : ''}` : 'Nothing to choose'}
+            {confirmLabel}
           </AppButton>
         )
       }
@@ -460,7 +477,7 @@ function SourceSheet({
       headerClassName="px-4 pt-4 md:px-6 md:pt-6 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:tracking-tight [&_p]:text-sm [&_p]:font-medium [&_p]:text-slate-600 dark:[&_p]:text-slate-400"
       onClose={onClose}
       overlayClassName="items-end p-0 [--modal-gutter:0px] md:items-center md:p-4 md:[--modal-gutter:1rem]"
-      panelClassName={`picker-sheet source-sheet font-geist rounded-b-none pb-[env(safe-area-inset-bottom)] shadow-wing-lg dark:shadow-none md:rounded-b-[2rem] md:pb-0 ${panelWidth}`}
+      panelClassName={`picker-sheet source-sheet font-geist rounded-b-none shadow-wing-lg dark:shadow-none md:rounded-b-[2rem] ${panelWidth} ${transactionEntry ? 'txn-picker' : ''}`}
       title={title}
     >
       {showingAll ? (
@@ -584,9 +601,9 @@ function SourceSheet({
           ) : null}
 
           {active ? (
-            <div className="source-details" aria-live="polite">
+            <div id={detailsId} className="source-details" aria-live="polite">
               <div className="min-w-0">
-                <p className="truncate text-base font-semibold text-slate-950 dark:text-slate-100">
+                <p dir="auto" className="truncate text-base font-semibold text-slate-950 dark:text-slate-100">
                   {active.name}
                 </p>
                 <p className={`flex items-center gap-1.5 text-sm ${textMuted}`}>

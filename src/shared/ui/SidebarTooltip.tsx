@@ -78,19 +78,27 @@ export function SidebarTooltip({ children, enabled, label }: SidebarTooltipProps
     resizeObserver.observe(tooltip)
     resizeObserver.observe(document.documentElement)
     const visibilityObserver = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting || entry.intersectionRatio < 1) dismiss()
+      const clipped = !entry.isIntersecting || entry.intersectionRatio < 1
+      if (focusedRef.current && anchor.offsetWidth) {
+        tooltip.hidden = clipped
+        if (!clipped) position()
+      } else if (clipped) dismiss()
     }, { threshold: 1 })
     visibilityObserver.observe(anchor)
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') dismiss()
     }
-    scrollRegion?.addEventListener('scroll', dismiss, { passive: true })
+    const handleScroll = () => {
+      if (focusedRef.current) position()
+      else dismiss()
+    }
+    scrollRegion?.addEventListener('scroll', handleScroll, { passive: true })
     document.addEventListener('keydown', handleKeyDown)
     return () => {
       resizeObserver.disconnect()
       visibilityObserver.disconnect()
-      scrollRegion?.removeEventListener('scroll', dismiss)
+      scrollRegion?.removeEventListener('scroll', handleScroll)
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [visible, label])

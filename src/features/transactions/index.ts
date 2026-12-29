@@ -2,6 +2,7 @@ export { TransactionForm } from '@/features/transactions/components/TransactionF
 export { TransactionsSkeleton } from '@/features/transactions/components/TransactionsSkeleton'
 export { TransactionsTable } from '@/features/transactions/components/TransactionsTable'
 export { PaymentSourcePicker } from './components/PaymentSourcePicker'
+export { currency, getAmountStyle, getTransactionAccount, getTransactionLabel } from './components/transactionPresentation'
 export { useCreateTransaction } from './hooks/useCreateTransaction'
 export { useDeleteTransaction } from './hooks/useDeleteTransaction'
 export { useRecentCategoryIds } from './hooks/useRecentCategoryIds'

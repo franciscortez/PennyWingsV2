@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getOverlayCount } from '@/shared/lib/overlayStack'
 import { getScrollLockOwnerCount } from '@/shared/lib/scrollLock'
 import { ShareAccountModal } from '@/features/shared-accounts/components/ShareAccountModal'
+import type { AccountInvite, AccountMember } from '@/features/shared-accounts/model/shared-accounts.types'
 import type { Account } from '@/features/accounts/model/accounts.types'
 import {
   resetDocumentStyles,
@@ -31,6 +32,14 @@ const mockAccount: Account = {
 const mockRemoveMember = vi.fn().mockResolvedValue({ error: null })
 const mockRevokeInvite = vi.fn().mockResolvedValue({ error: null })
 const mockGenerateInviteCode = vi.fn().mockResolvedValue({ code: 'WING-999999', error: null })
+const retryMembers = vi.fn()
+const retryInvites = vi.fn()
+let queryState: {
+  membersFailed?: boolean
+  invitesFailed?: boolean
+  members?: AccountMember[]
+  invites?: AccountInvite[]
+} = {}
 
 vi.mock('@/features/shared-accounts/hooks/useJointAccountData', () => ({
   useJointAccountData: () => ({
@@ -38,7 +47,6 @@ vi.mock('@/features/shared-accounts/hooks/useJointAccountData', () => ({
     generateInviteCode: mockGenerateInviteCode,
     invites: [
       {
-        code: 'WING-111111',
         createdAt: '2026-09-01T00:00:00Z',
         expiresAt: '2026-09-02T00:00:00Z',
         id: 'invite-1',
@@ -60,6 +68,9 @@ vi.mock('@/features/shared-accounts/hooks/useJointAccountData', () => ({
     revokeInvite: mockRevokeInvite,
     updateMemberRole: vi.fn(),
     updatingMemberId: null,
+    retryMembers,
+    retryInvites,
+    ...queryState,
   }),
 }))
 
@@ -75,12 +86,65 @@ describe('ShareAccountModal scroll lock and confirmation nesting', () => {
     stubScrollEnvironment()
     mockRemoveMember.mockClear()
     mockRevokeInvite.mockClear()
+    queryState = {}
+    retryMembers.mockClear()
+    retryInvites.mockClear()
   })
 
   afterEach(() => {
     Swal.close()
     resetDocumentStyles()
     vi.restoreAllMocks()
+  })
+
+  it('shows separate retry actions instead of empty results after initial failures', () => {
+    queryState = { membersFailed: true, invitesFailed: true, members: [], invites: [] }
+    const { rerender } = render(<ShareAccountModal account={mockAccount} onClose={vi.fn()} />)
+    expect(screen.getByText('Unable to load members.')).toBeVisible()
+    expect(screen.getByText('Unable to load invitations.')).toBeVisible()
+    expect(screen.queryByText(/No members yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/No pending invitations/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /\(0\)/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry members' }))
+    expect(retryMembers).toHaveBeenCalledTimes(1)
+    expect(retryInvites).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry invitations' }))
+    expect(retryInvites).toHaveBeenCalledTimes(1)
+    queryState = {}
+    rerender(<ShareAccountModal account={mockAccount} onClose={vi.fn()} />)
+    expect(screen.getByText('Jane Doe')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Retry/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps cached members and invitations visible after a refresh failure', () => {
+    queryState = { membersFailed: true, invitesFailed: true }
+    render(<ShareAccountModal account={mockAccount} onClose={vi.fn()} />)
+    expect(screen.getByText('Jane Doe')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Revoke invitation' })).toBeVisible()
+    expect(screen.getAllByText(/Showing saved data/)).toHaveLength(2)
+  })
+
+  it('removes the generated code and copy action after a successful revocation', async () => {
+    render(<ShareAccountModal account={mockAccount} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Invite Code' }))
+    expect(await screen.findByText('WING-999999')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke invitation' }))
+    Swal.clickConfirm()
+    await waitFor(() => expect(screen.queryByText('WING-999999')).not.toBeInTheDocument())
+    expect(mockRevokeInvite).toHaveBeenCalledWith('invite-1')
+    expect(screen.queryByRole('button', { name: 'Copy code' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the generated code if revocation fails', async () => {
+    mockRevokeInvite.mockResolvedValueOnce({ error: new Error('Unable to revoke invitation.') })
+    render(<ShareAccountModal account={mockAccount} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Invite Code' }))
+    expect(await screen.findByText('WING-999999')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke invitation' }))
+    Swal.clickConfirm()
+    await waitFor(() => expect(mockRevokeInvite).toHaveBeenCalledWith('invite-1'))
+    expect(screen.getByText('WING-999999')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Copy code' })).toBeVisible()
   })
 
   it('locks the document while mounted and releases on unmount', () => {

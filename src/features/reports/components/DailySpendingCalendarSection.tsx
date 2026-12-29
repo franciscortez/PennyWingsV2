@@ -21,7 +21,7 @@ import {
 } from '@/features/reports/lib/dailySpendingCalendar'
 import { FormattedFigure } from '@/shared/ui/FormattedFigure'
 import { useUnavailableOfflineData } from '@/shared/hooks/useUnavailableOfflineData'
-import { figure, surface, surfaceNested } from '@/shared/ui/surfaces'
+import { surfaceNested } from '@/shared/ui/surfaces'
 import type { CalendarCell } from '@/features/reports/lib/dailySpendingCalendar'
 import type { DailySpendingCalendar } from '@/features/reports/model/reports.types'
 
@@ -43,7 +43,7 @@ function CalendarStat({
   value: string
 }) {
   return (
-    <div className={`${surfaceNested} min-w-0 p-4`}>
+    <div className="dash-stat">
       <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
         {label}
       </p>
@@ -98,24 +98,6 @@ function CalendarNotice({
   )
 }
 
-// Holds the panel column open while no day is selected, so tapping a day never
-// reflows the grid, and says what the column is for.
-function DayDetailPlaceholder() {
-  return (
-    <div className="hidden rounded-[1.25rem] border border-dashed border-pink-200 p-5 xl:col-span-2 xl:flex xl:flex-col xl:items-center xl:justify-center xl:text-center dark:border-slate-700">
-      <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-[1.25rem] bg-pink-50 text-pink-700 dark:bg-slate-800 dark:text-pink-400">
-        <CalendarDays className="h-6 w-6" aria-hidden="true" />
-      </span>
-      <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-        Select a day
-      </p>
-      <p className="mt-1 max-w-[16rem] text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-        Its categories and transactions appear here.
-      </p>
-    </div>
-  )
-}
-
 function DayDetailPanel({
   day,
   onClose,
@@ -137,24 +119,14 @@ function DayDetailPanel({
     panelRef.current?.focus()
   }, [day.date])
 
-  // Same Escape handling `ReportMonthPicker` uses for its month dialog.
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [onClose])
-
   return (
     <section
       ref={panelRef}
+      onKeyDown={event => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return
+        event.preventDefault()
+        onClose()
+      }}
       tabIndex={-1}
       role="region"
       aria-label={`Spending on ${headline}`}
@@ -188,10 +160,10 @@ function DayDetailPanel({
             {categories.map((category, index) => (
               <div key={category.name}>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-                  <span className="truncate text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <span className="[overflow-wrap:anywhere] text-sm font-medium text-slate-700 dark:text-slate-300">
                     {category.name}
                   </span>
-                  <span className="font-geist-mono tabular-nums text-sm font-semibold text-slate-950 dark:text-slate-100">
+                  <span className="min-w-0 tabular-nums text-sm font-semibold text-slate-950 dark:text-slate-100">
                     <FormattedFigure value={compactReportCurrency.format(category.total)} />
                   </span>
                 </div>
@@ -217,13 +189,13 @@ function DayDetailPanel({
                       transaction.categoryName ||
                       'Transaction'}
                   </span>
-                  <span className="block truncate text-xs font-medium text-slate-600 dark:text-slate-400">
+                  <span className="block [overflow-wrap:anywhere] text-xs font-medium text-slate-600 dark:text-slate-400">
                     {[transaction.categoryName, transaction.accountName]
                       .filter(Boolean)
                       .join(' · ') || 'No category'}
                   </span>
                 </span>
-                <span className="font-geist-mono tabular-nums text-sm font-semibold text-slate-950 dark:text-slate-100">
+                <span className="min-w-0 tabular-nums text-sm font-semibold text-slate-950 dark:text-slate-100">
                   <FormattedFigure value={reportCurrency.format(transaction.amount)} />
                 </span>
               </li>
@@ -239,7 +211,7 @@ function DayDetailPanel({
             No spending on this day
           </p>
           <p className="mt-1 max-w-xs text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Nothing left your accounts on {headline}.
+            No expenses recorded for {headline}.
           </p>
         </div>
       )}
@@ -275,8 +247,6 @@ export function DailySpendingCalendarSection({
   const selectedDay =
     cells.find((cell) => cell?.date === activeSelection) ?? null
 
-  // Stable identity, so the panel's Escape listener is registered once rather
-  // than torn down and rebuilt on every parent render.
   const closeDay = useCallback(() => {
     setSelectedDate(null)
     selectedButtonRef.current?.focus()
@@ -287,65 +257,60 @@ export function DailySpendingCalendarSection({
   }
 
   if (unavailable) return (
-    <article className={`${surface} p-6`}>
+    <article className="dashboard-calendar">
       <h2 className="text-xl font-semibold">Daily spending</h2>
       <p className="mt-3 text-slate-600 dark:text-slate-300">Reconnect and refresh your records to load daily spending for this month.</p>
     </article>
   )
 
   return (
-    <article className={`${surface} dashboard-calendar min-w-0 p-4 sm:p-6 md:p-8`}>
-      <div className="mb-7 flex items-center gap-[12px]">
-        <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[1.25rem] bg-pink-50 text-pink-700 dark:bg-slate-800 dark:text-pink-400">
-          <CalendarDays className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">
-            Daily Spending
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            <span className={figure}>{compactReportCurrency.format(calendar.totalSpent)}</span> this month
-          </p>
-        </div>
+    <article className="dashboard-calendar">
+      <div className="dash-calendar-title">
+        <h2>Daily Spending</h2>
+        {!loading && !error && (
+          <p><FormattedFigure value={compactReportCurrency.format(calendar.totalSpent)} /> this month<small>Excludes fees</small></p>
+        )}
       </div>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <CalendarStat
-          label="Highest day"
-          value={
-            stats.highest && stats.highest.total > 0
-              ? compactReportCurrency.format(stats.highest.total)
-              : 'N/A'
-          }
-          hint={
-            stats.highest && stats.highest.total > 0
-              ? formatShortDate(stats.highest.date)
-              : undefined
-          }
-        />
-        <CalendarStat
-          label="Average daily"
-          value={
-            stats.spent > 0
-              ? compactReportCurrency.format(stats.averageDaily)
-              : 'N/A'
-          }
-          hint={
-            stats.spent > 0 ? `Across ${stats.elapsedDays} days` : undefined
-          }
-        />
-        <CalendarStat
-          label="No-spend days"
-          value={
-            stats.elapsedDays > 0 ? String(stats.noSpendDays) : 'N/A'
-          }
-          hint={
-            stats.elapsedDays > 0
-              ? `Of ${stats.elapsedDays} so far`
-              : undefined
-          }
-        />
-      </div>
+      {!loading && !error && (
+        <div className="dash-stats">
+          <CalendarStat
+            label="Highest day"
+            value={
+              stats.highest && stats.highest.total > 0
+                ? compactReportCurrency.format(stats.highest.total)
+                : 'N/A'
+            }
+            hint={
+              stats.highest && stats.highest.total > 0
+                ? formatShortDate(stats.highest.date)
+                : undefined
+            }
+          />
+          <CalendarStat
+            label="Average daily"
+            value={
+              stats.spent > 0
+                ? compactReportCurrency.format(stats.averageDaily)
+                : 'N/A'
+            }
+            hint={
+              stats.spent > 0 ? `Across ${stats.elapsedDays} ${stats.elapsedDays === 1 ? 'day' : 'days'}` : undefined
+            }
+          />
+          <CalendarStat
+            label="No-spend days"
+            value={
+              stats.elapsedDays > 0 ? String(stats.noSpendDays) : 'N/A'
+            }
+            hint={
+              stats.elapsedDays > 0
+                ? `Of ${stats.elapsedDays} so far`
+                : undefined
+            }
+          />
+        </div>
+      )}
 
       {loading ? (
         <CalendarGridSkeleton />
@@ -353,7 +318,7 @@ export function DailySpendingCalendarSection({
         <CalendarNotice
           icon={AlertTriangle}
           title="Daily spending is unavailable"
-          description="The rest of this report is still accurate. Reload to try the calendar again."
+          description="Reload to try the calendar again."
         />
       ) : calendar.totalSpent <= 0 ? (
         <CalendarNotice
@@ -362,9 +327,9 @@ export function DailySpendingCalendarSection({
           description="Every day is clear. Expenses will fill the calendar as you record them."
         />
       ) : (
-        <div className="grid min-w-0 gap-6 xl:grid-cols-5">
-          <div className="min-w-0 xl:col-span-3">
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+        <div className="dash-spending">
+          <div className="dash-month">
+            <div className="dash-days grid grid-cols-7">
               {weekdays.map((weekday) => (
                 <span
                   key={weekday}
@@ -381,14 +346,18 @@ export function DailySpendingCalendarSection({
 
                 const selected = cell.date === activeSelection
                 const isToday = cell.date === today
+                const shortAmount = microReportCurrency.format(cell.total)
 
                 return (
                   <button
                     key={cell.date}
                     type="button"
-                    onClick={event => { selectedButtonRef.current = event.currentTarget; toggleDay(cell.date) }}
+                    onClick={event => {
+                      selectedButtonRef.current = event.currentTarget
+                      toggleDay(cell.date)
+                    }}
                     disabled={cell.date > today}
-                    className={`calendar-day flex min-h-12 min-w-0 flex-col items-start justify-between rounded-xl p-1.5 text-left sm:min-h-16 sm:p-2 ${getIntensity(
+                    className={`calendar-day flex min-w-0 flex-col ${getIntensity(
                       cell.total,
                       calendar.maxDailyTotal,
                     )} ${
@@ -399,49 +368,47 @@ export function DailySpendingCalendarSection({
                           : ''
                     } disabled:cursor-not-allowed disabled:bg-transparent disabled:text-slate-600 disabled:ring-0 dark:disabled:text-slate-400`}
                     aria-label={getCellLabel(cell)}
+                    aria-current={isToday ? 'date' : undefined}
                     aria-pressed={selected}
                   >
-                    <span className="font-geist-mono tabular-nums text-xs font-medium leading-none">
+                    <span className="leading-none">
                       {cell.day}
                     </span>
-                    {cell.total > 0 ? (
+                    {cell.total > 0 && (
                       <>
-                        {/* Compact notation below `sm`, where a cell is about
-                            36px wide and the full amount does not fit. */}
-                        <span className="w-full truncate font-geist-mono tabular-nums text-[10px] font-medium leading-none sm:hidden">
-                          {microReportCurrency.format(cell.total)}
-                        </span>
-                        <span className="hidden w-full truncate font-geist-mono tabular-nums text-[10px] font-medium leading-none sm:block">
+                        <span className="dash-day-amount" aria-hidden="true">
                           {compactReportCurrency.format(cell.total)}
                         </span>
+                        {shortAmount.length <= 5 && (
+                          <span className="dash-day-short" aria-hidden="true">{shortAmount}</span>
+                        )}
                       </>
-                    ) : null}
+                    )}
                   </button>
                 )
               })}
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                Less
-              </span>
-              <span className="flex items-center gap-1" aria-hidden="true">
-                <span className={`h-3 w-3 rounded-sm ${quietStep}`} />
-                {intensitySteps.map((step) => (
-                  <span key={step} className={`h-3 w-3 rounded-sm ${step}`} />
-                ))}
-              </span>
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                More
-              </span>
+            <div className="dash-guide">
+              <p className="dash-hint">Select a day to see transactions.</p>
+              <div className="dash-legend flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                  Less
+                </span>
+                <span className="flex items-center gap-1" aria-hidden="true">
+                  <span className={`h-3 w-3 rounded-sm ${quietStep}`} />
+                  {intensitySteps.map((step) => (
+                    <span key={step} className={`h-3 w-3 rounded-sm ${step}`} />
+                  ))}
+                </span>
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                  More
+                </span>
+              </div>
             </div>
           </div>
 
-          {selectedDay ? (
-            <DayDetailPanel day={selectedDay} onClose={closeDay} />
-          ) : (
-            <DayDetailPlaceholder />
-          )}
+          {selectedDay && <DayDetailPanel day={selectedDay} onClose={closeDay} />}
         </div>
       )}
     </article>

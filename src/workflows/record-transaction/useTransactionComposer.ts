@@ -95,6 +95,12 @@ export function useTransactionComposer(
     categories,
     categoriesError: categoriesQuery.error,
     accountsError: accountsQuery.error,
+    retryOptions: (accountsQuery.isLoadingError || categoriesQuery.isLoadingError)
+      ? () => {
+          if (accountsQuery.isLoadingError) void accountsQuery.refetch()
+          if (categoriesQuery.isLoadingError) void categoriesQuery.refetch()
+        }
+      : undefined,
     createTransaction,
     creating: createMutation.isPending,
     lentAccounts,

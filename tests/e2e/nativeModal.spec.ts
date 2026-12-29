@@ -108,7 +108,11 @@ test('surfaces an unoccluded error toast above the open native dialog when Add P
   await openDebtAction(page.getByRole('row', { name: 'Debt: Atome' }), 'Add purchase')
   const dialog = page.getByRole('dialog', { name: /Add Purchase: Atome/i })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByLabel('Purchase Amount (PHP)')).toBeFocused()
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    await expect(dialog.locator('.modal-panel')).toBeFocused()
+  } else {
+    await expect(dialog.getByLabel('Purchase Amount (PHP)')).toBeFocused()
+  }
   expect(await page.evaluate(() => document.getElementById('root')?.hasAttribute('inert') ?? false)).toBe(false)
 
   await dialog.getByLabel('Purchase Amount (PHP)').fill('50')

@@ -1,4 +1,4 @@
-import { fieldError, fieldLabel } from '@/shared/ui'
+import { fieldError } from '@/shared/ui'
 import { toDateInputValue } from '@/shared/lib/date'
 
 type DateChipsProps = {
@@ -25,8 +25,8 @@ export function DateChips({ error, errorId, onChange, value }: DateChipsProps) {
   const custom = value !== today && value !== yesterday
 
   return (
-    <div className="min-w-0 space-y-2">
-      <label htmlFor="transaction-date" className={`${fieldLabel} ml-1 block`}>
+    <div className="txn-area-date txn-field">
+      <label htmlFor="transaction-date" className="txn-label">
         Date
       </label>
       <div className="txn-date-row">
@@ -52,13 +52,13 @@ export function DateChips({ error, errorId, onChange, value }: DateChipsProps) {
             type="date"
             value={value}
             data-custom={custom ? 'true' : undefined}
-            className="txn-date-input"
+            className="txn-date-input txn-input"
             onChange={(event) => onChange(event.target.value)}
           />
         </span>
       </div>
       {error ? (
-        <p id={errorId} className={`ml-1 ${fieldError}`}>
+        <p id={errorId} role="alert" className={fieldError}>
           {error}
         </p>
       ) : null}

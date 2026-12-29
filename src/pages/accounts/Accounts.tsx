@@ -1,19 +1,9 @@
-import {
-  FaBorderAll,
-  FaBuildingColumns,
-  FaHandHoldingDollar,
-  FaMoneyBillWave,
-  FaWallet,
-} from 'react-icons/fa6'
 import { ChevronDown, Plus, Search, UsersRound } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { AppButton } from '@/shared/ui/Button'
-import { PageHeader } from '@/shared/ui/PageHeader'
-import { fieldInput } from '@/shared/ui/fieldStyles'
-import { surface, textMuted } from '@/shared/ui/surfaces'
-import { accountChoice, accountChoiceActive, accountChoiceIdle } from '@/features/accounts'
+import '@/styles/finance.css'
+import './accounts.css'
 import { useAccountsData } from '@/workflows/account-management/useAccountsData'
 import { useArchivedAccountsData } from '@/workflows/account-management/useArchivedAccountsData'
 import { useAccountMembership } from '@/features/shared-accounts'
@@ -37,15 +27,14 @@ import type { Account, AccountCreateValues, AccountUpdateValues } from '@/featur
 type AccountTab = 'all' | 'cards' | 'wallets' | 'cash' | 'lent'
 
 const tabs: Array<{
-  icon: typeof FaBorderAll
   id: AccountTab
   label: string
 }> = [
-  { id: 'all', label: 'All', icon: FaBorderAll },
-  { id: 'cards', label: 'Cards', icon: FaBuildingColumns },
-  { id: 'wallets', label: 'E-Wallet', icon: FaWallet },
-  { id: 'cash', label: 'Cash', icon: FaMoneyBillWave },
-  { id: 'lent', label: 'Lent', icon: FaHandHoldingDollar },
+  { id: 'all', label: 'All' },
+  { id: 'cards', label: 'Cards' },
+  { id: 'wallets', label: 'E-Wallet' },
+  { id: 'cash', label: 'Cash' },
+  { id: 'lent', label: 'Lent' },
 ]
 
 const getTabFromUrl = (value: string | null): AccountTab =>
@@ -187,11 +176,16 @@ export default function Accounts() {
   }, [])
 
   if (unavailable) return <OfflineDataState />
-  if (loading) {
+  if (loading) return <AccountsSkeleton />
+  if (error && !hasLoadedData) {
     return (
-      <>
-        <AccountsSkeleton />
-      </>
+      <div className="accounts-design font-geist">
+        <h1>My Accounts</h1>
+        <section className="account-error" role="alert">
+          <p>We couldn’t load your accounts.</p>
+          <button type="button" onClick={() => reload()}>Try again</button>
+        </section>
+      </div>
     )
   }
 
@@ -305,7 +299,9 @@ export default function Accounts() {
 
     const confirmed = await alerts.confirmDelete(
       'Shared Account',
-      `Leave "${account.name}"? You'll lose access until re-invited.`,
+      `You’ll lose access to “${account.name}” until the owner invites you again.`,
+      'Leave account',
+      'Leave shared account?',
     )
 
     if (!confirmed) {
@@ -346,7 +342,8 @@ export default function Accounts() {
   const handleDeleteArchived = async (account: Account) => {
     const confirmed = await alerts.confirmDelete(
       'Archived Account',
-      `Permanently delete "${account.name}"? This removes the account record and cannot be undone.`,
+      `This permanently removes the account record for “${account.name}”. You can’t undo this action.`,
+      'Delete account',
     )
 
     if (!confirmed) {
@@ -367,26 +364,16 @@ export default function Accounts() {
 
   return (
     <>
-      <div className="accounts-design space-y-6 font-geist sm:space-y-8 motion-reduce:[&_button]:transform-none motion-reduce:[&_button]:transition-none motion-reduce:[&_.animate-fade-in]:animate-none">
-        <PageHeader
-          title="My Accounts"
-          description="Track cards, wallets, cash, and lent money from one responsive command center."
-          actions={
-            <>
-              <AppButton type="button" onClick={openWizard} className="min-w-0 whitespace-normal">
-                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0">Add account</span>
-              </AppButton>
-              <AppButton type="button" variant="secondary" onClick={() => setJoinModalOpen(true)} className="min-w-0 whitespace-normal">
-                <UsersRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0">Join account</span>
-              </AppButton>
-            </>
+      <div
+        className="accounts-design font-geist"
+        onFocus={event => {
+          if (event.target.matches('button:focus-visible, input:focus-visible')) {
+            event.target.scrollIntoView?.({ block: 'nearest', behavior: 'instant' })
           }
-          className="flex-col sm:flex-col sm:items-stretch xl:flex-row xl:items-end [&_h1]:break-words [&_h1]:text-wrap [&>div:last-child]:min-w-0"
-        />
-
-        <section className="space-y-4">
+        }}
+      >
+        <h1>My Accounts</h1>
+        <section className="account-overview" aria-label="Account overview">
           <TotalBalanceSection
             cardCount={accountCounts.cards}
             cashCount={accountCounts.cash}
@@ -398,64 +385,54 @@ export default function Accounts() {
           />
 
           <CategoryBalanceCards
+            counts={{ card: accountCounts.cards, wallet: accountCounts.wallets, cash: accountCounts.cash, lent: accountCounts.lent }}
             bankBalance={bankBalance}
             cashBalance={cashBalance}
             lentBalance={lentBalance}
             loading={loading}
             walletBalance={walletBalance}
           />
-        </section>
-
-        <section className={`${surface} min-w-0 p-4`}>
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex min-w-0 flex-wrap gap-2">
-              {tabs.map((tab) => {
-                const Icon = tab.icon
-                const active = activeTab === tab.id
-
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => handleTabChange(tab.id)}
-                    aria-pressed={active}
-                    className={`${accountChoice} flex items-center justify-center gap-2 ${active ? accountChoiceActive : accountChoiceIdle}`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0 break-words">{tab.label}</span>
-                    <span
-                      className={`flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-2 text-[10px] ${
-                        active
-                          ? 'bg-pink-800 text-white'
-                          : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300'
-                      }`}
-                    >
-                      {tabCounts[tab.id]}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-
-            <div className="relative w-full xl:w-80">
-              <Search
-                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400"
-                aria-hidden="true"
-              />
-              <label htmlFor="account-search" className="sr-only">Search accounts</label>
-              <input
-                id="account-search"
-                type="search"
-                placeholder="Search accounts"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                className={fieldInput(false, "pl-11")}
-              />
-            </div>
+          <div className="account-actions">
+            <button type="button" onClick={openWizard}>
+              <Plus size={18} aria-hidden="true" />
+              Add account
+            </button>
+            <button type="button" onClick={() => setJoinModalOpen(true)}>
+              <UsersRound size={18} aria-hidden="true" />
+              Join account
+            </button>
           </div>
         </section>
 
-        <div key={activeTab} className="animate-fade-in">
+        <section className="account-tools" aria-label="Find accounts">
+          <label className="account-search">
+            <Search size={18} aria-hidden="true" />
+            <span className="sr-only">Search accounts</span>
+            <input
+              id="account-search"
+              autoComplete="off"
+              name="search"
+              type="search"
+              placeholder="Search accounts"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </label>
+          <div className="account-filters" role="group" aria-label="Account type">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleTabChange(tab.id)}
+                aria-pressed={activeTab === tab.id}
+              >
+                {tab.label} <span>{tabCounts[tab.id]}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <div key={activeTab}>
           {activeTab === 'all' ? (
             <AccountsListSection
               accounts={allFilteredAccounts}
@@ -464,7 +441,7 @@ export default function Accounts() {
               emptyDescription={
                 hiddenAccounts.length > 0 && !searchQuery.trim()
                   ? 'Expand Hidden accounts below to view or unhide them.'
-                  : 'Add your first card, digital wallet, or cash balance to start tracking.'
+                  : searchQuery.trim() ? 'Try another name or account type.' : 'Add your first card, digital wallet, or cash balance to start tracking.'
               }
               emptyTitle={
                 hiddenAccounts.length > 0 && !searchQuery.trim()
@@ -543,17 +520,17 @@ export default function Accounts() {
         </div>
 
         {hiddenAccounts.length > 0 ? (
-          <section className={`${surface} min-w-0 p-4`}>
+          <section className="account-disclosure">
             <button
               type="button"
               aria-expanded={showHidden}
               aria-controls="hidden-accounts"
               onClick={() => setShowHidden((value) => !value)}
-              className={`${accountChoice} ${textMuted} flex w-full items-center justify-between gap-3 text-left`}
+              className="account-disclosure-button"
             >
               <span>Hidden accounts ({hiddenAccounts.length})</span>
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${showHidden ? 'rotate-180' : ''}`}
+                className={`h-4 w-4 motion-safe:transition-transform ${showHidden ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
             </button>
@@ -575,17 +552,17 @@ export default function Accounts() {
         ) : null}
 
         {archivedAccounts.length > 0 ? (
-          <section className={`${surface} min-w-0 p-4`}>
+          <section className="account-disclosure">
             <button
               type="button"
               aria-expanded={showArchived}
               aria-controls="archived-accounts"
               onClick={() => setShowArchived((value) => !value)}
-              className={`${accountChoice} ${textMuted} flex w-full items-center justify-between gap-3 text-left`}
+              className="account-disclosure-button"
             >
               <span>Archived accounts ({archivedAccounts.length})</span>
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${showArchived ? 'rotate-180' : ''}`}
+                className={`h-4 w-4 motion-safe:transition-transform ${showArchived ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
             </button>

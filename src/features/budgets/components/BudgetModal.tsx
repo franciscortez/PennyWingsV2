@@ -1,5 +1,6 @@
-import { fieldInput, fieldLabel } from '@/shared/ui/fieldStyles'
-import { MoneyInput } from '@/shared/ui/MoneyInput'
+import { fieldLabel } from '@/shared/ui/fieldStyles'
+import { MonitoringChoices, PlanAmount } from '@/shared/ui/MonitoringFields'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { useState, type FormEvent } from 'react'
 
 import {
@@ -76,71 +77,20 @@ export function BudgetModal({
       title={mode === 'edit' ? 'Edit budget' : 'New budget'}
       onClose={onClose}
     >
-      <form id={formId} onSubmit={handleSubmit} className="space-y-5">
+      <form id={formId} onSubmit={handleSubmit} className="plan-form space-y-5">
+        <PlanAmount id="budget-limit" label="Limit" value={limitAmount} onChange={setLimitAmount} />
         <div>
-          <label
-            htmlFor="budget-category"
-            className={`mb-2 block ${fieldLabel}`}
-          >
-            Category
-          </label>
-          <select
-            id="budget-category"
-              name="budget-category"
-              autoComplete="off"
-            value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
-            className={fieldInput(false, "min-w-0")}
-          >
-            <option value="" className="dark:bg-slate-900">Choose expense category</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id} className="dark:bg-slate-900">
-                {category.name}
-              </option>
-            ))}
-          </select>
+          <p className={`mb-2 ${fieldLabel}`}>Period</p>
+          <SegmentedControl label="Period" options={periodOptions} value={period} onChange={setPeriod} />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="budget-limit"
-              className={`mb-2 block ${fieldLabel}`}
-            >
-              Limit
-            </label>
-            <MoneyInput
-              id="budget-limit"
-              name="budget-limit"
-              autoComplete="off"
-              value={limitAmount}
-              onValueChange={setLimitAmount}
-              className={fieldInput(false, "min-w-0")}
-              placeholder="0.00"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="budget-period"
-              className={`mb-2 block ${fieldLabel}`}
-            >
-              Period
-            </label>
-            <select
-              id="budget-period"
-              name="budget-period"
-              autoComplete="off"
-              value={period}
-              onChange={(event) => setPeriod(event.target.value as BudgetPeriod)}
-              className={fieldInput(false, "min-w-0")}
-            >
-              {periodOptions.map((option) => (
-                <option key={option.value} value={option.value} className="dark:bg-slate-900">
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <MonitoringChoices
+          id="budget-category"
+          label="Category"
+          searchLabel="Search categories"
+          value={categoryId}
+          options={categories.map(category => ({ value: category.id, label: category.name }))}
+          onChange={setCategoryId}
+        />
       </form>
     </ModalShell>
   )

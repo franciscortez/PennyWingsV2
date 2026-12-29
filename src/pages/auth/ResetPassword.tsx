@@ -50,7 +50,7 @@ export default function ResetPassword() {
       backTo="/login"
       backLabel="Back to sign in"
     >
-      <form className="space-y-5" onSubmit={handleSubmit}>
+      <form aria-labelledby="auth-title" onSubmit={handleSubmit}>
         <PasswordInput
           id="reset-password"
           label="New password"
@@ -75,9 +75,9 @@ export default function ResetPassword() {
         </button>
       </form>
 
-      <p className="mt-8 text-sm text-slate-600">
+      <p className="auth-switch">
         Password already updated?{' '}
-        <Link to="/login" className={`${textLink} inline-flex min-h-6 items-center`}>
+        <Link to="/login" className={`inline-flex items-center ${textLink}`}>
           Sign in
         </Link>
       </p>

@@ -1,0 +1,165 @@
+.desktop-sidebar {
+  --rail-line: var(--color-slate-200);
+  --rail-ink: var(--color-slate-600);
+  --rail-strong: var(--color-slate-950);
+  --rail-accent: var(--color-pink-800);
+  --rail-selected: var(--color-pink-50);
+  --rail-hover: var(--color-slate-100);
+  width: var(--sidebar-width, 96px);
+  background: var(--color-white);
+  border-right: 1px solid var(--rail-line);
+  padding: var(--mobile-safe-top) 0 var(--mobile-safe-bottom) var(--mobile-safe-left);
+  overflow-wrap: anywhere;
+}
+
+.dark .desktop-sidebar {
+  --rail-line: var(--color-slate-800);
+  --rail-ink: var(--color-slate-300);
+  --rail-strong: var(--color-slate-50);
+  --rail-accent: var(--color-pink-300);
+  --rail-selected: color-mix(in srgb, var(--color-pink-900) 32%, var(--color-slate-900));
+  --rail-hover: var(--color-slate-800);
+  background: var(--color-slate-950);
+}
+
+.rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 16px 12px;
+  flex-shrink: 0;
+}
+
+.desktop-sidebar[data-expanded="true"] .rail-header { justify-content: space-between; }
+
+.rail-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+  scrollbar-width: thin;
+}
+
+.rail-links, .rail-footer {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 12px 16px;
+}
+
+.rail-links { flex: 1 0 auto; }
+.rail-footer { flex-shrink: 0; padding-bottom: 16px; }
+
+.rail-links > :nth-child(5)::before, .rail-footer::before {
+  content: "";
+  display: block;
+  margin: 10px 10px 14px;
+  height: 1px;
+  background: var(--rail-line);
+}
+
+.desktop-sidebar :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  min-width: 44px;
+  border-radius: 14px;
+  padding: 10px 14px;
+  color: var(--rail-ink);
+  font-size: .9375rem;
+  line-height: 1.4;
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  scale: none;
+  transition: none;
+}
+
+.desktop-sidebar svg { flex-shrink: 0; }
+.desktop-sidebar button svg { width: 21px; height: 21px; }
+.desktop-sidebar button span { overflow: visible; white-space: normal; }
+
+.desktop-sidebar .rail-brand {
+  min-width: 0;
+  gap: 8px;
+  padding: 0 4px;
+  color: var(--rail-accent);
+  font-weight: 650;
+  letter-spacing: -.035em;
+  font-size: min(1.1875rem, 25px);
+  line-height: 1.15;
+}
+
+.rail-mark { width: 32px; height: 32px; flex-shrink: 0; }
+
+.desktop-sidebar .rail-toggle {
+  width: 44px;
+  height: auto;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+.desktop-sidebar[data-expanded="false"] :is(a, button) {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.desktop-sidebar .rail-link[aria-current="page"] {
+  background: var(--rail-selected);
+  color: var(--rail-accent);
+  font-weight: 650;
+}
+
+.desktop-sidebar .rail-profile { padding: 8px 10px; color: var(--rail-strong); font-weight: 600; }
+.rail-identity { display: grid; min-width: 0; gap: 2px; }
+.rail-email { font-weight: 400; font-size: .8125rem; color: var(--rail-ink); }
+
+.rail-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  color: var(--rail-accent);
+  background: var(--rail-selected);
+  font-size: 15px;
+}
+
+.rail-placeholder { width: 100%; height: 100%; background: var(--rail-line); }
+
+.desktop-sidebar .rail-exit { color: var(--color-red-700); }
+.dark .desktop-sidebar .rail-exit { color: var(--color-red-300); }
+
+.desktop-sidebar :is(button, a):focus-visible {
+  outline: 2px solid var(--rail-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .desktop-sidebar :is(a, button):hover { background: var(--rail-hover); }
+  .desktop-sidebar .rail-link[aria-current="page"]:hover { background: var(--rail-selected); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-sidebar :is(a, button) { transition: transform 130ms ease-out; }
+  .desktop-sidebar :is(a, button):active { transform: scale(.97); }
+}
+
+@media (max-height: 44rem) {
+  .rail-header { padding-block: 8px; }
+  .rail-links, .rail-footer { padding-block: 6px; gap: 2px; }
+}
+
+@media (forced-colors: active) {
+  .desktop-sidebar [aria-current="page"] { outline: 2px solid Highlight; outline-offset: -4px; }
+}

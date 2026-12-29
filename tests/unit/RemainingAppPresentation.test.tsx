@@ -64,9 +64,13 @@ describe('remaining app presentation contracts', () => {
   it.each(['weekly', 'monthly', 'yearly'])('preserves %s budget payload and existing IDs', async period => {
     const submit = vi.fn().mockResolvedValue(true)
     render(<BudgetModal budget={null} categories={[category]} mode="create" saving={false} onClose={vi.fn()} onSubmit={submit} />)
-    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'category' } })
+    const choice = screen.getByRole('radio', { name: category.name })
+    fireEvent.click(choice)
+    expect(choice).toBeChecked()
     fireEvent.change(screen.getByLabelText('Limit'), { target: { value: '123.45' } })
-    fireEvent.change(screen.getByLabelText('Period'), { target: { value: period } })
+    const frequency = screen.getByRole('radio', { name: new RegExp(period, 'i') })
+    fireEvent.click(frequency)
+    expect(frequency).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Create budget' }))
     await waitFor(() => expect(submit).toHaveBeenCalledWith({ categoryId: 'category', limitAmount: 123.45, period }))
   })
@@ -156,7 +160,7 @@ describe('remaining app presentation contracts', () => {
   it('preserves Google confirmation before reauthentication', async () => {
     mocks.google = true; render(<MemoryRouter><DangerSection googleReauthenticationComplete={false} onGoogleReauthenticationHandled={vi.fn()} /></MemoryRouter>)
     fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
-    await waitFor(() => expect(mocks.confirmDelete).toHaveBeenCalledWith('Verify with Google', expect.any(String)))
+    await waitFor(() => expect(mocks.confirmDelete).toHaveBeenCalledWith('Verify with Google', expect.any(String), 'Continue to Google', 'Verify with Google?'))
     expect(mocks.reauthenticate).not.toHaveBeenCalled(); expect(mocks.deleteAccount).not.toHaveBeenCalled()
   })
   it('consumes verified Google return once and retains final confirmation', async () => {

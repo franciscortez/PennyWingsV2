@@ -33,7 +33,7 @@ export default defineConfig({
     {
       name: 'Mobile Safari',
       use: { ...devices['iPhone 13'] },
-      testMatch: /.*(?:auth|tapTargets|mobileExperience|offlineExperience|routeTransition|modalFocus|transactionModalOverflow|mobileNavigation|mobilePrimaryAction|quickAddTransaction|pwa|dailySpendingCalendar|dashboardDesign|activityDesign|accountsDesign|remainingAppDesign|debts)\.spec\.ts/,
+      testMatch: /.*(?:auth|tapTargets|mobileExperience|offlineExperience|routeTransition|modalFocus|transactionModalOverflow|mobileNavigation|mobilePrimaryAction|quickAddTransaction|detailsDesign|deletionDesign|authDesign|publicDesign|entryDesign|pickersDesign|pwa|dailySpendingCalendar|dashboardDesign|activityDesign|accountsDesign|reportsDesign|monitoringDesign|debtsDesign|profileDesign|moreDesign|mobileTabsDesign|remainingAppDesign|debts)\.spec\.ts/,
     },
   ],
   webServer: {

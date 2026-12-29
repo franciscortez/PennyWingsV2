@@ -90,11 +90,11 @@ test('Monitoring keeps URL tabs, edit payloads, delete cancellation and deletion
   expect(requests.find(r => r.table === 'budgets' && r.method === 'PATCH')?.body).toMatchObject({ category_id: 'cat-2', limit_amount: 123.45, period: 'monthly' })
   await page.getByRole('button', { name: 'Delete budget' }).click(); await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   expect(requests.filter(r => r.method === 'DELETE')).toHaveLength(0)
-  await page.getByRole('button', { name: 'Delete budget' }).click(); await page.getByRole('button', { name: 'Yes, Delete It' }).click()
+  await page.getByRole('button', { name: 'Delete budget' }).click(); await page.locator('.swal2-popup').getByRole('button', { name: 'Delete budget', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'No budgets yet' })).toBeVisible()
   expect(requests.filter(r => r.method === 'DELETE')).toHaveLength(1)
   await page.getByRole('button', { name: 'Goals', exact: true }).click()
-  await page.getByRole('button', { name: 'Delete goal' }).click(); await page.getByRole('button', { name: 'Yes, Delete It' }).click()
+  await page.getByRole('button', { name: 'Delete goal' }).click(); await page.locator('.swal2-popup').getByRole('button', { name: 'Delete goal', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'No goals yet' })).toBeVisible()
   expect(requests.filter(r => r.method === 'DELETE')).toHaveLength(2)
 })
@@ -103,7 +103,12 @@ test('Monitoring creates budget and manual or linked goals with original payload
   const { requests } = await setupRemainingMocks(page, { empty: true })
   await page.goto('/monitoring')
   await page.getByRole('button', { name: 'New budget', exact: true }).first().click()
-  await page.getByLabel('Category').selectOption('cat-2'); await page.getByLabel('Limit').fill('87.65'); await page.getByLabel('Period').selectOption('weekly')
+  const budget = page.getByRole('dialog', { name: 'New budget' })
+  await expect(budget.locator('select')).toHaveCount(0)
+  await budget.getByRole('radio', { name: 'Groceries' }).check()
+  await budget.getByLabel('Limit').fill('87.65')
+  await budget.getByRole('radio', { name: 'Weekly' }).click()
+  await expect(budget.getByRole('radio', { name: 'Weekly' })).toBeChecked()
   await page.getByRole('button', { name: 'Create budget', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
   expect(requests.find(r => r.table === 'budgets' && r.method === 'POST')?.body).toMatchObject({ category_id: 'cat-2', limit_amount: 87.65, period: 'weekly', user_id: 'test-user-id' })
@@ -111,7 +116,10 @@ test('Monitoring creates budget and manual or linked goals with original payload
   for (const linked of [false, true]) {
     await page.getByRole('button', { name: 'New goal', exact: true }).first().click()
     await page.getByLabel('Goal name').fill(linked ? 'Linked goal' : 'Manual goal'); await page.getByLabel('Target', { exact: true }).fill('999.37')
-    if (linked) await page.getByLabel('Tracking source').selectOption('card:card-1')
+    const goal = page.getByRole('dialog', { name: 'New goal' })
+    await expect(goal.locator('select')).toHaveCount(0)
+    await expect(goal.getByRole('radio', { name: 'Manual saved amount' })).toBeChecked()
+    if (linked) await goal.getByRole('radio', { name: /BDO Debit/ }).check()
     await page.getByRole('button', { name: 'Create goal', exact: true }).click(); await expect(page.getByRole('dialog')).toBeHidden()
   }
   expect(requests.filter(r => r.table === 'goals' && r.method === 'POST').map(r => r.body)).toEqual([
@@ -244,4 +252,36 @@ test('parent epic audit records shared gaps without expanding fixes', async ({ p
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   }
   await testInfo.attach('parent-72-audit', { body: JSON.stringify(results, null, 2), contentType: 'application/json' })
+})
+
+test('Monitoring category search keeps a selected budget and its amount when filtered', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const { requests } = await setupRemainingMocks(page, { empty: true })
+  const categories = Array.from({ length: 12 }, (_, index) => ({
+    id: `cat-${index}`,
+    name: index === 11 ? '旅行 Travel' : `Expense ${index}`,
+    type: 'expense',
+    color: null,
+    icon: null,
+  }))
+  await page.route('**/rest/v1/categories*', route => route.fulfill({ json: categories }))
+  await page.goto('/monitoring')
+  await page.locator('main header').getByRole('button', { name: 'New budget' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New budget' })
+  const filter = dialog.getByRole('searchbox', { name: 'Search categories' })
+  await dialog.getByLabel('Limit').fill('12345.67')
+  await filter.fill('travel')
+  await filter.press('Enter')
+  await dialog.getByRole('radio', { name: '旅行 Travel' }).check()
+  await filter.fill('missing')
+  await expect(dialog.getByText('No matches. Try another name.')).toBeVisible()
+  await filter.press('Escape')
+  await expect(filter).toHaveValue('')
+  await expect(dialog.getByRole('radio', { name: '旅行 Travel' })).toBeChecked()
+  await expect(dialog.getByLabel('Limit')).toHaveValue('12,345.67')
+  await dialog.getByRole('button', { name: 'Create budget' }).click()
+  await expect(dialog).toBeHidden()
+  expect(requests.filter(row => row.table === 'budgets' && row.method === 'POST').map(row => row.body)).toEqual([
+    expect.objectContaining({ category_id: 'cat-11', limit_amount: 12345.67 }),
+  ])
 })

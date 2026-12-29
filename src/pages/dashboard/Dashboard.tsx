@@ -1,4 +1,6 @@
 
+import '@/styles/finance.css'
+import './dashboard.css'
 import { useAuth } from '@/features/auth'
 import { OfflineDataState } from '@/shared/ui/OfflineDataState'
 import { useUnavailableOfflineData } from '@/shared/hooks/useUnavailableOfflineData'
@@ -42,11 +44,17 @@ export default function Dashboard() {
   const unavailable = useUnavailableOfflineData(hasLoadedData)
 
   if (unavailable) return <OfflineDataState />
-  if (loading) {
+  if (loading) return <DashboardSkeleton />
+  if (error && !hasLoadedData) {
     return (
-      <>
-        <DashboardSkeleton />
-      </>
+      <div className="dashboard-design">
+        <DashboardHeader />
+        <section className="dash-failure" role="alert">
+          <h2>Your balances are unavailable</h2>
+          <p>Check your connection and reload to try again.</p>
+          <button type="button" onClick={() => window.location.reload()}>Reload dashboard</button>
+        </section>
+      </div>
     )
   }
 
@@ -58,13 +66,19 @@ export default function Dashboard() {
             100,
         )
       : 0
-  const profileLabel = profile?.full_name ?? user?.email ?? 'PennyWings User'
+  const profileLabel = profile?.full_name?.trim() || user?.email || 'PennyWings User'
 
   return (
-    <>
-      <div className="dashboard-design space-y-6 lg:space-y-8">
-        <DashboardHeader />
-
+    <div className="dashboard-design">
+      <DashboardHeader />
+      <div
+        className="dash-layout"
+        onFocus={event => {
+          if (event.target.matches(':focus-visible')) {
+            event.target.scrollIntoView?.({ block: 'nearest', behavior: 'instant' })
+          }
+        }}
+      >
         <CardsSection
           loading={loading}
           monthlyStats={monthlyStats}
@@ -86,6 +100,6 @@ export default function Dashboard() {
           transactionCount={transactions.length}
         />
       </div>
-    </>
+    </div>
   )
 }

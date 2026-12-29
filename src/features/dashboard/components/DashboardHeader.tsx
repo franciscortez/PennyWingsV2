@@ -1,14 +1,13 @@
-import { PageHeader } from '@/shared/ui/PageHeader'
-import { textMuted } from '@/shared/ui/surfaces'
 import { formatLongDate } from '@/shared/lib/date'
 
 export function DashboardHeader() {
   return (
-    <PageHeader title="My PennyWings" description="Every penny has wings, keep them flying in the right direction."
-      actions={<div className="min-w-0 sm:text-right">
-        <p className={`text-sm ${textMuted}`}>Current Date</p>
-        <p className="mt-1 text-base font-medium text-slate-950 dark:text-slate-100">{formatLongDate(new Date())}</p>
-      </div>}
-    />
+    <header className="dash-header">
+      <h1>
+        <img src="/pennywings-butterfly-transparent.png" alt="" width="32" height="32" />
+        My PennyWings
+      </h1>
+      <p>{formatLongDate(new Date())}</p>
+    </header>
   )
 }

@@ -1,0 +1,255 @@
+.dashboard-design {
+  --track: var(--color-slate-200);
+  container: dashboard / inline-size;
+}
+
+.dark .dashboard-design {
+  --track: var(--color-slate-700);
+}
+
+.dash-header, .dash-header h1, .dash-rate, .dash-calendar-title,
+.dash-progress a > div:first-child, .dash-summary article {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.dash-header {
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.dash-header h1 {
+  justify-content: start;
+  gap: 8px;
+  font-size: clamp(1.125rem, 1rem + .8cqi, 1.5rem);
+  color: var(--accent);
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+
+.dash-header img { width: 32px; height: 32px; object-fit: contain; }
+
+.dash-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dash-layout > *, .dash-failure {
+  min-width: 0;
+  background: var(--paper);
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--muted) 15%, var(--paper));
+  padding: var(--pad);
+}
+
+.dash-overview {
+  background: var(--tint);
+  border-color: transparent;
+  container-type: inline-size;
+}
+
+.dash-overview h2, .dash-rate, .dash-flows > div > div,
+.dash-summary h2, .dash-calendar-title p, .dash-hint {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.dashboard-design .font-geist-mono { font-family: inherit; }
+
+[data-dashboard-balance] {
+  color: var(--accent);
+  font-size: clamp(1.875rem, 1.45rem + 4cqi, 2.875rem);
+  font-weight: 650;
+  letter-spacing: -.04em;
+  line-height: 1.18;
+  margin: 4px 0 22px;
+}
+
+[data-dashboard-balance].dash-long { font-size: clamp(1.375rem, 1rem + 3cqi, 2.125rem); }
+
+.dash-flows, .dash-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dash-flows > div > div, .dash-actions a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dash-flows > div > div { font-size: .8125rem; }
+.dash-flows svg, .dash-actions svg, .dash-progress svg { flex: none; width: 18px; height: 18px; }
+.dash-flows svg, .dash-rate strong { color: var(--accent); }
+.dash-flows > div:first-child svg { color: var(--positive); }
+.dash-flows p { margin-top: 3px; font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.dash-rate { margin: 16px 0; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
+.dash-rate strong { font-size: 1rem; }
+.dash-flows:has(.dash-long) { grid-template-columns: minmax(0, 1fr); }
+.dash-flows:has(.dash-long) > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; }
+.dash-calendar-title small { display: block; font-size: .8125rem; color: var(--muted); }
+.dash-actions a, .dash-failure button {
+  justify-content: center;
+  min-height: 46px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: .9375rem;
+  font-weight: 600;
+  color: var(--accent);
+  gap: 8px;
+}
+.dash-failure button { background: var(--tint); margin-top: 16px; padding-inline: 20px; }
+.dash-progress { padding-block: 6px; }
+.dash-progress a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding-block: 14px;
+  border-radius: 6px;
+}
+.dash-progress h2 { font-size: .9375rem; font-weight: 600; }
+.dash-progress span { font-size: .875rem; color: var(--muted); }
+.dash-progress svg { grid-area: 1 / 2 / 3; color: var(--muted); }
+.dash-progress [role="progressbar"] { height: 7px; background: var(--track); border-radius: 8px; }
+.dash-progress [role="progressbar"] div { height: 100%; border-radius: inherit; background: var(--accent); }
+.dash-progress a:last-child [role="progressbar"] div { background: var(--positive); }
+.dash-summary { display: grid; gap: 12px; }
+.dash-summary p { font-size: .9375rem; font-weight: 600; }
+
+.dashboard-design .dashboard-calendar { container: calendar / inline-size; padding: var(--pad); }
+.dash-calendar-title h2, .dash-failure h2 { font-weight: 650; font-size: 1.125rem; letter-spacing: -.025em; }
+.dash-calendar-title p span { color: var(--accent); font-weight: 600; }
+.dash-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 20px 0; }
+.dash-stat p { color: var(--muted); }
+.dash-stat p:nth-child(2) { color: inherit; font-size: 1.0625rem; }
+.dash-days { gap: 5px 4px; }
+.dash-days > span { color: var(--muted); }
+
+.dashboard-design .calendar-day {
+  container-type: inline-size;
+  justify-content: center;
+  align-items: center;
+  min-height: max(46px, 2rem);
+  gap: 4px;
+  border-radius: 10px;
+  padding: 4px 0;
+}
+.calendar-day > span:first-child { font-size: .9375rem; font-weight: 550; }
+.dash-day-short { display: none; font-size: .6875rem; font-weight: 500; line-height: 1.25; }
+.dash-day-amount { font-size: .75rem; line-height: 1.25; font-weight: 500; }
+.dash-guide { display: grid; justify-items: center; gap: 8px; margin-top: 18px; }
+.dash-month { display: flex; flex-direction: column; }
+.dash-hint { font-size: .8125rem; }
+@container calendar (max-width: 30rem) {
+  .dash-guide { order: -1; justify-items: start; margin: 0 0 18px; }
+}
+@media (min-width: 48rem) and (max-width: 82rem) {
+  .dashboard-design { padding-bottom: 68px; }
+}
+.dash-spending section { margin-top: 16px; }
+.dash-spending section > div:first-child > div { flex-basis: 0; }
+.dashboard-design :is(button, a, [tabindex]) {
+  scroll-margin-block: 16px calc(148px + env(safe-area-inset-bottom, 0px));
+}
+.dashboard-design :is(a, .dash-failure button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dash-actions a:hover, .dash-progress a:hover h2, .dash-failure button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .dashboard-design .calendar-day:enabled:hover > span:first-child { text-decoration: underline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-design :is(a, button) { transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-design :is(a, button):not(:focus-visible) { transition: transform 130ms cubic-bezier(.23,1,.32,1); }
+  .dashboard-design :is(a, button):not(:focus-visible):active { transform: scale(.97); }
+}
+@container dashboard (max-width: 30rem) {
+  .dashboard-design .dashboard-calendar { padding-inline: calc(var(--pad) - 6px); }
+  .dash-calendar-title, .dash-stats, .dash-guide { margin-inline: 6px; }
+}
+@container dashboard (min-width: 51rem) {
+  .dash-layout { grid-template-rows: auto auto 1fr; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; }
+  .dashboard-calendar { grid-area: 1 / 2 / 4; }
+  .dashboard-design .calendar-day { min-height: 64px; gap: 7px; }
+  .dash-days { gap: 8px; }
+  .dash-stats { margin-block: 24px; }
+  .dash-stat p:nth-child(2) { font-size: 1.25rem; }
+  .dash-calendar-title h2 { font-size: 1.25rem; }
+  .dash-summary { grid-column: 1; }
+}
+@container (max-width: 18rem) {
+  .dash-flows svg { display: none; }
+  .dash-flows > div > div { font-size: .75rem; }
+}
+@container (max-width: 15rem) {
+  .dash-flows, .dash-actions { grid-template-columns: minmax(0, 1fr); }
+  [data-dashboard-balance] { font-size: 1.25rem; }
+}
+@container calendar (max-width: 24rem) {
+  .dash-stats { gap: 12px; }
+}
+@container calendar (max-width: 19rem) {
+  .dash-stats { grid-template-columns: minmax(0, 1fr); }
+  .dash-stat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .dash-stat p:nth-child(2) { margin-left: auto; }
+  .dash-days > span { font-size: clamp(12px, 3.9cqi, .8125rem); }
+  .calendar-day > span:first-child { font-size: clamp(15px, .875rem, 22px); }
+}
+@container (max-width: 4.5rem) {
+  .dash-day-amount { display: none; }
+  .dash-day-short { display: block; }
+  .dash-day-amount:last-child { display: block; font-size: 0; width: 4px; height: 4px; background: currentColor; border-radius: 50%; }
+}
+@container (max-width: 2.55rem) {
+  .dash-day-short { font-size: 0; width: 4px; height: 4px; background: currentColor; border-radius: 50%; }
+}
+.dash-spending li { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+.dash-calendar-title p { text-align: end; }
+@container calendar (max-width: 19rem) {
+  .dash-calendar-title p { text-align: start; }
+  .dash-calendar-title small { display: inline; margin-inline-start: 8px; }
+}
+.dashboard-design :is(a, button) { touch-action: manipulation; }
+@media (width < 360px) {
+  .dashboard-design { margin-inline: calc(1px - 1rem); }
+  .dash-header, .dash-failure, .dash-layout > :not(.dashboard-calendar) { margin-inline: calc(1rem - 1px); }
+  .dashboard-design .dashboard-calendar {
+    padding-inline: 4px;
+    border-inline-color: transparent;
+    border-radius: 0;
+  }
+  .dash-calendar-title, .dash-stats, .dash-guide { margin-inline: 12px; }
+}
+@container calendar (width < 332px) {
+  .dashboard-design .dash-days { column-gap: 0; }
+  .dashboard-design .calendar-day {
+    border-inline: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .dashboard-design .calendar-day:is([aria-pressed="true"], :focus-visible) {
+    z-index: 1;
+    outline-offset: -1px;
+  }
+}
+@media (prefers-contrast: more) {
+  .dash-layout > *, .dash-actions a, .dash-failure button { border: 1px solid currentColor; }
+  .dashboard-design .calendar-day { outline: 1px solid currentColor; outline-offset: -3px; }
+  .dashboard-design .calendar-day:is(:focus-visible, [aria-pressed="true"]) { outline: 3px solid var(--accent); }
+}
+@media (forced-colors: active) {
+  .dash-progress [role="progressbar"] { outline: 1px solid CanvasText; }
+  .dash-progress [role="progressbar"] div { forced-color-adjust: none; background: Highlight; }
+}

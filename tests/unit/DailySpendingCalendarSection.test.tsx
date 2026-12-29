@@ -148,6 +148,8 @@ describe('DailySpendingCalendarSection', () => {
     expect(screen.getByRole('region')).toBeInTheDocument()
 
     fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.getByRole('region')).toHaveFocus()
+    fireEvent.keyDown(screen.getByRole('region'), { key: 'Escape' })
 
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
   })

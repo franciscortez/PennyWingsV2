@@ -16,7 +16,7 @@ import {
 import type { ReactNode } from 'react'
 import { AppButton } from '@/shared/ui/Button'
 import { FormattedFigure } from '@/shared/ui/FormattedFigure'
-import { surface, surfaceNested, textMuted } from '@/shared/ui/surfaces'
+import { surface, textMuted } from '@/shared/ui/surfaces'
 
 import { AccountFace } from '@/features/accounts/components/AccountFace'
 import type { Account, AccountKind } from '@/features/accounts/model/accounts.types'
@@ -64,7 +64,7 @@ export function AccountsListSection({
 }: AccountsListSectionProps) {
   if (loading) {
     return (
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
+      <div className="account-grid">
         {[1, 2, 3, 4, 5, 6].map((item) => (
           <div
             key={item}
@@ -94,9 +94,9 @@ export function AccountsListSection({
             : FaWallet
 
     return (
-      <div className={`${surface} px-6 py-16 text-center`}>
-        <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-[1.25rem] bg-pink-50 text-pink-700 dark:bg-slate-950 dark:text-pink-400">
-          <EmptyIcon className="h-10 w-10" aria-hidden="true" />
+      <div className="account-empty" role="status">
+        <div className="mb-3 flex justify-center text-pink-800 dark:text-pink-300">
+          <EmptyIcon className="h-7 w-7" aria-hidden="true" />
         </div>
         <p className="mb-2 text-lg font-semibold text-slate-950 dark:text-white">
           {emptyTitle}
@@ -109,7 +109,7 @@ export function AccountsListSection({
   }
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
+    <div className="account-grid">
       {accounts.map((account) => (
         <AccountCard
           key={`${account.kind}-${account.id}`}
@@ -176,142 +176,129 @@ function AccountCard({
   return (
     <article
       aria-label={account.name}
-      className={`${surface} flex w-full min-w-0 max-w-md flex-col overflow-hidden sm:max-w-96 ${
-        account.isHidden ? 'border-dashed opacity-90' : ''
-      }`}
+      className="account-item"
     >
-      <header className="space-y-2 px-5 pt-5">
-        <h3 className="break-words text-lg font-semibold tracking-tight text-slate-950 dark:text-white">{account.name}</h3>
+      <header>
+        <h3>{account.name}</h3>
         {accessBadge}
       </header>
-      <div className="p-3 pb-0 sm:p-4 sm:pb-0" data-account-artwork>
+      <div className="account-item-total">
+        <span className="sr-only">Current Balance</span>
+        <p data-account-balance>
+          <FormattedFigure value={currency.format(account.balance)} />
+        </p>
+      </div>
+      <div data-account-artwork>
         <AccountFace account={account} />
       </div>
 
-      <div className="flex flex-1 flex-col gap-5 p-3 sm:p-4">
-        <div className={`${surfaceNested} min-w-0 p-3 sm:p-4`}>
-          <div className="mb-1 flex items-center gap-2">
-            <FaMoneyBillWave
-              className="h-3.5 w-3.5 text-pink-700 dark:text-pink-400"
-              aria-hidden="true"
-            />
-            <span className={`text-sm ${textMuted}`}>
-              Current Balance
+      <footer className="account-footer">
+        <div>
+          {account.isHidden ? (
+            <span className="inline-flex items-center rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200">
+              Hidden
             </span>
-          </div>
-          <p className="text-xl font-semibold leading-snug sm:text-2xl text-slate-950 dark:text-white" data-account-balance>
-            <FormattedFigure value={currency.format(account.balance)} />
-          </p>
+          ) : (
+            <span className={`text-sm ${textMuted}`}>
+              {isDeleting ? 'Deleting' : account.isActive ? 'Active' : 'Inactive'}
+            </span>
+          )}
         </div>
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            {account.isHidden ? (
-              <span className="inline-flex items-center rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200">
-                Hidden
-              </span>
+        <div className="account-controls">
+          {archivedView && onRestore ? (
+            <IconButton
+              disabled={isDeleting || isRestoring}
+              label={`Restore ${account.name}`}
+              title="Restore account"
+              tone="blue"
+              onClick={() => onRestore(account)}
+            >
+              <FaRotateLeft className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+          ) : null}
+          {archivedView && onArchive ? (
+            <IconButton
+              disabled={isDeleting || isRestoring}
+              label={`Permanently delete ${account.name}`}
+              title="Permanently delete account"
+              tone="red"
+              onClick={() => onArchive(account)}
+            >
+              <FaTrashCan className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+          ) : null}
+          {!archivedView && isOwner && onShare && account.kind !== 'cash' && account.kind !== 'lent' ? (
+            <IconButton
+              disabled={isDeleting}
+              label={`Share ${account.name}`}
+              title="Share account"
+              tone="blue"
+              onClick={() => onShare(account)}
+            >
+              <FaShareNodes className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+          ) : null}
+          {!archivedView && isOwner && onEdit ? (
+            <IconButton
+              disabled={isDeleting}
+              label={`Edit ${account.name}`}
+              title="Edit account"
+              tone="pink"
+              onClick={() => onEdit(account)}
+            >
+              <FaPencil className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+          ) : null}
+          {!archivedView && onToggleHidden ? (
+            account.isHidden ? (
+              <AppButton
+                type="button"
+                variant="secondary"
+                onClick={() => onToggleHidden(account)}
+                aria-label={`Unhide ${account.name}`}
+                title="Unhide account"
+                className="min-h-[44px] px-3 py-1 text-sm"
+              >
+                <FaEye className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Unhide</span>
+              </AppButton>
             ) : (
-              <span className={`text-sm ${textMuted}`}>
-                {isDeleting ? 'Deleting' : account.isActive ? 'Active' : 'Inactive'}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {archivedView && onRestore ? (
-              <IconButton
-                disabled={isDeleting || isRestoring}
-                label={`Restore ${account.name}`}
-                title="Restore account"
-                tone="blue"
-                onClick={() => onRestore(account)}
-              >
-                <FaRotateLeft className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
-            ) : null}
-            {archivedView && onArchive ? (
-              <IconButton
-                disabled={isDeleting || isRestoring}
-                label={`Permanently delete ${account.name}`}
-                title="Permanently delete account"
-                tone="red"
-                onClick={() => onArchive(account)}
-              >
-                <FaTrashCan className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
-            ) : null}
-            {!archivedView && isOwner && onShare && account.kind !== 'cash' && account.kind !== 'lent' ? (
-              <IconButton
-                disabled={isDeleting}
-                label={`Share ${account.name}`}
-                title="Share account"
-                tone="blue"
-                onClick={() => onShare(account)}
-              >
-                <FaShareNodes className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
-            ) : null}
-            {!archivedView && isOwner && onEdit ? (
-              <IconButton
-                disabled={isDeleting}
-                label={`Edit ${account.name}`}
-                title="Edit account"
-                tone="pink"
-                onClick={() => onEdit(account)}
-              >
-                <FaPencil className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
-            ) : null}
-            {!archivedView && onToggleHidden ? (
-              account.isHidden ? (
-                <AppButton
-                  type="button"
-                  variant="secondary"
-                  onClick={() => onToggleHidden(account)}
-                  aria-label={`Unhide ${account.name}`}
-                  title="Unhide account"
-                  className="h-11 px-3 text-xs"
-                >
-                  <FaEye className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Unhide</span>
-                </AppButton>
-              ) : (
-                <IconButton
-                  disabled={false}
-                  label={`Hide ${account.name}`}
-                  title="Hide account"
-                  tone="blue"
-                  onClick={() => onToggleHidden(account)}
-                >
-                  <FaEyeSlash className="h-4 w-4" aria-hidden="true" />
-                </IconButton>
-              )
-            ) : null}
-            {!archivedView && isOwner && onArchive ? (
-              <IconButton
-                disabled={isDeleting}
-                label={`Delete ${account.name}`}
-                title="Delete account"
-                tone="red"
-                onClick={() => onArchive(account)}
-              >
-                <FaTrashCan className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
-            ) : null}
-            {!archivedView && isShared && onLeave ? (
               <IconButton
                 disabled={false}
-                label={`Leave ${account.name}`}
-                title="Leave shared account"
-                tone="red"
-                onClick={() => onLeave(account)}
+                label={`Hide ${account.name}`}
+                title="Hide account"
+                tone="blue"
+                onClick={() => onToggleHidden(account)}
               >
-                <FaRightFromBracket className="h-4 w-4" aria-hidden="true" />
+                <FaEyeSlash className="h-4 w-4" aria-hidden="true" />
               </IconButton>
-            ) : null}
-          </div>
+            )
+          ) : null}
+          {!archivedView && isOwner && onArchive ? (
+            <IconButton
+              disabled={isDeleting}
+              label={`Delete ${account.name}`}
+              title="Delete account"
+              tone="red"
+              onClick={() => onArchive(account)}
+            >
+              <FaTrashCan className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+          ) : null}
+          {!archivedView && isShared && onLeave ? (
+            <IconButton
+              disabled={false}
+              label={`Leave ${account.name}`}
+              title="Leave shared account"
+              tone="red"
+              onClick={() => onLeave(account)}
+            >
+              <FaRightFromBracket className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+          ) : null}
         </div>
-      </div>
+      </footer>
     </article>
   )
 }
@@ -340,7 +327,7 @@ function IconButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="h-11 w-11 shrink-0"
+      className="size-[44px] shrink-0"
       aria-label={label}
     >
       {children}

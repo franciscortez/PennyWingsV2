@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs'
-import { expect, test, type Page, type Locator } from '@playwright/test'
+import { expect, test, type Page, type Locator, type Route } from '@playwright/test'
 import { setupAuthenticatedMocks } from './helpers/authMock'
 import { blockUnmockedBackend } from './helpers/modalFixtures'
 import { mockAccountsDesign } from './helpers/accountsDesignFixtures'
@@ -24,7 +24,8 @@ async function finishWizard(page: Page, type: string, provider = 'Others') {
   await dialog.getByRole('button', { name: type, exact: true }).click()
   await dialog.getByRole('button', { name: 'Continue' }).click()
   if (!['Cash on Hand', 'Lent Money'].includes(type)) {
-    await dialog.getByLabel('Select Provider').selectOption(provider)
+    await expect(dialog.getByRole('combobox')).toHaveCount(0)
+    await dialog.getByRole('radio', { name: provider, exact: true }).check()
     await dialog.getByLabel('Custom Name (Optional)').fill('Created Fixture')
     await dialog.getByRole('button', { name: 'Continue' }).click()
   }
@@ -189,7 +190,7 @@ test.describe('Accounts design', () => {
     await page.getByRole('button', { name: 'Unhide Shared Viewer', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Hide Shared Viewer', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Leave Shared Transactor', exact: true }).click()
-    await page.getByRole('button', { name: 'Yes, Delete It', exact: true }).click()
+    await page.locator('.swal2-popup').getByRole('button', { name: 'Leave account', exact: true }).click()
     await expect(page.getByRole('article', { name: 'Shared Transactor', exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Edit Personal Reserve', exact: true }).click()
     const edit = page.getByRole('dialog', { name: 'Edit Account', exact: true })
@@ -205,8 +206,78 @@ test.describe('Accounts design', () => {
     await page.getByRole('button', { name: 'Restore Account', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Delete Personal Reserve', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Permanently delete Archived Reserve', exact: true }).click()
-    await page.getByRole('button', { name: 'Yes, Delete It', exact: true }).click()
+    await page.locator('.swal2-popup').getByRole('button', { name: 'Delete account', exact: true }).click()
     await expect(page.getByRole('article', { name: 'Archived Reserve', exact: true })).toHaveCount(0)
+  })
+
+  test('every named bank and wallet has a working local logo', async ({ page }) => {
+    await mockAccountsDesign(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await ready(page)
+    await page.getByRole('main').getByRole('button', { name: 'Add account', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    for (const [name, keys] of [
+      ['Traditional Bank', ['bdo', 'bpi', 'metrobank', 'unionbank', 'securitybank', 'pnb', 'landbank']],
+      ['Digital Bank', ['maya', 'gotyme', 'maribank', 'tonik', 'cimb', 'uno']],
+      ['E-Wallet', ['gcash', 'maya', 'grabpay', 'paypal']],
+    ] as const) {
+      await dialog.getByRole('button', { name, exact: true }).click()
+      await dialog.getByRole('button', { name: 'Continue' }).click()
+      const logos = dialog.locator('img[data-logo]')
+      await expect.poll(() => logos.evaluateAll(images => images.flatMap(image =>
+        image instanceof HTMLImageElement && image.naturalWidth > 0 &&
+          (image.src.startsWith('data:') || new URL(image.src).origin === location.origin)
+          ? [image.dataset.logo] : [],
+      ))).toEqual(keys)
+      await dialog.getByRole('button', { name: 'Back' }).click()
+    }
+  })
+
+  test('editing a wallet updates its provider and artwork without changing the balance', async ({ page }) => {
+    const requests = await mockAccountsDesign(page)
+    await ready(page, '/accounts?tab=wallets')
+    await page.getByRole('button', { name: 'Edit GCash 1', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit Account' })
+    await expect(dialog.locator('select')).toHaveCount(0)
+    await expect(dialog.getByRole('radio', { name: 'GCash' })).toBeChecked()
+    await dialog.getByRole('radio', { name: 'Maya' }).check()
+    await dialog.getByRole('button', { name: 'Save Changes' }).click()
+    await expect(dialog).toBeHidden()
+    const patch = requests.find(request => request.table === 'e_wallets' && request.method === 'PATCH')
+    expect(patch?.body).toMatchObject({ wallet_type: 'maya', color: '#0E0E12', wallet_name: 'GCash 1' })
+    expect(patch?.body).not.toHaveProperty('balance')
+  })
+
+  test('provider choices support arrow keys, enlarged text and returning to a draft', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await mockAccountsDesign(page, { withoutCash: true })
+    await ready(page)
+    await page.getByRole('main').getByRole('button', { name: 'Add account', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    const next = dialog.getByRole('button', { name: 'Continue' })
+    await expect(next).toBeDisabled()
+    await dialog.getByRole('button', { name: 'E-Wallet' }).click()
+    await next.click()
+    await expect(next).toBeDisabled()
+    await expect(dialog.locator('select')).toHaveCount(0)
+    await expect(dialog.getByRole('radio')).toHaveCount(4)
+    const gcash = dialog.getByRole('radio', { name: 'GCash' })
+    await gcash.check()
+    await gcash.press('ArrowRight')
+    const maya = dialog.getByRole('radio', { name: 'Maya' })
+    await expect(maya).toBeChecked()
+    await dialog.getByLabel('Custom Name (Optional)').fill('旅行費 🌏')
+    await next.click()
+    await expect(dialog.getByText('Step 3 of 3 · Maya')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Back' }).click()
+    await expect(maya).toBeChecked()
+    await expect(dialog.getByLabel('Custom Name (Optional)')).toHaveValue('旅行費 🌏')
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    await dialog.getByRole('radio', { name: 'PayPal' }).check()
+    await expect(dialog.getByRole('radio', { name: 'PayPal' })).toBeChecked()
+    expect(await dialog.locator('.modal-body').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await next.click()
+    await expect(dialog.getByLabel('Initial Balance')).toBeVisible()
   })
 
   test('all creation paths, sharing roles and join success and failure stay functional', async ({ page }) => {
@@ -223,26 +294,32 @@ test.describe('Accounts design', () => {
     expect(requests.filter(row => row.method === 'POST' && ['bank_cards', 'e_wallets'].includes(row.table)).map(row => row.body.balance)).toEqual([123.45, 123.45, 123.45, 123.45, 123.45])
     await page.getByRole('button', { name: 'Share Personal Reserve', exact: true }).click()
     const share = page.getByRole('dialog', { name: 'Share Account', exact: true })
-    await share.getByRole('button', { name: 'Can transact', exact: true }).click()
+    await share.getByRole('group', { name: 'Invitation access' }).getByRole('button', { name: 'Can transact', exact: true }).click()
     await share.getByRole('button', { name: 'Generate Invite Code' }).click()
     await expect(share.getByRole('button', { name: 'Copy code' })).toBeVisible()
     expect(requests.find(row => row.table === 'joint_account_invites')?.body.role).toBe('transactor')
     const generatedCode = await share.getByText(/^WING-\d{6}$/).innerText()
     await share.getByRole('button', { name: 'Copy code' }).click()
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.copiedCode)).toBe(generatedCode)
-    await share.getByLabel('Access for Jane Member').selectOption('transactor')
-    await expect(share.getByLabel('Access for Jane Member')).toBeEnabled()
+    const access = share.getByRole('group', { name: 'Access for Jane Member' }).getByRole('button', { name: 'Can transact' })
+    await access.click()
+    await expect(access).toBeEnabled()
+    await expect(access).toHaveAttribute('aria-pressed', 'true')
     expect(requests.find(row => row.table === 'update_account_member_role')?.body).toMatchObject({ p_role: 'transactor', p_membership_id: 'member-fixture-1' })
     await share.getByRole('button', { name: 'Revoke invitation', exact: true }).first().click()
-    await page.getByRole('button', { name: 'Yes, Delete It', exact: true }).click()
+    await page.locator('.swal2-popup').getByRole('button', { name: 'Revoke invitation', exact: true }).click()
+    await expect(share.getByRole('button', { name: 'Copy code' })).toHaveCount(0)
     await share.getByRole('button', { name: 'Remove Jane Member', exact: true }).click()
-    await page.getByRole('button', { name: 'Yes, Delete It', exact: true }).click()
+    await page.locator('.swal2-popup').getByRole('button', { name: 'Remove member', exact: true }).click()
     await expect(share.getByText('No members yet. Share an invite code to get started.')).toBeVisible()
     await share.getByRole('button', { name: 'Close share modal' }).click()
     await page.getByRole('main').getByRole('button', { name: 'Join account', exact: true }).click()
     const join = page.getByRole('dialog', { name: 'Join Shared Account' })
     await join.getByLabel('Invitation Code').fill('invalid')
     await join.getByRole('button', { name: 'Join Account', exact: true }).click()
+    await expect(join.getByLabel('Invitation Code')).toBeFocused()
+    await expect(join.getByLabel('Invitation Code')).toHaveAttribute('aria-invalid', 'true')
+    await expect(join.locator('#account-invitation-error')).toBeVisible()
     expect(requests.filter(row => row.table === 'accept_joint_account_invite')).toHaveLength(0)
     await join.getByLabel('Invitation Code').fill('WING-000000')
     await join.getByRole('button', { name: 'Join Account', exact: true }).click()
@@ -251,9 +328,42 @@ test.describe('Accounts design', () => {
     await expect(page.locator('.swal2-toast .swal2-error')).toBeVisible()
     await expect(join).toBeVisible()
     await join.getByLabel('Invitation Code').fill('wing-123456')
-    await join.getByRole('button', { name: 'Join Account', exact: true }).click()
+    await join.getByLabel('Invitation Code').press('Enter')
     await expect(join).toHaveCount(0)
     expect(requests.filter(row => row.table === 'accept_joint_account_invite').at(-1)?.body.p_code).toBe('WING-123456')
+  })
+
+  test('first-load failure offers recovery without showing zero balances', async ({ page }) => {
+    await mockAccountsDesign(page)
+    const pattern = '**/rest/v1/bank_cards*'
+    const fail = (route: Route) => route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+    await page.route(pattern, fail)
+    await page.goto('/accounts')
+    const retry = page.getByRole('button', { name: 'Try again', exact: true })
+    await expect(retry).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('[data-account-total]')).toHaveCount(0)
+    await page.unroute(pattern, fail)
+    await retry.click()
+    await expect(page.locator('[data-account-total]')).toHaveText('₱30,376.55')
+    await expect(retry).toHaveCount(0)
+  })
+
+  test('mobile keyboard focus and touch targets clear the dock and Quick Add', async ({ page }) => {
+    await mockAccountsDesign(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await ready(page)
+    const controls = page.locator('.accounts-design button, .accounts-design input')
+    await controls.first().focus()
+    for (let index = 0; index < await controls.count(); index++) {
+      const control = controls.nth(index)
+      if (index > 0) await page.keyboard.press('Tab')
+      await expect(control).toBeFocused()
+      const box = (await control.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.y).toBeGreaterThanOrEqual(0)
+      expect(box.y + box.height).toBeLessThanOrEqual(844 - 68 - 16 - 56)
+    }
   })
 
   test('loading has one heading and respects reduced motion; empty state stays reachable', async ({ page }) => {

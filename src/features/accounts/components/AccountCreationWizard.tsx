@@ -1,14 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MoneyInput } from '@/shared/ui/MoneyInput'
-import {
-  FaArrowLeft,
-  FaBuilding,
-  FaHandHoldingDollar,
-  FaMobileScreenButton,
-  FaMoneyBillWave,
-  FaWallet,
-} from 'react-icons/fa6'
-import type { IconType } from 'react-icons'
+import { ArrowLeft, Banknote, Check, HandCoins, Landmark, Smartphone, Wallet, type LucideIcon } from 'lucide-react'
+import { ProviderChoices } from './ProviderChoices'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import {
   useForm,
@@ -22,7 +15,7 @@ import { AccountColorChoices } from '@/features/accounts/components/AccountColor
 import { AppButton } from '@/shared/ui/Button'
 import { fieldInput, fieldLabel, fieldError } from '@/shared/ui/fieldStyles'
 import { textMuted } from '@/shared/ui/surfaces'
-import { accountModalPanel, accountChoice, accountChoiceActive, accountChoiceIdle } from '@/features/accounts/lib/accountStyles'
+import { accountModalPanel } from '@/features/accounts/lib/accountStyles'
 import { ModalFrame } from '@/shared/ui/ModalFrame'
 
 import type { AccountColor, AccountCreateValues } from '@/features/accounts/model/accounts.types'
@@ -115,15 +108,15 @@ const wizardSchema = z
   })
 
 const accountTypes: Array<{
-  icon: IconType
+  icon: LucideIcon
   id: SetupType
   label: string
 }> = [
-  { id: 'traditional', label: 'Traditional Bank', icon: FaBuilding },
-  { id: 'digital', label: 'Digital Bank', icon: FaMobileScreenButton },
-  { id: 'ewallet', label: 'E-Wallet', icon: FaWallet },
-  { id: 'cash', label: 'Cash on Hand', icon: FaMoneyBillWave },
-  { id: 'lent', label: 'Lent Money', icon: FaHandHoldingDollar },
+  { id: 'traditional', label: 'Traditional Bank', icon: Landmark },
+  { id: 'digital', label: 'Digital Bank', icon: Smartphone },
+  { id: 'ewallet', label: 'E-Wallet', icon: Wallet },
+  { id: 'cash', label: 'Cash on Hand', icon: Banknote },
+  { id: 'lent', label: 'Lent Money', icon: HandCoins },
 ]
 
 const directSetupTypes = ['cash', 'lent'] as const
@@ -220,6 +213,9 @@ export function AccountCreationWizard({
   useEffect(() => {
     if (!bodyRef.current) return
 
+    const panel = bodyRef.current.closest('.account-wizard')
+    if (panel) panel.scrollTop = 0
+    bodyRef.current.querySelector<HTMLElement>('.wizard-step')?.focus({ preventScroll: true })
     if (typeof bodyRef.current.scrollTo === 'function') {
       bodyRef.current.scrollTo({ behavior: 'instant', top: 0 })
     } else {
@@ -240,20 +236,21 @@ export function AccountCreationWizard({
 
   const handleSelectType = useCallback(
     (setupType: SetupType) => {
+      if (setupType === form.setupType) return
       setValue(
         'accountName',
         setupType === 'cash'
           ? 'Cash on Hand'
           : setupType === 'lent'
             ? ''
-            : form.accountName,
+            : isDirectSetupType(form.setupType) ? '' : form.accountName,
         { shouldDirty: true },
       )
       setValue('provider', '', { shouldDirty: true })
       setValue('setupType', setupType, { shouldDirty: true })
       clearErrors(['accountName', 'provider', 'setupType'])
     },
-    [clearErrors, form.accountName, setValue],
+    [clearErrors, form.accountName, form.setupType, setValue],
   )
 
   const handleStep1Next = async () => {
@@ -289,21 +286,27 @@ export function AccountCreationWizard({
     }
   })
 
-  const title = isDirectSetupType(form.setupType)
-    ? form.setupType === 'cash'
-      ? 'Cash on Hand'
-      : 'Lent Money'
-    : `Step ${step} of 3`
+  const direct = isDirectSetupType(form.setupType)
+  const total = direct ? 2 : 3
+  const current = Math.min(step, total)
+  const typeLabel = accountTypes.find(type => type.id === form.setupType)?.label
+  const title = step === 1 ? 'Add account'
+    : step === 2 ? (form.setupType === 'ewallet' ? 'Choose a wallet' : 'Choose a bank')
+    : direct && typeLabel ? typeLabel
+    : 'Account details'
+  const context = step === 1 ? 'Account type' : step === 2 ? typeLabel : direct ? 'Details' : form.provider
+  const advance = step === 1 ? handleStep1Next : step === 2 ? handleStep2Next : handleSubmit
 
   const backButton =
     step > 1 ? (
       <button
         type="button"
+        disabled={saving}
         onClick={handleBack}
-        className={`${accountChoice} ${textMuted} flex h-11 w-11 shrink-0 items-center justify-center p-0`}
+        className={`${textMuted} flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2`}
         aria-label="Back"
       >
-        <FaArrowLeft className="h-5 w-5" aria-hidden="true" />
+        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
       </button>
     ) : null
 
@@ -314,31 +317,30 @@ export function AccountCreationWizard({
       closeLabel="Close account setup"
       headerLeading={backButton}
       onClose={onClose}
-      panelClassName={`${accountModalPanel} max-w-md`}
+      panelClassName={`${accountModalPanel} account-wizard max-w-md`}
+      description={<span aria-live="polite">Step {current} of {total} · {context}</span>}
+      actions={
+        <AppButton
+          type="button"
+          onClick={() => void advance()}
+          disabled={saving || (step === 1 && !form.setupType) || (step === 2 && !form.provider)}
+          className="min-h-12 w-full min-w-0 whitespace-normal rounded-xl"
+        >
+          {saving ? 'Creating...' : step === 3 ? 'Finalize Account' : 'Continue'}
+        </AppButton>
+      }
       title={title}
       titleId="account-creation-title"
     >
-      <div className="mb-8 flex gap-2">
-        {[1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className="relative h-2 flex-1 overflow-hidden rounded-full bg-pink-100 dark:bg-slate-800"
-          >
-            <div
-              className="absolute inset-0 origin-left bg-pink-700 transition-transform duration-200 ease-out motion-reduce:transition-none"
-              style={{ transform: item <= step || isDirectSetupType(form.setupType) ? 'scaleX(1)' : 'scaleX(0)' }}
-            />
-          </div>
-        ))}
+      <div className="wizard-progress" aria-hidden="true">
+        {Array.from({ length: total }, (_, index) => <span key={index} data-active={index < current} />)}
       </div>
-
-      <div key={step} className="animate-fade-in">
+      <div key={step} className="wizard-step" role="group" aria-label={title} tabIndex={-1}>
         {step === 1 ? (
           <StepOne
             errors={errors}
             form={form}
             hasCashAccount={hasCashAccount}
-            onNext={handleStep1Next}
             onSelectType={handleSelectType}
           />
         ) : null}
@@ -349,7 +351,6 @@ export function AccountCreationWizard({
             form={form}
             providers={providerOptions[form.setupType]}
             onChange={handleFieldChange}
-            onNext={handleStep2Next}
           />
         ) : null}
 
@@ -357,9 +358,7 @@ export function AccountCreationWizard({
           <StepThree
             errors={errors}
             form={form}
-            saving={saving}
             onChange={handleFieldChange}
-            onSubmit={() => void handleSubmit()}
           />
         ) : null}
       </div>
@@ -371,71 +370,43 @@ const StepOne = memo(function StepOne({
   errors,
   form,
   hasCashAccount,
-  onNext,
   onSelectType,
 }: {
   errors: FieldErrors<WizardForm>
   form: WizardForm
   hasCashAccount: boolean
-  onNext: () => void | Promise<void>
   onSelectType: (type: SetupType) => void
 }) {
   return (
-    <div className="space-y-6">
-      <h3 className={`mb-3 block ${fieldLabel}`}>
-        What kind of account?
-      </h3>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
-        {accountTypes
-          .filter(
-            (type) =>
-              !(type.id === 'cash' && hasCashAccount),
-          )
-          .map((type) => {
-            const Icon = type.icon
-            const active = form.setupType === type.id
-
-            return (
-              <button
-                key={type.id}
-                type="button"
-                onClick={() => onSelectType(type.id)}
-                aria-pressed={active}
-                className={`${accountChoice} flex flex-col items-center justify-center gap-3 ${active ? accountChoiceActive : accountChoiceIdle}`}
-              >
-                <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center"
-                >
-                  <Icon className="h-6 w-6 sm:h-8 sm:w-8" aria-hidden="true" />
-                </span>
-                <span
-                  className="break-words text-sm"
-                >
-                  {type.label}
-                </span>
-              </button>
-            )
-          })}
+    <>
+      <div className="wizard-types">
+        {accountTypes.filter(type => type.id !== 'cash' || !hasCashAccount).map(({ id, label, icon: Icon }) => (
+          <button
+            type="button"
+            key={id}
+            className="wizard-choice"
+            onClick={() => onSelectType(id)}
+            aria-pressed={form.setupType === id}
+          >
+            <span className="wizard-icon"><Icon size={21} aria-hidden="true" /></span>
+            <span>{label}</span>
+            <ChoiceMark />
+          </button>
+        ))}
       </div>
-      {errors.setupType ? (
-        <p className={`mt-2 ${fieldError}`}>{errors.setupType.message}</p>
-      ) : null}
-      <AppButton
-        type="button"
-        onClick={() => void onNext()}
-        className="w-full min-w-0 whitespace-normal"
-      >
-        Continue
-      </AppButton>
-    </div>
+      {errors.setupType && <p role="alert" className={fieldError}>{errors.setupType.message}</p>}
+    </>
   )
 })
+
+function ChoiceMark() {
+  return <span aria-hidden="true" className="wizard-mark"><Check size={14} strokeWidth={3} /></span>
+}
 
 const StepTwo = memo(function StepTwo({
   errors,
   form,
   onChange,
-  onNext,
   providers,
 }: {
   errors: FieldErrors<WizardForm>
@@ -445,35 +416,19 @@ const StepTwo = memo(function StepTwo({
     field: TField,
     value: FieldPathValue<WizardForm, TField>,
   ) => void
-  onNext: () => void | Promise<void>
 }) {
   return (
     <div className="space-y-6">
-      <div>
-        <label htmlFor="account-provider" className={`mb-3 block ${fieldLabel}`}>
-          Select Provider
-        </label>
-        <select
-          id="account-provider"
-          aria-describedby={errors.provider ? 'account-provider-error' : undefined}
-          aria-invalid={Boolean(errors.provider)}
+      <fieldset aria-describedby={errors.provider ? 'account-provider-error' : undefined}>
+        <legend className="sr-only">Select Provider</legend>
+        <ProviderChoices
+          name="account-provider"
+          providers={providers}
           value={form.provider}
-          onChange={(event) => onChange('provider', event.target.value)}
-          className={fieldInput(Boolean(errors.provider), 'min-w-0')}
-        >
-          <option value="" className="dark:bg-slate-900">Choose a bank/wallet...</option>
-          {providers.map((provider) => (
-            <option key={provider} value={provider} className="dark:bg-slate-900">
-              {provider}
-            </option>
-          ))}
-        </select>
-        {errors.provider ? (
-          <p id="account-provider-error" className={`mt-2 ${fieldError}`}>
-            {errors.provider.message}
-          </p>
-        ) : null}
-      </div>
+          onChange={provider => onChange('provider', provider)}
+        />
+        {errors.provider && <p role="alert" id="account-provider-error" className={fieldError}>{errors.provider.message}</p>}
+      </fieldset>
 
       <div>
         <label htmlFor="account-custom-name" className={`mb-3 block ${fieldLabel}`}>
@@ -488,14 +443,6 @@ const StepTwo = memo(function StepTwo({
           className={fieldInput(false, "min-w-0")}
         />
       </div>
-
-      <AppButton
-        type="button"
-        onClick={() => void onNext()}
-        className="w-full min-w-0 whitespace-normal"
-      >
-        Continue
-      </AppButton>
     </div>
   )
 })
@@ -504,17 +451,13 @@ const StepThree = memo(function StepThree({
   errors,
   form,
   onChange,
-  onSubmit,
-  saving,
 }: {
   errors: FieldErrors<WizardForm>
   form: WizardForm
-  saving: boolean
   onChange: <TField extends FieldPath<WizardForm>>(
     field: TField,
     value: FieldPathValue<WizardForm, TField>,
   ) => void
-  onSubmit: () => void
 }) {
   const handleColorClick = useCallback(
     (color: AccountColor) => onChange('color', color),
@@ -532,7 +475,7 @@ const StepThree = memo(function StepThree({
         : 'Wallet'
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {form.setupType === 'lent' ? (
         <div>
           <label
@@ -562,7 +505,7 @@ const StepThree = memo(function StepThree({
         </div>
       ) : null}
 
-      <div className="text-center">
+      <div className="text-left">
         <label htmlFor="account-initial-balance" className={`mb-3 block ${fieldLabel}`}>
           Initial Balance
         </label>
@@ -577,7 +520,7 @@ const StepThree = memo(function StepThree({
             placeholder="0.00"
             value={form.balance}
             onValueChange={(value) => onChange('balance', value)}
-            className={fieldInput(Boolean(errors.balance), "pl-16 font-geist-mono")}
+            className={fieldInput(Boolean(errors.balance), "pl-16 text-xl font-semibold tabular-nums")}
           />
         </div>
         {errors.balance ? (
@@ -643,15 +586,6 @@ const StepThree = memo(function StepThree({
           </p>
         </div>
       )}
-
-      <AppButton
-        type="button"
-        onClick={onSubmit}
-        disabled={saving}
-        className="w-full min-w-0 whitespace-normal"
-      >
-        {saving ? 'Creating...' : 'Finalize Account'}
-      </AppButton>
     </div>
   )
 })

@@ -1,0 +1,79 @@
+.edit-account .modal-header h2,
+.edit-account .modal-actions button {
+  overflow-wrap: anywhere;
+}
+.edit-account .modal-body {
+  scroll-padding-block: 16px;
+}
+.edit-account-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.edit-account-actions > button:first-child { flex: 1 1 6rem; }
+.edit-account-actions > button:last-child { flex: 2 1 9rem; }
+.edit-account form { container-type: inline-size; }
+.edit-account-types,
+.edit-account-ink {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.edit-account-types label,
+.edit-account-ink button {
+  display: flex;
+  min-height: 48px;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--choice-line);
+  font-size: .875rem;
+  line-height: 1.3;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.edit-account-types input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--choice-accent);
+  cursor: pointer;
+}
+.edit-account-types label:has(:checked),
+.edit-account-ink button[aria-pressed="true"] {
+  border-color: var(--choice-accent);
+  background: var(--choice-fill);
+}
+.edit-account-types label:has(:focus-visible),
+.edit-account-ink button:focus-visible {
+  outline: 2px solid var(--choice-accent);
+  outline-offset: 2px;
+}
+.edit-account-preview [data-account-artwork] {
+  max-width: 18rem;
+  margin-inline: auto;
+}
+.edit-account-preview p {
+  margin-top: 12px;
+  text-align: center;
+}
+@container (width < 17rem) {
+  .edit-account-types, .edit-account-ink { grid-template-columns: 1fr; }
+}
+@container (17rem <= width < 25rem) {
+  .edit-account-types label, .edit-account-ink button {
+    flex-direction: column;
+    padding-inline: 4px;
+    text-align: center;
+  }
+}
+@media (hover: hover) {
+  .edit-account-types label:hover,
+  .edit-account-ink button:hover { border-color: var(--choice-accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edit-account :is(button, input) { transition: none; }
+}

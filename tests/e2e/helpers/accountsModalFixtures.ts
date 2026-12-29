@@ -205,6 +205,7 @@ export async function openScrollableAccountsPage(page: Page, height = 640) {
   await page.setViewportSize({ width: 412, height })
   await page.goto('/accounts')
   await expect(page.getByRole('heading', { name: 'My Accounts' })).toBeVisible()
+  await expect(page.locator('[data-account-total]')).toBeVisible()
 
   await expect
     .poll(() =>
@@ -230,7 +231,7 @@ export async function captureBackgroundBaseline(page: Page) {
 
 export async function openAddWizard(page: Page) {
   await page.getByRole('button', { name: 'Add account', exact: true }).dispatchEvent('click')
-  const dialog = page.getByRole('dialog', { name: 'Step 1 of 3' })
+  const dialog = page.getByRole('dialog', { name: 'Add account' })
   await expect(dialog).toBeVisible()
   return dialog
 }
@@ -243,11 +244,15 @@ export async function openJoinModal(page: Page) {
 }
 
 export async function positionAndCaptureCardBaseline(page: Page) {
+  await expect(page.locator('main button[aria-label^="Edit "]').first()).toBeVisible()
+  await page.evaluate(() => document.fonts.ready.then(() => true))
   await page.mouse.move(206, 320)
   await page.mouse.wheel(0, 200)
-  await expect.poll(() => pageOffset(page)).toBeGreaterThan(0)
+  await expect.poll(() => pageOffset(page)).toBe(200)
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 
   const offset = await pageOffset(page)
+  expect(offset).toBe(200)
   const anchor = await backgroundAnchor(page)
   expect(anchor).not.toBeNull()
 

@@ -1,6 +1,6 @@
 import type { Account } from '@/features/accounts/model/accounts.types'
 
-import { getAccountCardDesign } from '@/features/accounts/lib/bankCardDesigns'
+import { getAccountCardDesign, getDesignForProvider } from '@/features/accounts/lib/bankCardDesigns'
 
 export type AccountLogo = {
   alt: string
@@ -27,6 +27,12 @@ const logoUrls: Record<string, string> = Object.fromEntries(
 export const darkChipKeys: ReadonlySet<string> = new Set(['cimb', 'gotyme', 'maya'])
 
 const WISE_PATTERN = /\bwise\b/i
+
+export function getProviderLogo(provider: string): AccountLogo | null {
+  const design = getDesignForProvider(provider)
+  if (!design || !logoUrls[design.key]) return null
+  return { key: design.key, src: logoUrls[design.key], alt: design.wordmark }
+}
 
 /**
  * Resolves the provider logo for a card or e-wallet account. Reuses the card

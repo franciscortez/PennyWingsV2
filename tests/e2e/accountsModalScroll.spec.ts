@@ -61,23 +61,23 @@ test('Add wizard freezes the page across step transitions and restores on close'
   await dialog.getByRole('button', { name: /Traditional Bank/i }).click()
   await dialog.getByRole('button', { name: 'Continue' }).click()
 
-  const step2Dialog = page.getByRole('dialog', { name: 'Step 2 of 3' })
+  const step2Dialog = page.getByRole('dialog', { name: 'Choose a bank' })
   await expect(step2Dialog).toBeVisible()
   expect((await lockState(page)).bodyPosition).toBe('fixed')
   expect(await backgroundAnchor(page)).toBe(anchorBefore)
 
   // Step 2 -> Step 3
-  await step2Dialog.getByRole('combobox').selectOption('BDO')
+  await step2Dialog.getByRole('radio', { name: 'BDO' }).check()
   await step2Dialog.getByRole('button', { name: 'Continue' }).click()
 
-  const step3Dialog = page.getByRole('dialog', { name: 'Step 3 of 3' })
+  const step3Dialog = page.getByRole('dialog', { name: 'Account details' })
   await expect(step3Dialog).toBeVisible()
   expect((await lockState(page)).bodyPosition).toBe('fixed')
   expect(await backgroundAnchor(page)).toBe(anchorBefore)
 
   // Step 3 -> Back to Step 2
   await step3Dialog.getByRole('button', { name: 'Back' }).click()
-  await expect(page.getByRole('dialog', { name: 'Step 2 of 3' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Choose a bank' })).toBeVisible()
   expect((await lockState(page)).bodyPosition).toBe('fixed')
   expect(await backgroundAnchor(page)).toBe(anchorBefore)
 

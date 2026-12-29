@@ -9,13 +9,12 @@ import { AppButton } from '@/shared/ui/Button'
 import { MoneyInput } from '@/shared/ui/MoneyInput'
 import {
   fieldError,
-  fieldHint,
   fieldInput,
   fieldLabel,
   fieldTextarea,
 } from '@/shared/ui/fieldStyles'
 import { ModalFrame } from '@/shared/ui/ModalFrame'
-import { figure, surfaceNested, textMuted } from '@/shared/ui/surfaces'
+import './debtMovement.css'
 import { toDateInputValue } from '@/shared/lib/date'
 import { debtModalPanel } from '@/features/debts/lib/debtStyles'
 import { debtChargeFormSchema } from '@/features/debts/model/debts.schema'
@@ -75,14 +74,14 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
       native
       mobilePresentation="sheet"
       title={`Add Purchase: ${debt.providerName}`}
-      description="Record a new purchase. It is added to what you already owe this provider."
+      description="This adds to your debt without changing your account balances."
       initialFocusRef={isDesktop ? amountInputRef : undefined}
       onClose={onClose}
       closeLabel="Close add purchase dialog"
       closeDisabled={saving}
-      panelClassName={debtModalPanel}
+      panelClassName={`${debtModalPanel} debt-movement`}
       actions={
-        <div className="flex w-full items-center justify-end gap-3">
+        <div className="debt-movement-actions">
           <AppButton variant="secondary" type="button" onClick={onClose} disabled={saving}>
             Cancel
           </AppButton>
@@ -100,14 +99,14 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
       <form
         id="add-charge-form"
         onSubmit={handleSubmit(handleFormSubmit)}
-        className="space-y-5"
+        className="debt-movement-form"
       >
         <div>
           <label htmlFor="charge-amount" className={fieldLabel}>
             Purchase Amount (PHP)
           </label>
           <div className="relative mt-1">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-5 text-sm font-semibold text-slate-500 dark:text-slate-400">
+            <span aria-hidden="true" className="debt-currency">
               ₱
             </span>
             <Controller
@@ -129,7 +128,7 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
                       ? 'charge-amount-error charge-balance-preview'
                       : 'charge-balance-preview'
                   }
-                  className={fieldInput(Boolean(errors.amount), 'pl-10 font-geist-mono tabular-nums')}
+                  className={fieldInput(Boolean(errors.amount), 'debt-amount')}
                   onValueChange={onChange}
                 />
               )}
@@ -143,19 +142,16 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
         <div
           id="charge-balance-preview"
           aria-live="polite"
-          className={`flex items-center justify-between rounded-2xl p-4 ${surfaceNested}`}
+          aria-atomic="true"
+          className="debt-comparison"
         >
           <div>
-            <span className={`block text-xs font-medium ${textMuted}`}>Owed now</span>
-            <span className={`text-base font-semibold text-slate-900 dark:text-slate-100 ${figure}`}>
-              {currencyFormatter.format(debt.outstandingAmount)}
-            </span>
+            <span>Owed now</span>
+            <strong>{currencyFormatter.format(debt.outstandingAmount)}</strong>
           </div>
-          <div className="text-right">
-            <span className={`block text-xs font-medium ${textMuted}`}>Owed after</span>
-            <span className={`text-base font-bold text-pink-700 dark:text-pink-300 ${figure}`}>
-              {currencyFormatter.format(balanceAfter)}
-            </span>
+          <div>
+            <span>Owed after</span>
+            <strong>{currencyFormatter.format(balanceAfter)}</strong>
           </div>
         </div>
 
@@ -190,14 +186,11 @@ export function AddChargeModal({ debt, onClose, onSubmit, saving }: AddChargeMod
               placeholder="e.g. Headphones, 3 installments"
               aria-invalid={Boolean(errors.note)}
               aria-describedby={errors.note ? 'charge-note-error' : undefined}
-              className={fieldTextarea(Boolean(errors.note))}
+              className={fieldTextarea(Boolean(errors.note), 'min-h-20')}
               {...register('note')}
             />
           </div>
           {errors.note && <p id="charge-note-error" className={`mt-1.5 ${fieldError}`}>{errors.note.message}</p>}
-          <p className={`mt-1 ${fieldHint}`}>
-            This only updates what you owe. Your account balances do not change.
-          </p>
         </div>
       </form>
     </ModalFrame>

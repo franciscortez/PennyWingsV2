@@ -61,6 +61,7 @@ export function useMonitoringData(
     error: userId ? (monitoringError ?? accountsError) : null,
     loading: userId ? monitoringQuery.isLoading : false,
     optionsLoading: userId ? accountsQuery.isLoading : false,
+    optionsUnavailable: accountsQuery.isError && !accountsQuery.data,
     removeBudget: budgets.removeBudget,
     removeGoal: goals.removeGoal,
     saving: budgets.saving || goals.saving,

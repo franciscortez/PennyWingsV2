@@ -1,0 +1,101 @@
+.debt-form-sheet {
+  --debt-option-line: var(--color-slate-200);
+  --debt-option-accent: var(--color-pink-800);
+  --debt-option-fill: var(--color-pink-50);
+  color: var(--color-slate-900);
+  overflow-wrap: anywhere;
+}
+.dark .debt-form-sheet {
+  --debt-option-line: var(--color-slate-700);
+  --debt-option-accent: var(--color-pink-300);
+  --debt-option-fill: var(--color-slate-800);
+  color: var(--color-slate-100);
+}
+.debt-form-sheet form { container-type: inline-size; }
+.debt-form-sheet :is(input:not([type="radio"]), textarea) {
+  min-width: 0;
+  border-radius: 12px;
+  scroll-margin-block: 12px;
+}
+.debt-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.debt-form-actions button {
+  flex: 1 1 6rem;
+  min-width: 0;
+  padding-inline: 12px;
+  white-space: normal;
+}
+.debt-form-actions button[type="submit"] { flex: 2 1 9rem; }
+.debt-form-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.debt-form-suggestions button,
+.debt-form-types label {
+  min-width: 0;
+  font-size: .875rem;
+  line-height: 1.35;
+  font-weight: 550;
+  border: 1px solid var(--debt-option-line);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.debt-form-suggestions button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+.debt-form-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: .875rem;
+  background: var(--debt-option-fill);
+}
+.debt-form-match p { flex: 1 1 13rem; }
+.debt-form-types {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.debt-form-types label {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+.debt-form-types input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--debt-option-accent);
+  cursor: pointer;
+}
+.debt-form-types label:has(:checked),
+.debt-form-suggestions button[aria-pressed="true"] {
+  border-color: var(--debt-option-accent);
+  background: var(--debt-option-fill);
+}
+.debt-form-types label:has(:focus-visible),
+.debt-form-suggestions button:focus-visible {
+  outline: 2px solid var(--debt-option-accent);
+  outline-offset: 2px;
+}
+@container (width < 16rem) {
+  .debt-form-types { grid-template-columns: 1fr; }
+}
+@media (hover: hover) {
+  .debt-form-types label:hover,
+  .debt-form-suggestions button:hover { border-color: var(--debt-option-accent); }
+}

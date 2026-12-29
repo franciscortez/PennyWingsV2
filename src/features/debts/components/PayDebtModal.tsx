@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react'
-import { AlertCircle } from 'lucide-react'
 
 import { AppButton } from '@/shared/ui/Button'
 import { MoneyInput } from '@/shared/ui/MoneyInput'
 import {
   fieldError,
-  fieldHint,
   fieldInput,
   fieldLabel,
   fieldTextarea,
 } from '@/shared/ui/fieldStyles'
 import { ModalFrame } from '@/shared/ui/ModalFrame'
-import { figure, surfaceNested, textMuted } from '@/shared/ui/surfaces'
+import './debtMovement.css'
 import { toDateInputValue } from '@/shared/lib/date'
 import { debtModalPanel } from '@/features/debts/lib/debtStyles'
 import { PaymentSourcePicker } from '@/features/transactions'
@@ -93,10 +91,13 @@ export function PayDebtModal({
     !hasInsufficientFunds &&
     !saving
 
-  const handlePreset = (fraction: number) => {
-    const raw = Math.round(debt.outstandingAmount * fraction * 100) / 100
-    setAmountInput(String(raw))
-  }
+  const presets = [
+    { label: 'Full', fraction: 1 },
+    { label: '50%', fraction: 0.5 },
+    { label: '25%', fraction: 0.25 },
+  ]
+    .map(({ label, fraction }) => ({ label, value: Math.round(debt.outstandingAmount * fraction * 100) / 100 }))
+    .filter(({ value }, index, options) => value > 0 && options.findIndex(option => option.value === value) === index)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -128,14 +129,13 @@ export function PayDebtModal({
     <ModalFrame
       mobilePresentation="sheet"
       title={`Repay ${debt.providerName}`}
-      description="Pay off a portion or the full balance of this debt."
       onClose={onClose}
       closeLabel="Close repay debt dialog"
       closeDisabled={saving}
       overlayClassName={pickerOpen ? 'invisible' : undefined}
-      panelClassName={debtModalPanel}
+      panelClassName={`${debtModalPanel} debt-movement`}
       actions={
-        <div className="flex w-full items-center justify-end gap-3">
+        <div className="debt-movement-actions">
           <AppButton
             variant="secondary"
             type="button"
@@ -155,82 +155,66 @@ export function PayDebtModal({
         </div>
       }
     >
-      <form id="pay-debt-form" onSubmit={handleSubmit} className="space-y-5">
-        {/* Outstanding Context Banner */}
-        <div className={`rounded-2xl p-4 ${surfaceNested} flex items-center justify-between`}>
+      <form id="pay-debt-form" onSubmit={handleSubmit} className="debt-movement-form">
+        <div className="debt-comparison">
           <div>
-            <span className={`block text-xs font-medium ${textMuted}`}>
-              Remaining Balance
-            </span>
-            <span className={`text-xl font-bold text-slate-950 sm:text-2xl dark:text-white ${figure}`}>
-              {currencyFormatter.format(debt.outstandingAmount)}
-            </span>
+            <span>Original Amount</span>
+            <strong>{currencyFormatter.format(debt.originalAmount)}</strong>
           </div>
-          <div className="text-right">
-            <span className={`block text-xs font-medium ${textMuted}`}>
-              Original Amount
-            </span>
-            <span className={`text-sm font-semibold text-slate-700 dark:text-slate-300 ${figure}`}>
-              {currencyFormatter.format(debt.originalAmount)}
-            </span>
+          <div>
+            <span>Remaining Balance</span>
+            <strong>{currencyFormatter.format(debt.outstandingAmount)}</strong>
           </div>
         </div>
 
-        {/* Amount Input & Presets */}
         <div>
           <label htmlFor="pay-amount" className={fieldLabel}>
             Payment Amount (PHP)
           </label>
           <div className="relative mt-1">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-5 text-sm font-semibold text-slate-500 dark:text-slate-400">
+            <span aria-hidden="true" className="debt-currency">
               ₱
             </span>
             <MoneyInput
               id="pay-amount"
+              aria-invalid={isOverpaying || isInvalidAmount}
+              aria-describedby={isOverpaying || isInvalidAmount ? 'pay-amount-error' : undefined}
               autoComplete="off"
               value={amountInput}
               onValueChange={setAmountInput}
-              className={fieldInput(isOverpaying || isInvalidAmount, 'pl-10 font-geist-mono tabular-nums')}
+              className={fieldInput(isOverpaying || isInvalidAmount, 'debt-amount')}
               required
             />
           </div>
 
-          {/* Quick preset buttons */}
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => handlePreset(1)}
-              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-pink-300 hover:bg-pink-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-pink-700 dark:hover:bg-slate-700"
-            >
-              Full ({currencyFormatter.format(debt.outstandingAmount)})
-            </button>
-            <button
-              type="button"
-              onClick={() => handlePreset(0.5)}
-              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-pink-300 hover:bg-pink-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-pink-700 dark:hover:bg-slate-700"
-            >
-              50% ({currencyFormatter.format(debt.outstandingAmount * 0.5)})
-            </button>
-            <button
-              type="button"
-              onClick={() => handlePreset(0.25)}
-              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-pink-300 hover:bg-pink-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-pink-700 dark:hover:bg-slate-700"
-            >
-              25% ({currencyFormatter.format(debt.outstandingAmount * 0.25)})
-            </button>
-          </div>
-
-          {isOverpaying && (
-            <p className={`mt-1.5 ${fieldError}`}>
-              Payment amount exceeds remaining debt balance.
+          {(isOverpaying || isInvalidAmount) && (
+            <p id="pay-amount-error" role="alert" className={`mt-1.5 ${fieldError}`}>
+              {isOverpaying ? 'Payment amount exceeds remaining debt balance.' : 'Enter an amount greater than zero.'}
             </p>
           )}
+          <div className="debt-presets" role="group" aria-label="Portion of remaining balance">
+            {presets.map(({ label, value }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setAmountInput(String(value))}
+                disabled={saving || value <= 0}
+                aria-pressed={amount === value && value > 0}
+              >
+                {label}
+                <span>{currencyFormatter.format(value)}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Source Account: a tile that opens the picker modal */}
-        <div className={`${surfaceNested} space-y-3 p-4`}>
-          <p className={`${fieldLabel} ml-1 block`}>Source Account</p>
+        <div className="space-y-2">
+          <p className={fieldLabel}>Source Account</p>
           <PaymentSourcePicker
+            transactionEntry
+            error={hasInsufficientFunds && selectedAccount
+              ? `Insufficient balance in this account. Available: ${currencyFormatter.format(selectedAccount.balance)}.`
+              : undefined}
             allowCash
             allowLent={false}
             cardAccounts={cardAccounts}
@@ -262,27 +246,11 @@ export function PayDebtModal({
                 : ''
             }
           />
-          <p className={`ml-1 text-xs ${fieldHint}`}>
-            Choose an active bank card, e-wallet, or cash account to deduct funds from.
-          </p>
-
           {eligibleAccounts.length === 0 && (
-            <p className={`rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs ${textMuted} dark:border-slate-700`}>
-              No active source accounts found. Please add a bank card or e-wallet first.
-            </p>
-          )}
-
-          {hasInsufficientFunds && (
-            <div className="flex items-center gap-2 rounded-xl bg-red-50 p-2.5 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
-              <AlertCircle size={14} className="shrink-0" aria-hidden="true" />
-              <span>
-                Insufficient balance in this account (Available: {currencyFormatter.format(selectedAccount?.balance ?? 0)}).
-              </span>
-            </div>
+            <p className={fieldError}>No active source accounts found. Add a bank card, e-wallet or cash account first.</p>
           )}
         </div>
 
-        {/* Payment Date */}
         <div>
           <label htmlFor="pay-date" className={fieldLabel}>
             Payment Date
@@ -299,7 +267,6 @@ export function PayDebtModal({
           </div>
         </div>
 
-        {/* Note */}
         <div>
           <label htmlFor="pay-note" className={fieldLabel}>
             Note or Reference (Optional)
@@ -310,8 +277,8 @@ export function PayDebtModal({
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Reference #12345678"
-              className={fieldTextarea(false)}
+              placeholder="e.g. Receipt or confirmation number"
+              className={fieldTextarea(false, 'min-h-20')}
             />
           </div>
         </div>

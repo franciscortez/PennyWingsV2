@@ -1,0 +1,76 @@
+.plan-form {
+  container-type: inline-size;
+  --plan-line: var(--color-slate-200);
+  --plan-active: var(--color-pink-800);
+  --plan-fill: var(--color-pink-50);
+  color: var(--color-slate-950);
+}
+.dark .plan-form {
+  --plan-line: var(--color-slate-700);
+  --plan-active: var(--color-pink-300);
+  --plan-fill: var(--color-slate-800);
+  color: var(--color-white);
+}
+.app-design-modal:has(.plan-form) .modal-header {
+  padding-block: 20px 16px;
+  align-items: center;
+}
+.app-design-modal:has(.plan-form) .modal-actions button {
+  border-radius: 12px;
+  flex: 1 1 auto;
+  padding-inline: 12px;
+}
+.plan-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.plan-options label {
+  min-height: 48px;
+  display: grid;
+  align-items: center;
+  gap: 4px 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 10px 12px;
+  border: 1px solid var(--plan-line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  font-weight: 550;
+  touch-action: manipulation;
+}
+.plan-options input {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--plan-active);
+  color: inherit;
+  border-color: var(--color-slate-500);
+  cursor: pointer;
+}
+.plan-options label:has(:checked) {
+  border-color: var(--plan-active);
+  background: var(--plan-fill);
+}
+.plan-options label:has(:focus-visible) {
+  outline: 2px solid var(--plan-active);
+  outline-offset: 2px;
+}
+.plan-options label:active { background: var(--plan-fill); }
+@media (hover: hover) {
+  .plan-options label:hover { border-color: var(--plan-active); }
+}
+.plan-balance {
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+}
+.plan-form .segmented { border-radius: 14px; }
+.plan-form .segmented-thumb,
+.plan-form .segmented-option { border-radius: 10px; box-shadow: none; }
+.plan-form .segmented-option { font-size: .875rem; }
+@container (width < 16rem) {
+  .plan-form .segmented { grid-template-columns: 1fr; }
+  .plan-form .segmented-thumb { display: none; }
+}

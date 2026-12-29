@@ -1,3 +1,5 @@
+import '@/styles/finance.css'
+import './debts.css'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -70,6 +72,7 @@ export default function Debts() {
     overdueCount,
     payDebt,
     payments,
+    reload,
     removeDebt,
     reversePayment,
     saving,
@@ -131,8 +134,8 @@ export default function Debts() {
   const handleArchive = async (debt: Debt) => {
     const confirmed = await alerts.confirm({
       title: 'Archive debt?',
-      text: `Are you sure you want to archive "${debt.providerName}"? It will be moved to the Archived tab.`,
-      confirmButtonText: 'Yes, Archive',
+      text: `Move “${debt.providerName}” to the Archived tab?`,
+      confirmButtonText: 'Archive debt',
     })
 
     if (confirmed) {
@@ -216,11 +219,18 @@ export default function Debts() {
     return true
   }
 
-  if (unavailable) return <OfflineDataState />
+  if (unavailable) return <div className="wrap-anywhere"><OfflineDataState /></div>
 
   return (
     <>
-      <div className="space-y-8">
+      <div
+        className="debts-design"
+        onFocus={event => {
+          if (event.target.matches(':focus-visible') && !event.target.closest('[role="menu"], dialog')) {
+            event.target.scrollIntoView?.({ block: 'nearest', behavior: 'instant' })
+          }
+        }}
+      >
         <DebtsHeader onAddDebt={() => setAddModalOpen(true)} />
 
         {repaymentId && !linkedHistoryPending && !openLinkedHistory && (
@@ -232,6 +242,12 @@ export default function Debts() {
 
         {loading ? (
           <DebtsSkeleton />
+        ) : error && !hasLoadedData ? (
+          <section role="alert" className="debt-notice">
+            <h2>Debts are unavailable</h2>
+            <p>Check your connection and try again.</p>
+            <button type="button" className="debt-primary" onClick={() => void reload()}>Retry</button>
+          </section>
         ) : (
           <>
             <DebtsSummarySection

@@ -1,5 +1,5 @@
-import { fieldInput, fieldLabel } from '@/shared/ui/fieldStyles'
-import { MoneyInput } from '@/shared/ui/MoneyInput'
+import { fieldHint, fieldInput, fieldLabel } from '@/shared/ui/fieldStyles'
+import { MonitoringChoices, PlanAmount } from '@/shared/ui/MonitoringFields'
 import { useState, type FormEvent } from 'react'
 
 import {
@@ -20,6 +20,8 @@ type GoalModalProps = {
   mode: ModalMode
   onClose: () => void
   onSubmit: (values: GoalFormValues) => Promise<boolean>
+  optionsLoading?: boolean
+  optionsUnavailable?: boolean
   saving: boolean
 }
 
@@ -29,6 +31,8 @@ export function GoalModal({
   mode,
   onClose,
   onSubmit,
+  optionsLoading = false,
+  optionsUnavailable = false,
   saving,
 }: GoalModalProps) {
   const initialLinkedValue = goal?.linkedCardId
@@ -46,9 +50,21 @@ export function GoalModal({
   const [targetDate, setTargetDate] = useState(goal?.targetDate ?? '')
   const [linkedValue, setLinkedValue] = useState(initialLinkedValue)
   const formId = 'goal-form'
+  const sources = accounts.map(account => ({
+    value: `${account.kind === 'card' ? 'card' : 'wallet'}:${account.id}`,
+    label: account.name,
+    balance: currency.format(account.balance),
+  }))
+  const missingLink = initialLinkedValue !== 'none' && !sources.some(source => source.value === initialLinkedValue)
+  const sourceStatus = optionsLoading
+    ? 'Loading accounts…'
+    : missingLink && linkedValue === initialLinkedValue
+      ? 'The linked account is unavailable. Saving will keep the link unless you change the source.'
+      : optionsUnavailable ? 'Accounts are unavailable. You can still track savings manually.' : null
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (saving) return
 
     const [linkedKind, linkedId] = linkedValue.split(':')
     const result = goalSchema.safeParse({
@@ -84,107 +100,52 @@ export function GoalModal({
       title={mode === 'edit' ? 'Edit goal' : 'New goal'}
       onClose={onClose}
     >
-      <form id={formId} onSubmit={handleSubmit} className="space-y-5">
+      <form id={formId} onSubmit={handleSubmit} className="plan-form space-y-5">
         <div>
-          <label
-            htmlFor="goal-name"
-            className={`mb-2 block ${fieldLabel}`}
-          >
-            Goal name
-          </label>
+          <label htmlFor="goal-name" className={`mb-2 block ${fieldLabel}`}>Goal name</label>
           <input
             id="goal-name"
-              name="goal-name"
-              autoComplete="off"
+            name="goal-name"
+            autoComplete="off"
             type="text"
             value={name}
-            onChange={(event) => setName(event.target.value)}
-            className={fieldInput(false, "min-w-0")}
+            onChange={event => setName(event.target.value)}
+            className={fieldInput(false, 'min-w-0 rounded-xl')}
             placeholder="Emergency fund"
           />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="goal-target"
-              className={`mb-2 block ${fieldLabel}`}
-            >
-              Target
-            </label>
-            <MoneyInput
-              id="goal-target"
-              name="goal-target"
-              autoComplete="off"
-              value={targetAmount}
-              onValueChange={setTargetAmount}
-              className={fieldInput(false, "min-w-0")}
-              placeholder="0.00"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="goal-current"
-              className={`mb-2 block ${fieldLabel}`}
-            >
-              Saved
-            </label>
-            <MoneyInput
-              id="goal-current"
-              name="goal-current"
-              autoComplete="off"
-              value={currentAmount}
-              onValueChange={setCurrentAmount}
-              className={fieldInput(false, "min-w-0")}
-              placeholder="0.00"
-            />
-          </div>
-        </div>
-        <div>
-          <label
-            htmlFor="goal-link"
-            className={`mb-2 block ${fieldLabel}`}
-          >
-            Tracking source
-          </label>
-          <select
-            id="goal-link"
-              name="goal-link"
-              autoComplete="off"
-            value={linkedValue}
-            onChange={(event) => setLinkedValue(event.target.value)}
-            className={fieldInput(false, "min-w-0")}
-          >
-            <option value="none" className="dark:bg-slate-900">Manual saved amount</option>
-            {accounts.map((account) => {
-              const kind = account.kind === 'card' ? 'card' : 'wallet'
-
-              return (
-                <option key={`${kind}:${account.id}`} value={`${kind}:${account.id}`} className="dark:bg-slate-900">
-                  {account.name} - {currency.format(account.balance)}
-                </option>
-              )
-            })}
-          </select>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4">
+          <PlanAmount id="goal-target" label="Target" value={targetAmount} onChange={setTargetAmount} />
+          <PlanAmount id="goal-current" label="Saved" value={currentAmount} onChange={setCurrentAmount} />
         </div>
         <div className="min-w-0">
-          <label
-            htmlFor="goal-date"
-            className={`mb-2 block ${fieldLabel}`}
-          >
-            Target date
-          </label>
-          <div className="min-w-0">
-            <input
-              id="goal-date"
-              name="goal-date"
-              autoComplete="off"
-              type="date"
-              value={targetDate}
-              onChange={(event) => setTargetDate(event.target.value)}
-              className={fieldInput(false, "min-w-0 max-w-full")}
-            />
-          </div>
+          <label htmlFor="goal-date" className={`mb-2 block ${fieldLabel}`}>Target date</label>
+          <input
+            id="goal-date"
+            name="goal-date"
+            autoComplete="off"
+            type="date"
+            value={targetDate}
+            onChange={event => setTargetDate(event.target.value)}
+            className={fieldInput(false, 'min-w-0 max-w-full rounded-xl')}
+          />
         </div>
+        {sourceStatus && <p role="status" className={fieldHint}>{sourceStatus}</p>}
+        <MonitoringChoices
+          id="goal-link"
+          label="Tracking source"
+          searchLabel="Search accounts"
+          value={linkedValue}
+          options={[
+            { value: 'none', label: 'Manual saved amount' },
+            ...(missingLink ? [{
+              value: initialLinkedValue,
+              label: goal?.linkedAccount?.name || (goal?.linkedCardId ? 'Current bank card' : 'Current wallet'),
+            }] : []),
+            ...sources,
+          ]}
+          onChange={setLinkedValue}
+        />
       </form>
     </ModalShell>
   )

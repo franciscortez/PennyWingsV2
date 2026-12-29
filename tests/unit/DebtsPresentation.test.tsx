@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -105,17 +105,18 @@ describe('Debts Presentation', () => {
 
       const search = screen.getByRole('searchbox', { name: 'Search debts' })
       expect(search.closest('search')).toBeInTheDocument()
-      const type = screen.getByRole('combobox', { name: 'Filter by debt type' })
+      const type = within(screen.getByRole('radiogroup', { name: 'Filter by debt type' }))
       const settled = screen.getByRole('button', { name: /Settled/ })
       expect(settled).toHaveAttribute('aria-pressed', 'true')
-      expect(type).toHaveValue('bnpl')
+      expect(type.getAllByRole('radio')).toHaveLength(5)
+      expect(type.getByRole('radio', { name: 'BNPL' })).toBeChecked()
       expect(screen.getByText('SPayLater')).toBeInTheDocument()
 
       await user.type(search, 'SPay')
       expect(search).toHaveValue('SPay')
       await user.click(screen.getByRole('button', { name: /Active/ }))
       expect(onActiveTabChange).toHaveBeenCalledWith('outstanding')
-      await user.selectOptions(type, 'credit_card')
+      await user.click(type.getByRole('radio', { name: 'Credit Card' }))
       expect(onTypeFilterChange).toHaveBeenCalledWith('credit_card')
     })
 

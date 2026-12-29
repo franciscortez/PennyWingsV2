@@ -47,7 +47,7 @@ export default function ForgotPassword() {
       subtitle="Enter the email on your account and we'll send you a reset link."
       panel={authPanels.recovery}
     >
-      <form className="space-y-5" onSubmit={handleSubmit}>
+      <form aria-labelledby="auth-title" onSubmit={handleSubmit}>
         <TextInput
           id="forgot-email"
           label="Email address"
@@ -67,9 +67,9 @@ export default function ForgotPassword() {
         </button>
       </form>
 
-      <p className="mt-8 text-sm text-slate-600">
+      <p className="auth-switch">
         Remember your password?{' '}
-        <Link to="/login" className={`${textLink} inline-flex min-h-6 items-center`}>
+        <Link to="/login" className={`inline-flex items-center ${textLink}`}>
           Sign in
         </Link>
       </p>

@@ -34,7 +34,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
 
     return (
       <div className="grid gap-2">
-        <div className="flex items-center justify-between gap-4">
+        <div className="auth-password-row flex items-center justify-between gap-4">
           <label htmlFor={id} className={fieldLabel}>
             {label}
           </label>

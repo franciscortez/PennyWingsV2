@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 
-const project = process.argv[2] ?? 'PennyWingsV2'
-assert.match(project, /^[a-zA-Z0-9_-]+$/)
+const project = process.argv[2] ?? 'PennyWingsV2-debt-check'
+assert.match(project, /^(?:PennyWingsV2-debt-check|pw154qa)$/, 'Use a disposable validation stack')
 const user = randomUUID()
 const card = randomUUID()
 const session = () => {
@@ -25,8 +25,21 @@ const query = async sql => {
   return output
 }
 
+const waitForSession = (condition, failure) => query(`
+  do $$
+  begin
+    for i in 1..100 loop
+      perform pg_stat_clear_snapshot();
+      if exists (select 1 from pg_stat_activity where pid <> pg_backend_pid() and ${condition}) then return; end if;
+      perform pg_sleep(0.05);
+    end loop;
+    raise exception '${failure}';
+  end $$;
+`)
+
 const acting = `set role authenticated; set request.jwt.claim.sub = '${user}';`
-const debt = await query(`
+try {
+  const debt = await query(`
   begin;
   insert into auth.users (id, email, role, aud) values ('${user}', '${user}@example.test', 'authenticated', 'authenticated');
   insert into public.bank_cards (id, user_id, card_name, card_type, balance)
@@ -34,38 +47,16 @@ const debt = await query(`
   ${acting}
   select public.create_debt_checked('Concurrency', 'bnpl', 2000) ->> 'id';
   commit;
-`)
-
-try {
+  `)
   const pay = `select public.pay_debt_checked('${debt}', 1500, 'card', '${card}');`
   const holder = session()
   holder.input.write(`begin; set local idle_in_transaction_session_timeout = '15s'; ${acting} ${pay}\n`)
   const challenger = session()
   const tag = `debt-race-${user}`
   try {
-    await query(`
-      do $$
-      begin
-        for i in 1..100 loop
-          perform pg_stat_clear_snapshot();
-          if exists (select 1 from pg_stat_activity where state = 'idle in transaction' and query like '%${debt}%' and pid <> pg_backend_pid()) then return; end if;
-          perform pg_sleep(0.05);
-        end loop;
-        raise exception 'First payment did not acquire its locks';
-      end $$;
-    `)
+    await waitForSession(`state = 'idle in transaction' and query like '%${debt}%'`, 'First payment did not acquire its locks')
     challenger.input.end(`set application_name = '${tag}'; set statement_timeout = '12s'; ${acting} ${pay}`)
-    await query(`
-      do $$
-      begin
-        for i in 1..100 loop
-          perform pg_stat_clear_snapshot();
-          if exists (select 1 from pg_stat_activity where application_name = '${tag}' and cardinality(pg_blocking_pids(pid)) > 0) then return; end if;
-          perform pg_sleep(0.05);
-        end loop;
-        raise exception 'The two payments did not contend for a lock';
-      end $$;
-    `)
+    await waitForSession(`application_name = '${tag}' and cardinality(pg_blocking_pids(pid)) > 0`, 'The payments did not contend for a lock')
     holder.input.end('commit;')
     const [first, second] = await Promise.all([holder.result, challenger.result])
     assert.equal(first.code, 0, first.error)

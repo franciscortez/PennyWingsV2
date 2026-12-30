@@ -1,9 +1,12 @@
 import '@/styles/finance.css'
 import './more.css'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bot, ChevronRight, Download, LogOut, Moon, Receipt, Sun, Wallet } from 'lucide-react'
+import { ArrowUpRight, Bot, ChevronRight, Download, LogOut, Receipt, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { appearanceLabel, appearanceTriggerLabel } from '@/shared/lib/appearance'
+import { AppearanceDialog } from '@/shared/ui/AppearanceDialog'
+import { AppearanceIcon } from '@/shared/ui/AppearanceIcon'
 import { useTheme } from '@/shared/ui/ThemeProvider'
 import { useAuth } from '@/features/auth'
 import { useAssistant } from '@/features/assistant'
@@ -22,11 +25,13 @@ const tools = [
 export default function More({ prefetchRoute }: { prefetchRoute: (path: string) => void }) {
   const { loading, profile, user } = useAuth()
   const info = useSidebarInfo(loading, user?.email, profile)
-  const { theme, toggleTheme } = useTheme()
+  const { preference } = useTheme()
   const { openAssistant } = useAssistant()
   const signOut = useSignOutConfirmation()
   const standalone = useMediaQuery('(display-mode: standalone)') || ('standalone' in navigator && navigator.standalone === true)
   const heading = useRef<HTMLHeadingElement>(null)
+  const appearanceTrigger = useRef<HTMLButtonElement>(null)
+  const [appearanceOpen, setAppearanceOpen] = useState(false)
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
   const name = info.displayName.trim() || 'PennyWings User'
   const initial = profileInitial(name)
@@ -85,11 +90,21 @@ export default function More({ prefetchRoute }: { prefetchRoute: (path: string) 
         <section aria-labelledby="more-preferences">
           <h2 id="more-preferences">Preferences</h2>
           <div className="more-group">
-            <button type="button" className="more-row" onClick={toggleTheme}>
-              {theme === 'light' ? <Moon size={24} aria-hidden="true" /> : <Sun size={24} aria-hidden="true" />}
+            <button
+              ref={appearanceTrigger}
+              type="button"
+              className="more-row"
+              aria-label={appearanceTriggerLabel(preference)}
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true })
+                setAppearanceOpen(true)
+              }}
+            >
+              <AppearanceIcon preference={preference} size={24} aria-hidden="true" />
               <span className="more-row-copy">Appearance</span>
-              <span className="more-value">{theme === 'light' ? 'Light' : 'Dark'}</span>
-              <span className="sr-only">Switch to {theme === 'light' ? 'dark' : 'light'} mode</span>
+              <span className="more-value">{appearanceLabel(preference)}</span>
+              <ChevronRight size={20} aria-hidden="true" />
             </button>
             {!standalone && (
               <details className="more-install">
@@ -113,6 +128,11 @@ export default function More({ prefetchRoute }: { prefetchRoute: (path: string) 
           </button>
         </section>
       </div>
+      <AppearanceDialog
+        open={appearanceOpen}
+        onClose={() => setAppearanceOpen(false)}
+        returnFocusRef={appearanceTrigger}
+      />
     </div>
   )
 }

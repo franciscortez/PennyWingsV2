@@ -168,11 +168,15 @@ test.describe('Page actions and the global quick add button', () => {
       await panel.getByRole('button', { name: 'Sign out' }).scrollIntoViewIfNeeded()
       const signOutBox = await panel.getByRole('button', { name: 'Sign out' }).boundingBox()
       expect(signOutBox!.y + signOutBox!.height).toBeLessThanOrEqual(bar!.y)
-      await panel.getByRole('button', { name: 'Switch to dark mode' }).click()
+      await panel.getByRole('button', { name: /Appearance/ }).click()
+      await page.getByRole('dialog', { name: 'Appearance' }).getByRole('radio', { name: /Dark/i }).click()
+      await page.keyboard.press('Escape')
       expect(await shell.evaluate(element => getComputedStyle(element).backgroundColor)).toBe(
         await navigation(page).evaluate(element => getComputedStyle(element).backgroundColor),
       )
-      await panel.getByRole('button', { name: 'Switch to light mode' }).click()
+      await panel.getByRole('button', { name: /Appearance/ }).click()
+      await page.getByRole('dialog', { name: 'Appearance' }).getByRole('radio', { name: /Light/i }).click()
+      await page.keyboard.press('Escape')
       await navigation(page).getByRole('link', { name: /Home/ }).click()
 
       // Exercise the real toast integration without changing account data.

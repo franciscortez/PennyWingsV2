@@ -206,7 +206,7 @@ test.describe('Desktop sidebar', () => {
     const remainingControls = [
       ...destinations.slice(1).map(([name]) => sidebar.getByRole('navigation').getByRole('link', { name, exact: true })),
       sidebar.getByRole('link', { name: 'Settings for Test User' }),
-      sidebar.getByRole('button', { name: 'Switch to dark mode' }),
+      sidebar.getByRole('button', { name: 'Appearance: System' }),
       sidebar.getByRole('button', { name: 'Sign out' }),
     ]
     for (const control of remainingControls) {
@@ -235,10 +235,13 @@ test.describe('Desktop sidebar', () => {
 
   test('switches themes and keeps sign-out confirmation cancelable', async ({ page }) => {
     const sidebar = page.getByRole('complementary', { name: 'Desktop sidebar' })
-    await sidebar.getByRole('button', { name: 'Switch to dark mode' }).click()
+    await sidebar.getByRole('button', { name: 'Appearance: System' }).click()
+    const appearanceDialog = page.getByRole('dialog', { name: 'Appearance' })
+    await appearanceDialog.getByRole('radio', { name: /Dark/i }).click()
+    await page.keyboard.press('Escape')
     await expect(page.locator('html')).toHaveClass(/dark/)
     await page.reload()
-    await expect(sidebar.getByRole('button', { name: 'Switch to light mode' })).toBeVisible()
+    await expect(sidebar.getByRole('button', { name: 'Appearance: Dark' })).toBeVisible()
     await sidebar.getByRole('button', { name: 'Sign out' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.getByRole('button', { name: /cancel/i }).click()
@@ -339,7 +342,11 @@ test.describe('Desktop sidebar', () => {
       // Both sizes exercise every control in four states, including real transitions.
       test.setTimeout(90_000)
       const sidebar = page.getByRole('complementary', { name: 'Desktop sidebar' })
-      if (theme === 'dark') await sidebar.getByRole('button', { name: 'Switch to dark mode' }).click()
+      if (theme === 'dark') {
+        await sidebar.getByRole('button', { name: 'Appearance: System' }).click()
+        await page.getByRole('dialog', { name: 'Appearance' }).getByRole('radio', { name: /Dark/i }).click()
+        await page.keyboard.press('Escape')
+      }
       await sidebar.getByRole('button', { name: 'Expand sidebar' }).click()
       await page.evaluate(() => document.fonts.ready)
       const measurements: Array<Record<string, unknown>> = []

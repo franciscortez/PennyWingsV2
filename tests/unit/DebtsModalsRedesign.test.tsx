@@ -13,6 +13,7 @@ const mockDebt: Debt = {
   debtType: 'bnpl',
   originalAmount: 10000,
   outstandingAmount: 4000,
+  reopenedCount: 0,
   dueDate: '2026-10-31',
   note: 'Phone installments',
   status: 'outstanding',

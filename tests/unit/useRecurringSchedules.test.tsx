@@ -18,6 +18,7 @@ describe('recurring schedule cache', () => {
   it('never shows the previous user’s schedules while loading or denying a different user', async () => {
     server.use(
       http.post('*/rest/v1/rpc/sync_recurring_occurrences_checked', () => new HttpResponse(null, { status: 204 })),
+      http.get('*/rest/v1/recurring_payments', () => HttpResponse.json([])),
       http.get('*/rest/v1/recurring_occurrences', () => HttpResponse.json([
         { id: 'occ-1', schedule_id: 'plan', sequence_no: 1, due_date: '2026-12-30', amount: 549, note: null },
       ])),
@@ -47,6 +48,7 @@ describe('recurring schedule cache', () => {
         synced = pending
         return new HttpResponse(null, { status: 204 })
       }),
+      http.get('*/rest/v1/recurring_payments', () => HttpResponse.json([])),
       http.get('*/rest/v1/recurring_occurrences', () => HttpResponse.json([
         { id: 'occ-1', schedule_id: 'plan', sequence_no: 1, due_date: '2026-12-30', amount: 549, note: null },
       ])),

@@ -16,6 +16,7 @@ const mockDebts: Debt[] = [
     debtType: 'bnpl',
     originalAmount: 10000,
     outstandingAmount: 4000,
+    reopenedCount: 0,
     dueDate: '2026-10-01', // overdue (before 2026-10-04)
     note: 'Phone',
     status: 'outstanding',
@@ -30,6 +31,7 @@ const mockDebts: Debt[] = [
     debtType: 'bnpl',
     originalAmount: 5000,
     outstandingAmount: 2000,
+    reopenedCount: 0,
     dueDate: '2026-10-06', // due soon (within 3 days of 2026-10-04)
     note: null,
     status: 'outstanding',
@@ -44,6 +46,7 @@ const mockDebts: Debt[] = [
     debtType: 'credit_card',
     originalAmount: 8000,
     outstandingAmount: 0,
+    reopenedCount: 0,
     dueDate: null,
     note: null,
     status: 'paid',

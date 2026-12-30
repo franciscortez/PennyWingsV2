@@ -18,6 +18,7 @@ const destinations = [
   ['Reports', '/reports'],
   ['Debts', '/debts'],
   ['Recurring payments', '/recurring'],
+  ['Notifications', '/notifications'],
   ['Monitoring', '/monitoring'],
   ['Settings', '/profile'],
 ] as const

@@ -101,7 +101,7 @@ test.describe('Mobile bottom navigation', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
     await page.reload()
     await expect(page.getByRole('heading', { name: 'More', exact: true })).toBeVisible()
-    for (const [label, path] of [['Debts', '/debts'], ['Recurring payments', '/recurring'], ['Monitoring', '/monitoring'], ['Profile & settings', '/profile']]) {
+    for (const [label, path] of [['Debts', '/debts'], ['Recurring payments', '/recurring'], ['Notifications, 1 unread', '/notifications'], ['Monitoring', '/monitoring'], ['Profile & settings', '/profile']]) {
       await page.locator('.more-page').getByRole('link', { name: new RegExp(label) }).click()
       await expect(page).toHaveURL(new RegExp(`${path}$`))
       await expect(more).toHaveAttribute('aria-current', 'location')

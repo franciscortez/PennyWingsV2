@@ -56,7 +56,7 @@ export async function setupAuthenticatedMocks(page: Page) {
 
   // Dashboard readiness also depends on these queries. Keep them mocked so
   // the suite never waits for a real backend connection to fail.
-  for (const table of ['budgets', 'goals', 'recurring_schedules', 'recurring_occurrences']) {
+  for (const table of ['budgets', 'goals', 'recurring_schedules', 'recurring_occurrences', 'recurring_payments', 'reminder_states']) {
     await page.route(`**/rest/v1/${table}*`, (route) => route.fulfill({
       status: 200, contentType: 'application/json', body: '[]',
     }))

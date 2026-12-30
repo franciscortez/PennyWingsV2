@@ -2,7 +2,7 @@ import type { Database, Tables } from '@/shared/api/database.types'
 import { supabase } from '@/shared/api/supabase'
 import { assertOnline } from '@/shared/lib/connectivity'
 import { AppError } from '@/shared/lib/errors'
-import type { RecurringDraft, RecurringOccurrence, RecurringSchedule } from '../model/recurring.types'
+import type { RecurringDraft, RecurringOccurrence, RecurringSchedule } from '@/features/recurring/model/recurring.types'
 
 type CreateArgs = Database['public']['Functions']['create_recurring_schedule_checked']['Args']
 

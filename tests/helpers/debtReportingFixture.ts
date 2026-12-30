@@ -18,7 +18,7 @@ export function createDebtReportingFixture(balance = 5000) {
   const debt: Tables<'debts'> = {
     id: 'debt-1', user_id: 'test-user-id', provider_name: 'Atome', debt_type: 'bnpl',
     original_amount: 3000, outstanding_amount: 3000, due_date: null, note: null,
-    status: 'outstanding', paid_at: null, removed_at: null, created_at: timestamp, updated_at: timestamp,
+    status: 'outstanding', paid_at: null, removed_at: null, reopened_count: 0, created_at: timestamp, updated_at: timestamp,
   }
   const categories = [
     { id: 'cat-1', name: 'Salary', type: 'income', icon: 'wallet', color: '#10b981' },
@@ -46,6 +46,7 @@ export function createDebtReportingFixture(balance = 5000) {
   function respond(method: string, rawUrl: string, args: Record<string, unknown> = {}): FixtureReply {
     const url = new URL(rawUrl)
     const resource = url.pathname.split('/rest/v1/')[1]
+    if (method === 'POST' && resource === 'rpc/sync_recurring_occurrences_checked') return { status: 204, body: null }
     if (method === 'POST' && resource?.startsWith('rpc/')) {
       const name = resource.slice(4)
       rpcCalls.push({ name, args })
@@ -128,6 +129,7 @@ export function createDebtReportingFixture(balance = 5000) {
         budgets: [{ user_id: 'test-user-id', category_id: 'cat-2', limit_amount: 1000 }],
         goals: [{ user_id: 'test-user-id', current_amount: 0, target_amount: 10000, linked_card_id: card.id, linked_wallet_id: null }],
         account_memberships: [], joint_account_invites: [],
+        recurring_schedules: [], recurring_occurrences: [], recurring_payments: [], reminder_states: [],
       }
       if (resource && resource in rows) {
         let result = rows[resource] as Record<string, unknown>[]

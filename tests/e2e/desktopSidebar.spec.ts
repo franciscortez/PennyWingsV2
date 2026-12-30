@@ -9,6 +9,8 @@ const destinations = [
   ['Activity', '/transactions'],
   ['Reports', '/reports'],
   ['Debts', '/debts'],
+  ['Recurring payments', '/recurring'],
+  ['Notifications, 1 unread', '/notifications'],
   ['Monitoring', '/monitoring'],
   ['Settings', '/profile'],
 ] as const
@@ -165,9 +167,9 @@ test.describe('Desktop sidebar', () => {
     await expect(sidebar.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible()
     for (const [name, path] of destinations) {
       const nav = page.getByRole('navigation', { name: 'Primary desktop navigation' })
-      await expect(nav.getByRole('link')).toHaveCount(7)
+      await expect(nav.getByRole('link')).toHaveCount(destinations.length)
       await nav.getByRole('link', { name, exact: true }).click()
-      await expect(page).toHaveURL(new RegExp(`${path}$`))
+      await expect(page).toHaveURL(new RegExp(`${path}(?:\\?.*)?$`))
       const currentNav = page.getByRole('navigation', { name: 'Primary desktop navigation' })
       await expect(currentNav.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page')
       await expect(currentNav.locator('[aria-current="page"]')).toHaveCount(1)

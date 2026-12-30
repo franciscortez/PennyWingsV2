@@ -12,6 +12,7 @@ const atome: Debt = {
   debtType: 'bnpl',
   originalAmount: 20,
   outstandingAmount: 20,
+  reopenedCount: 0,
   dueDate: null,
   note: null,
   status: 'outstanding',

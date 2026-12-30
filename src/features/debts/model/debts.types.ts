@@ -11,6 +11,7 @@ export type Debt = {
   debtType: DebtType
   originalAmount: number
   outstandingAmount: number
+  reopenedCount: number
   dueDate: string | null
   note: string | null
   status: DebtStatus

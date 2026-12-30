@@ -1,4 +1,4 @@
-:is(.dashboard-design, .accounts-design, .activity-design, .reports-design, .monitoring-design, .debts-design, .profile-design, .more-page) {
+:is(.dashboard-design, .accounts-design, .activity-design, .reports-design, .monitoring-design, .debts-design, .recurring-design, .notifications-design, .profile-design, .more-page) {
   --paper: var(--color-white);
   --tint: var(--color-pink-50);
   --muted: var(--color-slate-600);
@@ -10,7 +10,7 @@
   overflow-wrap: anywhere;
 }
 
-.dark :is(.dashboard-design, .accounts-design, .activity-design, .reports-design, .monitoring-design, .debts-design, .profile-design, .more-page) {
+.dark :is(.dashboard-design, .accounts-design, .activity-design, .reports-design, .monitoring-design, .debts-design, .recurring-design, .notifications-design, .profile-design, .more-page) {
   --paper: var(--color-slate-900);
   --tint: color-mix(in srgb, var(--color-pink-900) 32%, var(--paper));
   --muted: var(--color-slate-300);

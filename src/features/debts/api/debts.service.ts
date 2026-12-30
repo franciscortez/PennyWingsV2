@@ -38,6 +38,7 @@ const mapDebt = (row: RawDebtRow): Debt => ({
   debtType: row.debt_type as DebtType,
   originalAmount: Number(row.original_amount),
   outstandingAmount: Number(row.outstanding_amount),
+  reopenedCount: row.reopened_count ?? 0,
   dueDate: row.due_date,
   note: row.note,
   status: row.status as DebtStatus,

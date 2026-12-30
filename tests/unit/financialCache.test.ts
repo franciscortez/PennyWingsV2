@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -11,6 +11,8 @@ import { accountsKeys } from '@/features/accounts/model'
 import { categoriesKeys } from '@/features/categories/model'
 import { dashboardKeys } from '@/features/dashboard/model'
 import { debtsKeys } from '@/features/debts/model'
+import { notificationsKeys } from '@/features/notifications/model'
+import { recurringKeys } from '@/features/recurring/model'
 import { reportsKeys } from '@/features/reports/model'
 import { sharedAccountKeys } from '@/features/shared-accounts/model/shared-accounts.keys'
 import { transactionKeys } from '@/features/transactions/model'
@@ -42,6 +44,33 @@ describe('financial cache invalidation', () => {
     }
   })
 
+  it.each([
+    ['a debt', invalidateDebtCaches],
+    ['a transaction', invalidateTransactionCaches],
+  ])('refreshes scheduled payments after writing %s', async (_label, invalidate) => {
+    const client = new QueryClient()
+    client.setQueryData(recurringKeys.all('member-a'), [])
+    client.setQueryData(recurringKeys.all('member-b'), [])
+    await invalidate(client, 'member-a')
+    expect(client.getQueryState(recurringKeys.all('member-a'))?.isInvalidated).toBe(true)
+    expect(client.getQueryState(recurringKeys.all('member-b'))?.isInvalidated).toBe(false)
+    client.clear()
+  })
+
+  it.each([
+    ['a debt', invalidateDebtCaches],
+    ['a transaction', invalidateTransactionCaches],
+  ])('does not hold up %s write while scheduled payments reload', async (_label, invalidate) => {
+    const client = new QueryClient()
+    const unsubscribe = new QueryObserver(client, {
+      queryKey: recurringKeys.all('member-a'),
+      queryFn: () => new Promise<never>(() => undefined),
+    }).subscribe(() => undefined)
+    await expect(invalidate(client, 'member-a')).resolves.toBeDefined()
+    unsubscribe()
+    client.clear()
+  })
+
   it('invalidates every financial cache family for the user without affecting other users', async () => {
     const client = new QueryClient()
     const userKeys = [
@@ -55,6 +84,9 @@ describe('financial cache invalidation', () => {
       categoriesKeys.all('member-a'),
       dashboardKeys.all('member-a'),
       reportsKeys.all('member-a'),
+      recurringKeys.all('member-a'),
+      recurringKeys.candidates('member-a', 'payment'),
+      notificationsKeys.states('member-a'),
       monitoringKeys.data('member-a', 'budgets'),
       sharedAccountKeys.invites('bank_card', 'card-1'),
       sharedAccountKeys.members('bank_card', 'card-1'),

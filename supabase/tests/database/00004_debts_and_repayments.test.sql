@@ -1,5 +1,5 @@
 begin;
-select plan(48);
+select plan(49);
 
 -- Fixture users
 insert into auth.users (
@@ -134,10 +134,16 @@ select throws_ok(
   '42501', 'Debt repayments must be reversed through Debts.', 'transaction deletion cannot bypass debt reversal'
 );
 select throws_ok(
-  $$update public.transactions set amount = 25 where debt_payment_id is not null$$,
-  '42501', 'Debt repayments must be managed through Debts.', 'direct transaction editing cannot alter a repayment'
+  $$select public.update_transaction_checked(
+    25, card_id, category_id, description, id, payment_method, to_card_id, to_wallet_id, transaction_date, type, wallet_id, 0
+  ) from public.transactions where debt_payment_id is not null$$,
+  '42501', 'Debt repayments must be managed through Debts.', 'an Activity edit cannot alter a repayment'
 );
 reset role;
+select throws_ok(
+  $$update public.transactions set amount = 25 where debt_payment_id is not null$$,
+  '42501', 'Debt repayments must be managed through Debts.', 'even a privileged direct edit cannot alter a repayment'
+);
 select is((select balance from public.bank_cards where id = '00000000-0000-0000-0000-000000000911'), 4000::numeric, 'rejected ledger edits leave balance unchanged');
 
 -- Test 5: Full repayment

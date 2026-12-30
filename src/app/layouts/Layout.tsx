@@ -5,6 +5,7 @@ import { useSignOutConfirmation } from '@/features/auth'
 import { useSidebarInfo } from '@/features/profile'
 import { AssistantWidget } from '@/features/assistant'
 import { QuickAddTransaction } from '@/workflows/record-transaction/QuickAddTransaction'
+import { useNotifications } from '@/workflows/notifications/useNotifications'
 import { Sidebar } from '@/app/layouts/Sidebar'
 import { ConnectionNotice } from '@/shared/ui/ConnectionNotice'
 
@@ -16,6 +17,7 @@ export default function Layout({ children }: LayoutProps) {
   const { loading, profile, user } = useAuth()
   const handleSignOut = useSignOutConfirmation()
   const sidebarInfo = useSidebarInfo(loading, user?.email, profile)
+  const { unreadCount } = useNotifications(user?.id ?? '')
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try {
       return localStorage.getItem('sidebarOpen') === 'true'
@@ -48,6 +50,7 @@ export default function Layout({ children }: LayoutProps) {
         onToggleSidebar={toggleSidebar}
         sidebarInfo={sidebarInfo}
         sidebarOpen={sidebarOpen}
+        unreadCount={unreadCount}
       />
 
       <main

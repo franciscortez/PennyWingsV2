@@ -12,6 +12,7 @@ const debt: Debt = {
   debtType: 'bnpl',
   originalAmount: 5000,
   outstandingAmount: 2000,
+  reopenedCount: 0,
   dueDate: null,
   note: null,
   status: 'outstanding',

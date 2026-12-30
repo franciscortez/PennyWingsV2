@@ -2,6 +2,8 @@ import './sidebar.css'
 import { useId, useState } from 'react'
 import {
   BarChart3,
+  Bell,
+  CalendarSync,
   CreditCard,
   History,
   Home,
@@ -21,6 +23,8 @@ import { ThemeToggle } from '@/shared/ui/ThemeToggle'
 import { PennyWingsMark } from '@/shared/ui/PennyWingsMark'
 import { prefetchRoute } from '@/app/router/routePrefetch'
 import type { SidebarInfo } from '@/features/profile/model'
+import { unreadLabel } from '@/shared/lib/notificationCount'
+import { NotificationBadge } from '@/shared/ui/NotificationBadge'
 import { profileInitial } from '@/shared/lib/profileInitial'
 
 type SidebarProps = {
@@ -28,6 +32,7 @@ type SidebarProps = {
   onToggleSidebar: () => void
   sidebarInfo: SidebarInfo
   sidebarOpen: boolean
+  unreadCount?: number
 }
 
 const navigation = [
@@ -36,6 +41,8 @@ const navigation = [
   { name: 'Activity', href: '/transactions', icon: History },
   { name: 'Reports', href: '/reports', icon: BarChart3 },
   { name: 'Debts', href: '/debts', icon: Receipt },
+  { name: 'Recurring payments', href: '/recurring', icon: CalendarSync },
+  { name: 'Notifications', href: '/notifications', icon: Bell },
   { name: 'Monitoring', href: '/monitoring', icon: Wallet },
   { name: 'Settings', href: '/profile', icon: Settings },
 ]
@@ -45,6 +52,7 @@ export function Sidebar({
   onToggleSidebar,
   sidebarInfo,
   sidebarOpen,
+  unreadCount = 0,
 }: SidebarProps) {
   const location = useLocation()
 
@@ -56,6 +64,7 @@ export function Sidebar({
         pathname={location.pathname.replace(/\/+$/, '')}
         sidebarInfo={sidebarInfo}
         sidebarOpen={sidebarOpen}
+        unreadCount={unreadCount}
       />
       <MobileNavigation />
     </>
@@ -68,12 +77,14 @@ function DesktopSidebar({
   pathname,
   sidebarInfo,
   sidebarOpen,
+  unreadCount,
 }: {
   onSignOut: () => void
   onToggleSidebar: () => void
   pathname: string
   sidebarInfo: SidebarInfo
   sidebarOpen: boolean
+  unreadCount: number
 }) {
   const contentId = useId()
   const ToggleIcon = sidebarOpen ? PanelLeftClose : PanelLeftOpen
@@ -119,7 +130,8 @@ function DesktopSidebar({
       <div id={contentId} data-sidebar-scroll-region className="rail-body">
         <nav aria-label="Primary desktop navigation" className="rail-links">
           {navigation.map((item) => (
-            <SidebarLink key={item.name} item={item} active={pathname === item.href} expanded={sidebarOpen} />
+            <SidebarLink key={item.name} item={item} active={pathname === item.href} expanded={sidebarOpen}
+              unreadCount={item.href === '/notifications' ? unreadCount : 0} />
           ))}
         </nav>
 
@@ -152,15 +164,18 @@ function SidebarLink({
   active,
   expanded,
   item,
+  unreadCount,
 }: {
   active: boolean
   expanded: boolean
   item: (typeof navigation)[number]
+  unreadCount: number
 }) {
   const Icon = item.icon
+  const label = unreadCount > 0 ? unreadLabel(unreadCount) : item.name
 
   return (
-    <SidebarTooltip enabled={!expanded} label={item.name}>
+    <SidebarTooltip enabled={!expanded} label={label}>
       {(tooltipProps) => (
         <Link
           {...tooltipProps}
@@ -168,13 +183,14 @@ function SidebarLink({
           onFocus={() => prefetchRoute(item.href)}
           onPointerEnter={() => prefetchRoute(item.href)}
           onTouchStart={() => prefetchRoute(item.href)}
-          aria-label={item.name}
+          aria-label={label}
           aria-current={active ? 'page' : undefined}
           tabIndex={0}
           className="rail-link"
         >
           <Icon size={21} strokeWidth={active ? 2.25 : 1.8} aria-hidden="true" />
           {expanded && <span>{item.name}</span>}
+          <NotificationBadge count={unreadCount} />
         </Link>
       )}
     </SidebarTooltip>

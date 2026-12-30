@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -77,11 +78,13 @@ describe('Appearance selection', () => {
     const user = userEvent.setup()
     system = installSystemTheme('dark')
     render(
-      <MemoryRouter initialEntries={['/more']}>
-        <ThemeProvider>
-          <More prefetchRoute={() => {}} />
-        </ThemeProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/more']}>
+          <ThemeProvider>
+            <More prefetchRoute={() => {}} />
+          </ThemeProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     )
 
     expect(document.documentElement).toHaveClass('dark')

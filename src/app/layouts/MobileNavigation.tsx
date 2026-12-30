@@ -21,7 +21,7 @@ export function MobileNavigation() {
   useSyncExternalStore(subscribeNavigation, navigationSnapshot)
   const keyboardOpen = useMobileKeyboard()
   const path = pathname.replace(/\/+$/, '')
-  const section = ['/profile', '/debts', '/monitoring'].includes(path) ? '/more' : path
+  const section = ['/profile', '/debts', '/recurring', '/notifications', '/monitoring'].includes(path) ? '/more' : path
   const activeIndex = destinations.findIndex(({ href }) => href === section)
 
   return (

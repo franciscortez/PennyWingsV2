@@ -28,20 +28,20 @@ export function AccountsTile({ className }: { className?: string }) {
           return (
             <li
               key={account.kind}
-              className="flex items-center gap-4 rounded-[1.25rem] bg-white p-4 shadow-wing"
+              className="flex items-center gap-4 rounded-[1.25rem] bg-white dark:bg-slate-900 p-4 shadow-wing"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pink-50 text-pink-900">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pink-50 dark:bg-slate-800 text-pink-900 dark:text-pink-300">
                 <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-slate-900">
+                <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {account.label}
                 </p>
-                <p className="truncate text-xs text-slate-600">
+                <p className="truncate text-xs text-slate-600 dark:text-slate-300">
                   {account.typeLabel} · {account.detail}
                 </p>
               </div>
-              <p className="font-geist-mono text-sm font-semibold tabular-nums text-slate-950">
+              <p className="font-geist-mono text-sm font-semibold tabular-nums text-slate-950 dark:text-slate-50">
                 {reportCurrency.format(account.balance)}
               </p>
             </li>

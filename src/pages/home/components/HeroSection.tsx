@@ -44,7 +44,7 @@ export function HeroSection() {
     >
       <div
         aria-hidden="true"
-        className="absolute -right-40 -top-32 -z-10 h-[46rem] w-[46rem] rounded-full bg-[radial-gradient(closest-side,var(--color-pink-100),transparent)]"
+        className="absolute -right-40 -top-32 -z-10 h-[46rem] w-[46rem] rounded-full bg-[radial-gradient(closest-side,var(--color-pink-100),transparent)] dark:bg-[radial-gradient(closest-side,var(--color-pink-900),transparent)] dark:opacity-30"
       />
       <HeroRibbons />
 
@@ -58,13 +58,13 @@ export function HeroSection() {
               hidden: {},
               shown: { transition: { staggerChildren: 0.07, delayChildren: 0.08 } },
             }}
-            className="text-5xl font-semibold leading-[1.05] tracking-tighter text-slate-950 sm:text-6xl xl:text-7xl"
+            className="text-5xl font-semibold leading-[1.05] tracking-tighter text-slate-950 dark:text-slate-50 sm:text-6xl xl:text-7xl"
           >
             <HeadlineWord>Every</HeadlineWord> <HeadlineWord>peso,</HeadlineWord>
             <br />
             <HeadlineWord>given</HeadlineWord>{' '}
             <HeadlineWord className="relative isolate">
-              <em className="font-semibold text-pink-700">wings.</em>
+              <em className="font-semibold text-pink-700 dark:text-pink-400">wings.</em>
               <svg
                 className="absolute -bottom-[0.16em] left-[1%] -z-10 h-[0.32em] w-[92%] overflow-visible"
                 viewBox="0 0 200 20"
@@ -89,7 +89,7 @@ export function HeroSection() {
           <motion.p
             {...entrance}
             transition={{ type: 'spring', stiffness: 90, damping: 20, delay: 0.3 }}
-            className="mt-7 max-w-[34rem] text-lg leading-relaxed text-slate-600"
+            className="mt-7 max-w-[34rem] text-lg leading-relaxed text-slate-600 dark:text-slate-300"
           >
             Track cards, e-wallets, cash and money you&apos;ve lent. Budget,
             save and share accounts, all in one calm place.
@@ -100,7 +100,7 @@ export function HeroSection() {
             transition={{ type: 'spring', stiffness: 90, damping: 20, delay: 0.38 }}
             className="mt-9 flex flex-col gap-3 sm:flex-row"
           >
-            <Link to="/signup" className={twMerge(primaryAction, 'group')}>
+            <Link to="/signup" className={twMerge(primaryAction, 'group dark:focus-visible:outline-pink-300')}>
               Start free
               <ArrowRight
                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
@@ -108,7 +108,7 @@ export function HeroSection() {
                 aria-hidden="true"
               />
             </Link>
-            <Link to="/login" className={secondaryAction}>
+            <Link to="/login" className={twMerge(secondaryAction, 'dark:border-slate-600 dark:bg-slate-900 dark:text-pink-300 dark:hover:bg-slate-800 dark:hover:border-slate-500 dark:focus-visible:outline-pink-300')}>
               Sign in
             </Link>
           </motion.div>
@@ -214,9 +214,9 @@ function HeroRibbons() {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <path d="M0 160 V96 C 260 30 520 150 820 118 C 1060 92 1260 40 1440 70 V160 Z" className="fill-pink-100" />
+      <path d="M0 160 V96 C 260 30 520 150 820 118 C 1060 92 1260 40 1440 70 V160 Z" className="fill-pink-100 dark:fill-pink-900/40" />
       <path d="M0 118 C 300 58 560 168 860 132 C 1100 104 1280 66 1440 92" fill="none" className="stroke-pink-500" strokeWidth="6" />
-      <path d="M0 140 C 320 86 600 176 900 148 C 1130 126 1300 96 1440 112" fill="none" className="stroke-pink-200" strokeWidth="10" />
+      <path d="M0 140 C 320 86 600 176 900 148 C 1130 126 1300 96 1440 112" fill="none" className="stroke-pink-200 dark:stroke-pink-800" strokeWidth="10" />
     </svg>
   )
 }

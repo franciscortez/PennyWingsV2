@@ -1,11 +1,11 @@
 import { type Page } from '@playwright/test'
 
 // Resolve actual rendered sRGB colors, including alpha-composited nested surfaces.
-export async function remainingContrastAudit(page: Page, selector = '.app-design, .app-design-modal') {
+export async function remainingContrastAudit(page: Page, selector = '.app-design, .app-design-modal', indicatorSelector?: string) {
   await page.locator(selector).evaluateAll(async roots => {
     await Promise.all(roots.flatMap(root => root.getAnimations({ subtree: true })).filter(animation => animation.playState === 'running' && animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => undefined)))
   })
-  return page.locator(selector).evaluateAll(roots => {
+  return page.locator(selector).evaluateAll((roots, indicatorSelector) => {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 1
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!
@@ -48,6 +48,11 @@ export async function remainingContrastAudit(page: Page, selector = '.app-design
         for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) add(input, `${input.id || input.tagName} ${side.toLowerCase()} border`, style[`border${side}Color`], 3)
         if (input instanceof HTMLInputElement && input.placeholder) add(input, `${input.id || input.tagName} placeholder`, getComputedStyle(input, '::placeholder').color)
       }
+      if (indicatorSelector) {
+        for (const indicator of root.querySelectorAll(indicatorSelector)) {
+          add(indicator, `${indicator.textContent?.trim()} selection`, getComputedStyle(indicator).backgroundColor, 3, background(indicator.parentElement!))
+        }
+      }
       const previouslyFocused = document.activeElement as HTMLElement | null
       for (const control of root.querySelectorAll<HTMLElement>('button, input, select')) {
         if (control.closest(':disabled, [inert]') || !control.getClientRects().length) continue
@@ -67,5 +72,5 @@ export async function remainingContrastAudit(page: Page, selector = '.app-design
       add(mark, mark.getAttribute('data-chart-mark') || 'progress mark', getComputedStyle(mark).backgroundColor, 3, background(mark.parentElement!))
     }
     return { samples, failures: samples.filter(sample => sample.ratio < sample.minimum) }
-  })
+  }, indicatorSelector)
 }

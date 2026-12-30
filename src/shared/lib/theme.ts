@@ -1,22 +1,32 @@
 export type Theme = 'light' | 'dark'
+export type ThemePreference = Theme | 'system'
 
 const themeStorageKey = 'theme'
 
-/** The theme the user chose explicitly, or null while following the OS. */
-export const getSavedTheme = (): Theme | null => {
+export const readThemeStorage = (): string | null => {
   try {
-    const saved = localStorage.getItem(themeStorageKey)
-
-    return saved === 'light' || saved === 'dark' ? saved : null
+    return localStorage.getItem(themeStorageKey)
   } catch {
     return null
   }
 }
 
+export const getSavedTheme = (saved = readThemeStorage()): Theme | null =>
+  saved === 'light' || saved === 'dark' ? saved : null
+
 export const getSystemTheme = (): Theme =>
   window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 
 export const getInitialTheme = (): Theme => getSavedTheme() ?? getSystemTheme()
+
+export const isThemeStorageChange = (event: StorageEvent) => {
+  if (event.key !== themeStorageKey && event.key !== null) return false
+  try {
+    return event.storageArea === localStorage
+  } catch {
+    return false
+  }
+}
 
 /**
  * Paints a theme without remembering it. Only an explicit choice is saved
@@ -29,11 +39,13 @@ export const applyTheme = (theme: Theme) => {
   syncThemeColor(theme)
 }
 
-export const saveTheme = (theme: Theme) => {
+export const saveTheme = (preference: ThemePreference) => {
   try {
-    localStorage.setItem(themeStorageKey, theme)
+    if (preference === 'system') localStorage.removeItem(themeStorageKey)
+    else localStorage.setItem(themeStorageKey, preference)
+    return true
   } catch {
-    return
+    return false
   }
 }
 

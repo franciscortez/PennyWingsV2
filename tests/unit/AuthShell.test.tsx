@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { AuthShell } from '@/features/auth'
 import { authPanels } from '@/features/auth/lib/authContent'
+import { ThemeProvider } from '@/shared/ui/ThemeProvider'
 
 const renderShell = (props: Partial<Parameters<typeof AuthShell>[0]> = {}) =>
   render(
@@ -17,6 +18,7 @@ const renderShell = (props: Partial<Parameters<typeof AuthShell>[0]> = {}) =>
         <form aria-label="Sign in form" />
       </AuthShell>
     </MemoryRouter>,
+    { wrapper: ThemeProvider },
   )
 
 describe('AuthShell', () => {

@@ -2,7 +2,7 @@ import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuth } from '@/features/auth'
-import { usePublicTheme } from '@/shared/hooks/usePublicTheme'
+import { useTheme } from '@/shared/ui/ThemeProvider'
 import { PageLoader } from '@/shared/ui'
 import { PennyWingsMark } from '@/shared/ui/PennyWingsMark'
 import '@/styles/public-pages.css'
@@ -10,7 +10,7 @@ import '@/styles/public-pages.css'
 export default function NotFound() {
   const { loading, user } = useAuth()
   const navigate = useNavigate()
-  const theme = usePublicTheme()
+  const { theme } = useTheme()
   const home = user ? '/dashboard' : '/'
 
   if (loading) return <PageLoader />

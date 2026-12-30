@@ -3,7 +3,6 @@ import { Navigate, useLocation } from 'react-router'
 import { rememberReturnTarget, readReturnTarget, clearReturnTarget } from '@/shared/config/navigation-state'
 
 import { PageLoader } from '@/shared/ui'
-import { ThemeProvider } from '@/shared/ui/ThemeProvider'
 import { useAuth } from '@/features/auth'
 
 type ProtectedRouteProps = {
@@ -20,11 +19,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   }, [current, loading, user])
 
   if (loading) {
-    return (
-      <ThemeProvider>
-        <PageLoader />
-      </ThemeProvider>
-    )
+    return <PageLoader />
   }
 
   if (!user) {
@@ -39,5 +34,5 @@ function SignedInEntry({ children }: ProtectedRouteProps) {
   const [entry] = useState(() => ({ key: location.key, target: readReturnTarget() }))
   useEffect(clearReturnTarget, [])
   if (location.key === entry.key && location.pathname === '/dashboard' && entry.target !== '/dashboard') return <Navigate to={entry.target} replace />
-  return <ThemeProvider>{children}</ThemeProvider>
+  return children
 }

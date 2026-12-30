@@ -1,9 +1,18 @@
-begin;
-set local lock_timeout = '5s';
+set lock_timeout = '5s';
 
-drop function public.process_transaction_checked(numeric, uuid, uuid, text, text, uuid, uuid, date, text, uuid, numeric);
-drop function public.update_transaction_checked(numeric, uuid, uuid, text, uuid, text, uuid, uuid, date, text, uuid, numeric);
-drop function public.process_transaction(text, numeric, text, date, uuid, text, uuid, uuid, uuid, uuid, uuid, numeric);
+drop function if exists public.process_transaction_checked(numeric, uuid, uuid, text, text, uuid, uuid, date, text, uuid, numeric);
+drop function if exists public.update_transaction_checked(numeric, uuid, uuid, text, uuid, text, uuid, uuid, date, text, uuid, numeric);
+drop function if exists public.process_transaction(text, numeric, text, date, uuid, text, uuid, uuid, uuid, uuid, uuid, numeric);
+
+update public.transactions t
+set to_wallet_id = (
+  select w.id
+  from public.e_wallets w
+  where w.user_id = t.user_id and w.wallet_type = 'cash'
+  order by (w.is_active and w.status = 'active') desc, w.created_at, w.id
+  limit 1
+)
+where t.type = 'withdrawal' and t.to_wallet_id is null and t.debt_payment_id is null;
 
 create function private.apply_transaction_balances(
   previous_tx public.transactions,
@@ -21,35 +30,23 @@ declare
     then -previous_tx.amount else previous_tx.amount + previous_tx.fee_amount end;
   new_debit numeric := case when next_tx.type = 'income'
     then -next_tx.amount else next_tx.amount + next_tx.fee_amount end;
-  cash_id uuid;
   account record;
   available numeric;
   method text;
   active boolean;
 begin
-  if previous_tx.type = 'withdrawal' or next_tx.type = 'withdrawal' then
-    select id into cash_id
-    from public.e_wallets
-    where user_id = owner_id and wallet_type = 'cash'
-      and ((is_active and status = 'active') or previous_tx.type = 'withdrawal')
-    order by (is_active and status = 'active') desc, created_at, id
-    limit 1;
-  end if;
-
   for account in
     with changes(kind, id, delta, leg) as (
       values
         ('bank_card', previous_tx.card_id, old_debit, 'reverse'),
         ('e_wallet', previous_tx.wallet_id, old_debit, 'reverse'),
         ('bank_card', case when previous_tx.type = 'transfer' then previous_tx.to_card_id end, -previous_tx.amount, 'reverse'),
-        ('e_wallet', case previous_tx.type
-          when 'transfer' then previous_tx.to_wallet_id
-          when 'withdrawal' then cash_id end, -previous_tx.amount, 'reverse'),
+        ('e_wallet', case when previous_tx.type in ('transfer', 'withdrawal') then previous_tx.to_wallet_id end, -previous_tx.amount, 'reverse'),
         ('bank_card', next_tx.card_id, -new_debit, 'source'),
         ('e_wallet', next_tx.wallet_id, -new_debit, 'source'),
-        ('bank_card', next_tx.to_card_id, next_tx.amount, 'destination'),
-        ('e_wallet', next_tx.to_wallet_id, next_tx.amount, 'destination'),
-        ('e_wallet', case when next_tx.type = 'withdrawal' then cash_id end, next_tx.amount, 'cash')
+        ('bank_card', case when next_tx.type = 'transfer' then next_tx.to_card_id end, next_tx.amount, 'destination'),
+        ('e_wallet', case when next_tx.type = 'transfer' then next_tx.to_wallet_id end, next_tx.amount, 'destination'),
+        ('e_wallet', case when next_tx.type = 'withdrawal' then next_tx.to_wallet_id end, next_tx.amount, 'cash')
     )
     select kind, id, sum(delta) as delta,
       bool_or(leg = 'source') as is_source,
@@ -211,6 +208,14 @@ begin
   next_tx.wallet_id := p_wallet_id;
   next_tx.to_card_id := p_to_card_id;
   next_tx.to_wallet_id := p_to_wallet_id;
+  if p_type = 'withdrawal' then
+    select id into next_tx.to_wallet_id
+    from public.e_wallets
+    where user_id = next_tx.user_id and wallet_type = 'cash'
+      and is_active and status = 'active'
+    order by created_at, id
+    limit 1;
+  end if;
   next_tx.amount := p_amount;
   next_tx.fee_amount := coalesce(
     p_fee_amount, case when p_type = previous_tx.type then previous_tx.fee_amount end, 0
@@ -226,7 +231,7 @@ begin
         description = p_description, transaction_date = p_transaction_date,
         category_id = p_category_id, payment_method = p_payment_method,
         card_id = p_card_id, wallet_id = p_wallet_id,
-        to_card_id = p_to_card_id, to_wallet_id = p_to_wallet_id,
+        to_card_id = p_to_card_id, to_wallet_id = next_tx.to_wallet_id,
         updated_at = statement_timestamp()
     where id = p_id and user_id = actor_id;
     return p_id;
@@ -237,7 +242,7 @@ begin
     category_id, payment_method, card_id, wallet_id, to_card_id, to_wallet_id
   ) values (
     next_tx.user_id, actor_id, p_type, p_amount, next_tx.fee_amount, p_description, p_transaction_date,
-    p_category_id, p_payment_method, p_card_id, p_wallet_id, p_to_card_id, p_to_wallet_id
+    p_category_id, p_payment_method, p_card_id, p_wallet_id, p_to_card_id, next_tx.to_wallet_id
   ) returning id into transaction_id;
 
   return transaction_id;
@@ -343,7 +348,7 @@ begin
   end if;
   perform private.save_transaction_checked(
     p_id, p_amount, p_card_id, p_category_id, p_description, p_payment_method,
-    p_to_card_id, p_to_wallet_id, p_transaction_date, p_type, p_wallet_id, p_fee_amount
+    p_to_card_id, p_to_wallet_id, p_transaction_date, p_type, p_wallet_id, coalesce(p_fee_amount, 0)
   );
 end;
 $$;
@@ -362,14 +367,19 @@ create or replace function public.update_transaction_checked(
   p_wallet_id uuid
 )
 returns void
-language sql
-security invoker
+language plpgsql
+security definer
 set search_path = ''
 as $$
-  select public.update_transaction_checked(
-    p_amount, p_card_id, p_category_id, p_description, p_id, p_payment_method,
+begin
+  if p_id is null then
+    raise exception using errcode = 'P0002', message = 'Transaction was not found.';
+  end if;
+  perform private.save_transaction_checked(
+    p_id, p_amount, p_card_id, p_category_id, p_description, p_payment_method,
     p_to_card_id, p_to_wallet_id, p_transaction_date, p_type, p_wallet_id, null
   );
+end;
 $$;
 
 create or replace function public.update_transaction(
@@ -498,11 +508,20 @@ revoke all on function
   from public, anon, authenticated;
 
 do $$
+declare
+  fn record;
 begin
-  if to_regprocedure('public.update_transaction_legacy(uuid, text, numeric, text, date, uuid, text, uuid, uuid, uuid, uuid)') is not null then
-    revoke all on function public.update_transaction_legacy(uuid, text, numeric, text, date, uuid, text, uuid, uuid, uuid, uuid)
-      from public, anon, authenticated;
-  end if;
+  for fn in
+    select p.oid
+    from pg_catalog.pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and p.proname = 'update_transaction_legacy'
+  loop
+    execute format(
+      'revoke all on function %s from public, anon, authenticated',
+      fn.oid::regprocedure
+    );
+  end loop;
 end;
 $$;
 
@@ -526,4 +545,4 @@ grant execute on function
   public.delete_transaction(uuid)
   to authenticated;
 
-commit;
+reset lock_timeout;

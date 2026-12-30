@@ -23,7 +23,7 @@ Activity and mobile quick-add both use the [record transaction workflow](../../s
 | --- | --- |
 | `record_transaction_checked` | Returns the UUID from `INSERT ... RETURNING id`. Accepts the same named arguments as the fee-aware create call. The fee defaults to zero. |
 | `process_transaction_checked` | Returns void. The 10-argument call posts with zero fee. Quick Add and Activity pass `p_fee_amount` as the 11th argument. |
-| `update_transaction_checked` | Returns void. The 12-argument call sets the fee explicitly. The 11-argument call and `update_transaction` keep the previous fee when the type stays the same and otherwise use zero. |
+| `update_transaction_checked` | Returns void. The 12-argument call sets the fee explicitly and coalesces `null` to zero. The 11-argument call and `update_transaction` keep the previous fee when the type stays the same and otherwise use zero. |
 | `delete_transaction` | Reverses the posted amounts once. Linked repayments must be reversed through Debts. |
 
 The source owner and a transactor on a shared card or eligible e-wallet can post to the owner's ledger. `created_by` records the caller from `auth.uid()`. Viewers cannot post. Only the ledger owner can edit or delete. A transfer requires two distinct, active accounts with the same owner and permission on each. Categories must match the transaction type and be global, the caller's or the owner's. Owners can retain the original category on a member's entry.

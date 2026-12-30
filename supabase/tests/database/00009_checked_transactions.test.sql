@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(115);
+select plan(151);
 
 \set owner '00000000-0000-0000-0000-000000000901'
 \set member '00000000-0000-0000-0000-000000000902'
@@ -140,14 +140,21 @@ $$, :'card', :'expense'), '22023', null, 'Sub-cent expenses are rejected');
 select throws_ok(format($$
   select public.record_transaction_checked(1, %L, %L, null, 'card', null, null, current_date, 'income', null, 1)
 $$, :'card', :'income'), '22023', null, 'Income cannot carry an unapplied fee');
-select lives_ok(format($$
-  select public.record_transaction_checked(1, %L, %L, null, 'card', null, null, current_date, 'expense', null, 0)
-$$, :'card', :'member_category'), 'A member can use their own expense category on the owner ledger');
+select public.record_transaction_checked(
+  1, :'card', :'member_category', null, 'card', null, null, current_date, 'expense', null, 0
+) as member_entry_id \gset
+select ok(:'member_entry_id'::uuid is not null, 'A member can use their own expense category on the owner ledger');
 
 set local request.jwt.claim.sub = :'viewer';
 select throws_ok(format($$
   select public.record_transaction_checked(1, %L, %L, null, 'card', null, null, current_date, 'expense', null, 0)
 $$, :'card', :'expense'), 'P0002', null, 'Viewing an account does not authorize spending');
+select throws_ok(format($$
+  select public.update_transaction_checked(30, %L, %L, 'Viewer edit', %L, 'card', null, %L, current_date, 'transfer', null, 0)
+$$, :'card', :'expense', :'transfer_id', :'wallet'), 'P0002', 'Transaction was not found.', 'A viewer cannot edit an owner entry');
+select throws_ok(format($$
+  select public.delete_transaction(%L)
+$$, :'transfer_id'), 'P0002', null, 'A viewer cannot delete an owner entry');
 set local request.jwt.claim.sub = :'stranger';
 select throws_ok(format($$
   select public.process_transaction_checked(1, %L, %L, null, 'card', null, null, current_date, 'expense', null, 0)
@@ -156,6 +163,7 @@ set local request.jwt.claim.sub = '';
 select throws_ok(format($$
   select public.record_transaction_checked(1, %L, %L, null, 'card', null, null, current_date, 'expense', null, 0)
 $$, :'card', :'expense'), '42501', 'Authentication is required.', 'An authenticated role still needs a user ID');
+select throws_ok(format('select public.delete_transaction(%L)', :'transfer_id'), '42501', 'Authentication is required.', 'Deleting a transaction requires an authenticated user ID');
 set local request.jwt.claim.sub = :'owner';
 select throws_ok(format($$
   select public.process_transaction_checked(1, null, %L, null, 'ewallet', null, null, current_date, 'expense', %L, 0)
@@ -179,6 +187,17 @@ $$, :'transfer_id', :'expense', :'card', :'wallet'), 'The older edit entry point
 select is((select fee_amount from public.transactions where id = :'transfer_id'), 2.50::numeric, 'Omitting a fee on edit keeps it');
 select is((select balance from public.bank_cards where id = :'card'), 26.50::numeric, 'Editing notes never reapplies a fee');
 select is((select balance from public.e_wallets where id = :'wallet'), 65::numeric, 'Editing notes never reapplies the transfer');
+
+select lives_ok(format($$
+  select public.update_transaction_checked(1, %L, %L, 'Owner kept member category', %L, 'card', null, null, current_date, 'expense', null, 0)
+$$, :'card', :'member_category', :'member_entry_id'), 'An owner can edit a member entry while retaining the member category');
+select is((select category_id from public.transactions where id = :'member_entry_id'), :'member_category'::uuid, 'The member category survives an owner edit');
+
+select lives_ok(format($$
+  select public.update_transaction_checked(40, %L, %L, 'Null fee clears fee', %L, 'card', null, %L, current_date, 'transfer', null, null)
+$$, :'card', :'expense', :'transfer_id', :'wallet'), 'The twelve-argument edit accepts a null fee as zero');
+select is((select fee_amount from public.transactions where id = :'transfer_id'), 0::numeric, 'Passing null fee to the twelve-argument edit clears the fee to zero');
+select is((select balance from public.bank_cards where id = :'card'), 29::numeric, 'Clearing the fee via null refunds the previous fee');
 
 select public.update_transaction_checked(
   35, :'card', :'expense', 'Changed', :'transfer_id', 'card', null, :'wallet', current_date, 'transfer', null, 1
@@ -306,6 +325,19 @@ select is((select fee_amount from public.transactions where id = :'switch_id'), 
 select is((select balance from public.bank_cards where id = :'card'), 59::numeric, 'Changing a transfer to an expense refunds the old fee');
 select is((select balance from public.e_wallets where id = :'wallet'), 25::numeric, 'Changing a transfer to an expense reverses the destination credit');
 select public.delete_transaction(:'switch_id');
+
+select public.record_transaction_checked(
+  10, :'card', :'expense', 'Swap transfer', 'card', null, :'wallet', current_date, 'transfer', null, 1
+) as swap_id \gset
+select is((select balance from public.bank_cards where id = :'card'), 58::numeric, 'Swap setup debits card principal and fee');
+select is((select balance from public.e_wallets where id = :'wallet'), 35::numeric, 'Swap setup credits wallet principal');
+select public.update_transaction_checked(
+  10, null, :'expense', 'Swapped direction', :'swap_id', 'ewallet', :'card', null, current_date, 'transfer', :'wallet', 2
+);
+select is((select balance from public.bank_cards where id = :'card'), 79::numeric, 'Swapping transfer direction refunds old debit and credits new principal');
+select is((select balance from public.e_wallets where id = :'wallet'), 13::numeric, 'Swapping transfer direction reverses old credit and debits new principal and fee');
+select public.delete_transaction(:'swap_id');
+
 update public.e_wallets set status = 'archived', is_active = false where id = :'wallet';
 
 select public.record_transaction_checked(
@@ -325,7 +357,7 @@ select is((select balance from public.e_wallets where id = :'readonly_wallet'), 
 reset role;
 select throws_ok(format($$
   select public.process_transaction('expense', 1, null, current_date, %L, 'card', %L, null, null, null, %L)
-$$, :'expense', :'card', :'stranger'), '42501', null, 'Even a trusted legacy call cannot forge the ledger owner');
+$$, :'expense', :'card', :'stranger'), '42501', 'Unauthorized.', 'Even a trusted legacy call cannot forge the ledger owner');
 select throws_ok(format($$
   select public.process_transaction('expense', 70, null, current_date, %L, 'card', %L, null, null, null, %L, 0)
 $$, :'expense', :'card', :'owner'), 'P0001', 'Insufficient balance.', 'Trusted compatibility calls use checked funds validation');
@@ -391,6 +423,7 @@ select throws_ok(format($$
 $$, :'expense', :'other_wallet'), '22023', null, 'Sub-cent fees are rejected');
 
 reset role;
+update public.e_wallets set status = 'active', is_active = true where id = :'wallet';
 insert into public.e_wallets (user_id, wallet_name, wallet_type, balance)
 values (:'owner', 'Pocket cash', 'cash', 5) returning id as cash \gset
 insert into public.e_wallets (user_id, wallet_name, wallet_type, balance)
@@ -405,8 +438,26 @@ $$, :'expense', :'cash'), 'P0002', null, 'A stale share cannot grant spending fr
 select throws_ok(format($$
   select public.record_transaction_checked(1, null, %L, null, 'ewallet', null, null, current_date, 'expense', %L, 0)
 $$, :'expense', :'lent'), 'P0002', null, 'A stale share cannot grant spending from a lent wallet');
+select throws_ok(format($$
+  select public.record_transaction_checked(1, null, %L, null, 'ewallet', null, %L, current_date, 'transfer', %L, 0)
+$$, :'expense', :'cash', :'wallet'), 'P0002', null, 'A stale share cannot authorize transferring to private cash');
+select throws_ok(format($$
+  select public.record_transaction_checked(1, null, %L, null, 'ewallet', null, %L, current_date, 'transfer', %L, 0)
+$$, :'expense', :'lent', :'wallet'), 'P0002', null, 'A stale share cannot authorize transferring to a lent wallet');
+
+select public.record_transaction_checked(
+  5, null, :'expense', 'Member cash out', 'ewallet', null, null, current_date, 'withdrawal', :'wallet', 1
+) as member_withdrawal_id \gset
+select is((select user_id from public.transactions where id = :'member_withdrawal_id'), :'owner'::uuid, 'A member withdrawal posts to the owner ledger');
+select is((select created_by from public.transactions where id = :'member_withdrawal_id'), :'member'::uuid, 'A member withdrawal records the transactor as actor');
+select is((select balance from public.e_wallets where id = :'wallet'), 19::numeric, 'A member withdrawal debits the shared source with fee');
+select is((select balance from public.e_wallets where id = :'cash'), 10::numeric, 'A member withdrawal credits the owner active cash wallet');
 
 set local request.jwt.claim.sub = :'owner';
+select public.delete_transaction(:'member_withdrawal_id');
+select is((select balance from public.e_wallets where id = :'wallet'), 25::numeric, 'Deleting a member withdrawal restores the shared source');
+select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Deleting a member withdrawal reverses the owner cash credit');
+
 select public.record_transaction_checked(
   10, null, :'expense', 'Cash out', 'ewallet', null, null, current_date, 'withdrawal', :'readonly_wallet', 1
 ) as withdrawal_id \gset
@@ -416,14 +467,60 @@ select public.delete_transaction(:'withdrawal_id');
 select is((select balance from public.e_wallets where id = :'readonly_wallet'), 50::numeric, 'A withdrawal reversal restores the source including fees');
 select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'A withdrawal reversal restores the original archived cash wallet');
 
+update public.e_wallets set is_active = true, status = 'active' where id = :'cash';
+select public.record_transaction_checked(
+  10, null, :'expense', 'Active then archived', 'ewallet', null, null, current_date, 'withdrawal', :'readonly_wallet', 1
+) as archived_edit_withdrawal_id \gset
+update public.e_wallets set is_active = false, status = 'archived' where id = :'cash';
+select lives_ok(format($$
+  select public.update_transaction_checked(10, null, %L, 'Edited after archive', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 2)
+$$, :'expense', :'archived_edit_withdrawal_id', :'readonly_wallet'), 'Editing a withdrawal after archiving cash reverses the old cash credit');
+select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Editing after archive restores the archived cash wallet');
+select is((select to_wallet_id from public.transactions where id = :'archived_edit_withdrawal_id'), null::uuid, 'Editing after archive clears the credited cash wallet when none is active');
+select is((select balance from public.e_wallets where id = :'readonly_wallet'), 38::numeric, 'Editing after archive applies the updated source fee');
+select public.delete_transaction(:'archived_edit_withdrawal_id');
+select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Deleting after archive edit does not debit archived cash again');
+
+select public.record_transaction_checked(
+  10, null, :'expense', 'No active cash', 'ewallet', null, null, current_date, 'withdrawal', :'readonly_wallet', 1
+) as archived_only_withdrawal_id \gset
+select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Withdrawing with only archived cash leaves archived cash untouched');
+select is((select to_wallet_id from public.transactions where id = :'archived_only_withdrawal_id'), null::uuid, 'Withdrawing with only archived cash records no cash destination');
+select lives_ok(format($$
+  select public.update_transaction_checked(10, null, %L, 'Updated note', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 1)
+$$, :'expense', :'archived_only_withdrawal_id', :'readonly_wallet'), 'Editing description on a withdrawal with only archived cash succeeds');
+select lives_ok(format($$
+  select public.update_transaction_checked(10, null, %L, 'Updated fee', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 2)
+$$, :'expense', :'archived_only_withdrawal_id', :'readonly_wallet'), 'Editing fee on a withdrawal with only archived cash succeeds');
+select lives_ok(format($$
+  select public.update_transaction_checked(10, null, %L, 'Changed to expense', %L, 'ewallet', null, null, current_date, 'expense', %L, 0)
+$$, :'expense', :'archived_only_withdrawal_id', :'readonly_wallet'), 'Changing a withdrawal with only archived cash to an expense succeeds');
+select public.delete_transaction(:'archived_only_withdrawal_id');
+select is((select balance from public.e_wallets where id = :'readonly_wallet'), 50::numeric, 'Deleting the converted withdrawal restores the source');
+select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Archived cash remains untouched across create, edit and delete');
+
+update public.e_wallets set is_active = false, status = 'deleted' where id = :'cash';
+select public.record_transaction_checked(
+  10, null, :'expense', 'Deleted cash only', 'ewallet', null, null, current_date, 'withdrawal', :'readonly_wallet', 1
+) as deleted_only_withdrawal_id \gset
+select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Withdrawing with only soft-deleted cash leaves it untouched');
+select public.delete_transaction(:'deleted_only_withdrawal_id');
+select is((select balance from public.e_wallets where id = :'readonly_wallet'), 50::numeric, 'Deleting a withdrawal with only soft-deleted cash restores the source');
+select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Deleting a withdrawal with only soft-deleted cash never debits it');
+
 reset role;
 insert into public.account_memberships (resource_type, resource_id, user_id, role, invited_by)
-values ('e_wallet', :'other_wallet', :'viewer', 'transactor', :'owner');
+values ('e_wallet', :'other_wallet', :'viewer', 'transactor', :'owner'),
+       ('e_wallet', :'other_wallet', :'owner', 'transactor', :'member');
 set local role authenticated;
 set local request.jwt.claim.sub = :'viewer';
 select throws_ok(format($$
   select public.record_transaction_checked(1, null, %L, null, 'ewallet', null, null, current_date, 'expense', %L, 0)
 $$, :'expense', :'other_wallet'), 'P0002', null, 'A share from a different owner cannot authorize a reused account ID');
+set local request.jwt.claim.sub = :'owner';
+select throws_ok(format($$
+  select public.update_transaction_checked(8.25, null, %L, 'Repoint owner', %L, 'ewallet', null, null, current_date, 'expense', %L, 0)
+$$, :'expense', :'first_id', :'other_wallet'), 'P0002', 'Source account was not found, inactive, or read-only.', 'An owner cannot repoint their own entry onto another owner shared account');
 reset role;
 select is((select balance from public.e_wallets where id = :'other_wallet'), 50::numeric, 'A mismatched share cannot debit the new owner');
 

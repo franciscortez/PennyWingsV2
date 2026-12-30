@@ -17,6 +17,7 @@ const destinations = [
   ['Activity', '/transactions'],
   ['Reports', '/reports'],
   ['Debts', '/debts'],
+  ['Recurring payments', '/recurring'],
   ['Monitoring', '/monitoring'],
   ['Settings', '/profile'],
 ] as const
@@ -83,7 +84,7 @@ afterEach(() => {
 describe('desktop sidebar', () => {
   it.each(destinations)('names collapsed links and marks only %s current', (name, route) => {
     const { nav } = renderSidebar(false, profile, route)
-    expect(within(nav).getAllByRole('link')).toHaveLength(7)
+    expect(within(nav).getAllByRole('link')).toHaveLength(destinations.length)
     for (const [label, href] of destinations) {
       expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('href', href)
     }

@@ -56,11 +56,13 @@ export async function setupAuthenticatedMocks(page: Page) {
 
   // Dashboard readiness also depends on these queries. Keep them mocked so
   // the suite never waits for a real backend connection to fail.
-  for (const table of ['budgets', 'goals']) {
+  for (const table of ['budgets', 'goals', 'recurring_schedules', 'recurring_occurrences']) {
     await page.route(`**/rest/v1/${table}*`, (route) => route.fulfill({
       status: 200, contentType: 'application/json', body: '[]',
     }))
   }
+
+  await page.route('**/rest/v1/rpc/sync_recurring_occurrences_checked*', route => route.fulfill({ status: 204 }))
 
   const mockUser = {
     id: 'test-user-id',

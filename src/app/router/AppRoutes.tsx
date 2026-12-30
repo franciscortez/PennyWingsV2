@@ -18,6 +18,7 @@ const Login = lazy(pageImporters.login)
 const Monitoring = lazy(pageImporters.monitoring)
 const NotFound = lazy(pageImporters.notFound)
 const Profile = lazy(pageImporters.profile)
+const Recurring = lazy(pageImporters.recurring)
 const Register = lazy(pageImporters.register)
 const Reports = lazy(pageImporters.reports)
 const ResetPassword = lazy(pageImporters.resetPassword)
@@ -28,6 +29,7 @@ const routeTitles = new Map([
   ['/dashboard', 'Dashboard'],
   ['/accounts', 'Accounts'],
   ['/debts', 'Debts'],
+  ['/recurring', 'Recurring payments'],
   ['/transactions', 'Activity'],
   ['/more', 'More'],
   ['/profile', 'Settings'],
@@ -69,6 +71,7 @@ export function AppRoutes() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/accounts" element={<Accounts />} />
             <Route path="/debts" element={<Debts />} />
+            <Route path="/recurring" element={<Recurring />} />
             <Route path="/transactions" element={<Transactions />} />
             <Route path="/more" element={<More prefetchRoute={prefetchRoute} />} />
             <Route path="/profile" element={<Profile />} />

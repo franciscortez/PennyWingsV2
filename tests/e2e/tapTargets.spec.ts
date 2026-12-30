@@ -42,15 +42,40 @@ test('debt row actions meet 44px tap targets', async ({ page }) => {
   await trigger.click()
   const menu = trigger.locator('xpath=following-sibling::*[1]')
   await expect(menu).toBeVisible()
-  const triggerBounds = (await trigger.boundingBox())!
-  const menuBounds = (await menu.boundingBox())!
-  expect(menuBounds.y >= triggerBounds.y + triggerBounds.height - TOLERANCE ||
-    menuBounds.y + menuBounds.height <= triggerBounds.y + TOLERANCE).toBe(true)
+  const { triggerBounds, menuBounds } = await trigger.evaluate(button => ({
+    triggerBounds: button.getBoundingClientRect().toJSON(),
+    menuBounds: button.nextElementSibling!.getBoundingClientRect().toJSON(),
+  }))
+  expect(menuBounds.top >= triggerBounds.bottom - TOLERANCE ||
+    menuBounds.bottom <= triggerBounds.top + TOLERANCE).toBe(true)
   const items = menu.getByRole('menuitem')
   expect(await items.count()).toBeGreaterThan(0)
   for (const item of await items.all()) {
     await expectTarget(item, 'Debt menu item')
   }
+})
+
+test('debt actions stay between the mobile header and dock in landscape', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 320 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setupAuthenticatedMocks(page)
+  await mockDebts(page)
+  await page.goto('/payments?view=debts')
+  const trigger = page.getByRole('button', { name: 'Actions for Atome' })
+  await expect(trigger).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await trigger.evaluate(button => button.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await trigger.click()
+  const menu = page.getByRole('menu', { name: 'Debt actions' })
+  await expect(menu).toBeVisible()
+  const header = await page.locator('.mobile-app-header').boundingBox()
+  const dock = await page.locator('.mobile-navigation-shell').boundingBox()
+  const bounds = await menu.boundingBox()
+  expect(bounds!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(dock!.y)
+  const edit = menu.getByRole('menuitem', { name: 'Edit' })
+  await expect(edit).toBeFocused()
+  await edit.click({ trial: true })
 })
 
 test('debt row menu is operable from the keyboard', async ({ page }) => {

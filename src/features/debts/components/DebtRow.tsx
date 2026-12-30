@@ -93,11 +93,16 @@ export function DebtRow({
     const viewport = window.visualViewport
     const placeMenu = () => {
       const anchor = trigger.getBoundingClientRect()
-      const visibleTop = viewport?.offsetTop ?? 0
-      let visibleBottom = visibleTop + (viewport?.height ?? window.innerHeight)
+      const viewportTop = viewport?.offsetTop ?? 0
+      const header = document.querySelector('.mobile-app-header')?.getBoundingClientRect()
+      const visibleTop = Math.max(viewportTop, header?.bottom ?? 0)
+      let visibleBottom = viewportTop + (viewport?.height ?? window.innerHeight)
+      const panel = menu.getBoundingClientRect()
       for (const selector of ['.mobile-navigation-shell:not([hidden])', '.quick-add-fab:not([hidden])']) {
         const bounds = document.querySelector(selector)?.getBoundingClientRect()
-        if (bounds?.height) visibleBottom = Math.min(visibleBottom, bounds.top)
+        if (bounds?.height && bounds.left < panel.right && bounds.right > panel.left) {
+          visibleBottom = Math.min(visibleBottom, bounds.top)
+        }
       }
       const below = visibleBottom - anchor.bottom - 8
       const above = anchor.top - visibleTop - 8

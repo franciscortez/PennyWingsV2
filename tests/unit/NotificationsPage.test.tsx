@@ -100,6 +100,7 @@ describe('Notification center', () => {
     renderInbox()
     await user.click(await screen.findByRole('button', { name: 'Mark Bill 0001 as read' }))
     expect(await screen.findByRole('button', { name: 'Mark Bill 0001 as unread' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Notifications, all read' })).toHaveTextContent('')
     await user.click(screen.getByText('Snooze'))
     await user.click(screen.getByRole('button', { name: 'Until tomorrow' }))
     await user.click(screen.getByRole('radio', { name: 'Archived (1)' }))
@@ -119,7 +120,7 @@ describe('Notification center', () => {
     expect(screen.getAllByRole('article')).toHaveLength(100)
     await user.click(screen.getByRole('button', { name: 'Mark all as read' }))
     await waitFor(() => expect(calls.map(call => call.p_items.length)).toEqual([500, 500, 3]))
-    expect(await screen.findByRole('link', { name: 'Notifications' })).toHaveTextContent('')
+    expect(await screen.findByRole('link', { name: 'Notifications, all read' })).toHaveTextContent('')
   }, 20_000)
 
   it('restores the row and explains when an update fails', async () => {

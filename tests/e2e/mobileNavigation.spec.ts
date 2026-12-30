@@ -101,7 +101,7 @@ test.describe('Mobile bottom navigation', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
     await page.reload()
     await expect(page.getByRole('heading', { name: 'More', exact: true })).toBeVisible()
-    for (const [label, path] of [['Debts', '/debts'], ['Recurring payments', '/recurring'], ['Notifications, 1 unread', '/notifications'], ['Monitoring', '/monitoring'], ['Profile & settings', '/profile']]) {
+    for (const [label, path] of [['Payments', '/payments'], ['Notifications, 1 unread', '/notifications'], ['Monitoring', '/monitoring'], ['Profile & settings', '/profile']]) {
       await page.locator('.more-page').getByRole('link', { name: new RegExp(label) }).click()
       await expect(page).toHaveURL(new RegExp(`${path}$`))
       await expect(more).toHaveAttribute('aria-current', 'location')
@@ -290,7 +290,7 @@ test.describe('Mobile bottom navigation', () => {
   test('More text doubles at 200% and keyboard focus stays above the tabs', async ({ page }) => {
     await page.goto('/more')
     const screen = page.locator('.more-page')
-    const label = screen.getByRole('link', { name: 'Debts', exact: true }).locator('.more-row-copy')
+    const label = screen.getByRole('link', { name: /^Payments/ }).locator('.more-row-copy')
     const originalSize = await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
     expect(await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(originalSize * 2)

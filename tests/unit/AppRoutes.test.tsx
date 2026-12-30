@@ -23,7 +23,7 @@ vi.mock('@/app/router/routePrefetch', () => {
     pageImporters: {
       accounts: page,
       dashboard: page,
-      debts: page,
+      payments: page,
       forgotPassword: page,
       home: page,
       login: page,
@@ -44,6 +44,7 @@ it('updates the browser title when moving between routes', async () => {
     render(
       <MemoryRouter>
         <Link to="/accounts">Accounts</Link>
+        <Link to="/payments">Payments</Link>
         <Link to="/transactions">Activity</Link>
         <Link to="/register">Create account</Link>
         <Link to="/missing">Missing page</Link>
@@ -55,6 +56,7 @@ it('updates the browser title when moving between routes', async () => {
 
   for (const [link, label] of [
     ['Accounts', 'Accounts'],
+    ['Payments', 'Payments'],
     ['Activity', 'Activity'],
     ['Create account', 'Create account'],
     ['Missing page', 'Page not found'],

@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import type { Transaction } from '@/features/transactions/model/transactions.types'
+import { paymentPath } from '@/shared/config/payments'
 import { formatDate } from '@/shared/lib/date'
 import { FormattedFigure } from '@/shared/ui/FormattedFigure'
 import { ModalFrame } from '@/shared/ui/ModalFrame'
@@ -46,7 +47,7 @@ export function TransactionDetails({
       onClose={onClose}
       actions={
         !canManage ? <p className="txn-details-readonly">View only</p> : repayment ? (
-          <Link className="txn-details-edit" to={`/debts?${new URLSearchParams({ repayment })}`}>
+          <Link className="txn-details-edit" to={paymentPath('debts', { repayment })}>
             Manage in Debts
           </Link>
         ) : (

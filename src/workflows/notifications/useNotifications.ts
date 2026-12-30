@@ -1,8 +1,6 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { fetchDebts } from '@/features/debts/api'
-import { debtsKeys } from '@/features/debts/model'
 import { fetchReminderStates, setReminderStates } from '@/features/notifications/api'
 import {
   applyReminderAction,
@@ -10,24 +8,18 @@ import {
   type ReminderAction,
   type ReminderState,
 } from '@/features/notifications/model'
-import { useRecurringSchedules } from '@/features/recurring'
 import { useFinancialDate } from '@/shared/hooks/useFinancialDate'
 import { useResumeRefetch } from '@/shared/hooks/useResumeRefetch'
+import { usePaymentRecords } from '@/workflows/recurring-payments/usePaymentRecords'
 import { deriveReminders, splitReminders } from './reminders'
 
 export function useNotifications(userId: string) {
   const client = useQueryClient()
   const today = useFinancialDate()
   const enabled = Boolean(userId)
-  const schedules = useRecurringSchedules(userId, { alwaysRefresh: false })
-  const debts = useQuery({
-    enabled,
-    queryKey: [...debtsKeys.all(userId), 'all'],
-    queryFn: () => fetchDebts('all'),
-  })
+  const { schedules, debts } = usePaymentRecords(userId)
   const stateKey = notificationsKeys.states(userId)
   const states = useQuery({ enabled, queryKey: stateKey, queryFn: () => fetchReminderStates(userId) })
-  useResumeRefetch(debts.refetch, enabled)
   useResumeRefetch(states.refetch, enabled)
 
   const update = useMutation({
@@ -55,9 +47,11 @@ export function useNotifications(userId: string) {
     [debts.data, ready, schedules.data, states.data, today],
   )
   const queries = [schedules, debts, states]
+  const error = queries.find(query => query.isError)?.error ?? null
 
   return {
-    error: queries.find(query => query.isError)?.error ?? null,
+    error,
+    allRead: !error && views.all.length > 0 && views.unread.length === 0,
     ready,
     refreshing: queries.some(query => query.isFetching),
     retry: () => Promise.all(queries.map(query => query.refetch())),

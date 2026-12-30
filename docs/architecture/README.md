@@ -38,7 +38,13 @@ Use the returned UUID inside the same database transaction as any dependent writ
 
 The Monitoring route owns the selected tab, dialogs and rendering. The [monitoring workflow](../../src/workflows/monitoring/useMonitoringData.ts) loads budgets, goals, expense categories and account options, calculates the combined summary and refreshes affected caches after writes. The budgets API calculates period spending, and the goals API resolves manual progress or linked account balances. The workflow caches the combined result by user and tab.
 
-## Recurring payments
+## Payments
+
+`/payments` opens the combined overview. The Debts and Recurring views use `?view=debts` and `?view=recurring`. Older `/debts` and `/recurring` links redirect to the matching view with their filters, payment IDs and return destination intact.
+
+The overview shares the debt and schedule queries used by notifications. It shows one next unpaid date per schedule, including schedules with reminders off. An active or paused installment plan suppresses the separate debt row. The outstanding debt figure still includes that liability. The 45-day recurring total includes every remaining installment and expense in the window, so adding it to outstanding debt would count some amounts twice.
+
+### Recurring payments
 
 A schedule plans an expense or the repayment of one debt. It never moves money by itself. PostgreSQL stores the plan in `recurring_schedules`, each version of its terms in `recurring_schedule_terms` and each due date in `recurring_occurrences`. Opening or returning to the app calls `sync_recurring_occurrences_checked`, which fills every due date up to 45 days ahead. Dates follow Asia/Manila and are always calculated from the anchor date, so a schedule on the 31st returns to the 31st after a shorter month.
 

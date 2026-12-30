@@ -595,11 +595,6 @@ dialog.modal-overlay::backdrop {
     }
   }
 
-  @media (display-mode: standalone) {
-    .app-content {
-      padding-top: calc(1.5rem + var(--mobile-safe-top));
-    }
-  }
 }
 
 

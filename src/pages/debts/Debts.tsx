@@ -1,11 +1,11 @@
 import '@/styles/finance.css'
 import './debts.css'
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
 
 import { useAccountsQuery } from '@/features/accounts'
 import { emptyAccountsData } from '@/features/accounts/model'
 import { useAuth } from '@/features/auth'
+import { usePaymentRequest } from '@/shared/hooks/usePaymentRequest'
 import { OfflineDataState } from '@/shared/ui/OfflineDataState'
 import { useUnavailableOfflineData } from '@/shared/hooks/useUnavailableOfflineData'
 import { invalidateDebtCaches } from '@/workflows/financial-cache/invalidate-financial-caches'
@@ -37,11 +37,9 @@ import type {
 
 export default function Debts() {
   const { user } = useAuth()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const navigate = useNavigate()
+  const { searchParams, setSearchParams, fromNotifications, createRequested, closeRequest } = usePaymentRequest()
   const repaymentId = searchParams.get('repayment')
   const requestedDebtId = searchParams.get('pay')
-  const fromNotifications = searchParams.get('from') === 'notifications'
   const tabParam = searchParams.get('tab')
   const activeTab: DebtStatus = tabParam === 'paid' || tabParam === 'archived' ? tabParam : 'outstanding'
   const typeParam = searchParams.get('type')
@@ -89,7 +87,11 @@ export default function Debts() {
   useErrorAlert(error)
   const unavailable = useUnavailableOfflineData(hasLoadedData)
 
-  const [addModalOpen, setAddModalOpen] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const closeAdd = () => {
+    setAdding(false)
+    if (createRequested) closeRequest()
+  }
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null)
   const [payingDebt, setPayingDebt] = useState<Debt | null>(null)
   const [historyDebtId, setHistoryDebtId] = useState<string | null>(null)
@@ -110,15 +112,7 @@ export default function Debts() {
   const closePayment = () => {
     setPayingDebt(null)
     setSubmittedDebt(null)
-    if (!requestedDebtId) return
-    if (fromNotifications) {
-      void navigate('/notifications', { replace: true })
-      return
-    }
-    const nextParams = new URLSearchParams(searchParams)
-    nextParams.delete('pay')
-    nextParams.delete('from')
-    setSearchParams(nextParams, { replace: true })
+    if (requestedDebtId) closeRequest()
   }
 
   const closeLinkedHistory = () => {
@@ -244,7 +238,7 @@ export default function Debts() {
     return true
   }
 
-  if (unavailable) return <div className="wrap-anywhere"><OfflineDataState /></div>
+  if (unavailable) return <OfflineDataState heading="h2" />
 
   return (
     <>
@@ -256,7 +250,7 @@ export default function Debts() {
           }
         }}
       >
-        <DebtsHeader onAddDebt={() => setAddModalOpen(true)} />
+        <DebtsHeader onAddDebt={() => setAdding(true)} />
 
         {repaymentId && !linkedHistoryPending && !openLinkedHistory && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-700">
@@ -296,7 +290,7 @@ export default function Debts() {
               charges={charges}
               debts={debts}
               onActiveTabChange={(tab) => updateListFilter('tab', tab, 'outstanding')}
-              onAddDebt={() => setAddModalOpen(true)}
+              onAddDebt={() => setAdding(true)}
               onAddPurchase={(debt) => setChargingDebt(debt)}
               onArchive={handleArchive}
               onDelete={saving ? undefined : handleDelete}
@@ -314,14 +308,11 @@ export default function Debts() {
         )}
 
         {/* Modals */}
-        {addModalOpen && (
+        {(adding || createRequested) && !chargingDebt && (
           <AddDebtModal
             existingDebts={debts}
-            onAddPurchaseInstead={(debt) => {
-              setAddModalOpen(false)
-              setChargingDebt(debt)
-            }}
-            onClose={() => setAddModalOpen(false)}
+            onAddPurchaseInstead={setChargingDebt}
+            onClose={closeAdd}
             onSubmit={handleAddDebt}
             saving={saving}
           />
@@ -330,7 +321,10 @@ export default function Debts() {
         {chargingDebt && (
           <AddChargeModal
             debt={chargingDebt}
-            onClose={() => setChargingDebt(null)}
+            onClose={() => {
+              setChargingDebt(null)
+              closeAdd()
+            }}
             onSubmit={handleAddCharge}
             saving={saving}
           />

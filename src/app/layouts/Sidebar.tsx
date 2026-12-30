@@ -3,7 +3,6 @@ import { useId, useState } from 'react'
 import {
   BarChart3,
   Bell,
-  CalendarSync,
   CreditCard,
   History,
   Home,
@@ -33,6 +32,7 @@ type SidebarProps = {
   sidebarInfo: SidebarInfo
   sidebarOpen: boolean
   unreadCount?: number
+  allRead?: boolean
 }
 
 const navigation = [
@@ -40,8 +40,7 @@ const navigation = [
   { name: 'Accounts', href: '/accounts', icon: CreditCard },
   { name: 'Activity', href: '/transactions', icon: History },
   { name: 'Reports', href: '/reports', icon: BarChart3 },
-  { name: 'Debts', href: '/debts', icon: Receipt },
-  { name: 'Recurring payments', href: '/recurring', icon: CalendarSync },
+  { name: 'Payments', href: '/payments', icon: Receipt },
   { name: 'Notifications', href: '/notifications', icon: Bell },
   { name: 'Monitoring', href: '/monitoring', icon: Wallet },
   { name: 'Settings', href: '/profile', icon: Settings },
@@ -53,6 +52,7 @@ export function Sidebar({
   sidebarInfo,
   sidebarOpen,
   unreadCount = 0,
+  allRead = false,
 }: SidebarProps) {
   const location = useLocation()
 
@@ -65,6 +65,7 @@ export function Sidebar({
         sidebarInfo={sidebarInfo}
         sidebarOpen={sidebarOpen}
         unreadCount={unreadCount}
+        allRead={allRead}
       />
       <MobileNavigation />
     </>
@@ -78,6 +79,7 @@ function DesktopSidebar({
   sidebarInfo,
   sidebarOpen,
   unreadCount,
+  allRead,
 }: {
   onSignOut: () => void
   onToggleSidebar: () => void
@@ -85,6 +87,7 @@ function DesktopSidebar({
   sidebarInfo: SidebarInfo
   sidebarOpen: boolean
   unreadCount: number
+  allRead: boolean
 }) {
   const contentId = useId()
   const ToggleIcon = sidebarOpen ? PanelLeftClose : PanelLeftOpen
@@ -131,7 +134,8 @@ function DesktopSidebar({
         <nav aria-label="Primary desktop navigation" className="rail-links">
           {navigation.map((item) => (
             <SidebarLink key={item.name} item={item} active={pathname === item.href} expanded={sidebarOpen}
-              unreadCount={item.href === '/notifications' ? unreadCount : 0} />
+              unreadCount={item.href === '/notifications' ? unreadCount : 0}
+              allRead={item.href === '/notifications' && allRead} />
           ))}
         </nav>
 
@@ -165,14 +169,16 @@ function SidebarLink({
   expanded,
   item,
   unreadCount,
+  allRead,
 }: {
   active: boolean
   expanded: boolean
   item: (typeof navigation)[number]
   unreadCount: number
+  allRead: boolean
 }) {
   const Icon = item.icon
-  const label = unreadCount > 0 ? unreadLabel(unreadCount) : item.name
+  const label = item.href === '/notifications' ? unreadLabel(unreadCount, allRead) : item.name
 
   return (
     <SidebarTooltip enabled={!expanded} label={label}>
@@ -190,7 +196,7 @@ function SidebarLink({
         >
           <Icon size={21} strokeWidth={active ? 2.25 : 1.8} aria-hidden="true" />
           {expanded && <span>{item.name}</span>}
-          <NotificationBadge count={unreadCount} />
+          <NotificationBadge count={unreadCount} allRead={allRead} />
         </Link>
       )}
     </SidebarTooltip>

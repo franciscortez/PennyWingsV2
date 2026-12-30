@@ -24,10 +24,10 @@ test.describe('Persistent app shell and route transitions', () => {
 
     for (const [name, path] of [
       ['Accounts', '/accounts'],
-      ['Debts', '/debts'],
+      ['Payments', '/payments'],
       ['Activity', '/transactions'],
     ] as const) {
-      if (isMobile && path === '/debts') {
+      if (isMobile && path === '/payments') {
         await page.getByRole('link', { name: 'More', exact: true }).click()
         await page.locator('.more-page').getByRole('link', { name }).click()
       } else await nav.getByRole('link', { name: new RegExp(name) }).click()

@@ -90,22 +90,23 @@ test('offline form and nested picker show one status, retain a draft, and recove
 
 test('unloaded financial pages show unavailable records instead of empty balances', async ({ page, context }) => {
   await setupAuthenticatedMocks(page)
+  await page.route(/\/rest\/v1\/(debts|recurring_schedules)\?/, route => route.abort('internetdisconnected'))
   await page.goto('/profile')
   await expect(page.locator('main h1')).toBeVisible()
   // Warm the route code without fetching any financial records.
   await page.evaluate(async () => {
     const modulePath = '/src/app/router/routePrefetch.ts'
     const { pageImporters } = await import(/* @vite-ignore */ modulePath)
-    await Promise.all(['dashboard', 'accounts', 'transactions', 'reports', 'monitoring', 'debts'].map(name => pageImporters[name]()))
+    await Promise.all(['dashboard', 'accounts', 'transactions', 'reports', 'monitoring', 'payments'].map(name => pageImporters[name]()))
   })
   // Chromium can fulfill Playwright mocks even while its network is offline.
   await page.route('**/rest/v1/**', route => route.abort('internetdisconnected'))
   await context.setOffline(true)
   const nav = page.getByRole('navigation', { name: 'Primary mobile navigation' })
-  for (const name of ['Dashboard', 'Accounts', 'Activity', 'Reports', 'Monitoring', 'Debts']) {
-    if (['Monitoring', 'Debts'].includes(name)) {
+  for (const name of ['Dashboard', 'Accounts', 'Activity', 'Reports', 'Monitoring', 'Payments']) {
+    if (['Monitoring', 'Payments'].includes(name)) {
       await nav.getByRole('link', { name: 'More', exact: true }).click()
-      await page.locator('.more-page').getByRole('link', { name, exact: true }).click()
+      await page.locator('.more-page').getByRole('link', { name: new RegExp(`^${name}`) }).click()
     } else {
       await nav.getByRole('link', { name: new RegExp(name) }).click()
     }

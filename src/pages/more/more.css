@@ -33,7 +33,7 @@
   font-size: 1rem;
   font-weight: 550;
   line-height: 1.4;
-  scroll-margin-block: 12px calc(var(--mobile-dock-height) + var(--mobile-safe-bottom) + var(--quick-add-size) + 24px);
+  scroll-margin-block: 12px;
 }
 .more-row > svg { flex: none; width: 21px; height: 21px; stroke-width: 1.8; color: var(--accent); }
 .more-row > svg:last-child { width: 18px; height: 18px; color: var(--muted); }
@@ -71,11 +71,7 @@
 .more-row:active { background: color-mix(in srgb, var(--accent) 9%, var(--paper)); border-radius: 16px; }
 .more-page .sign-out-button {
   margin-top: 16px;
-  width: fit-content;
-  max-width: 100%;
-  min-height: 48px;
-  padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: 20px;
 }
 .more-page .sign-out-button > svg { color: inherit; }
 
@@ -87,6 +83,20 @@
 @media (prefers-reduced-motion: no-preference) {
   .more-row { transition: color 120ms ease-out, background-color 120ms ease-out; }
   .more-install summary > svg:last-child { transition: transform 150ms ease-out; }
+}
+
+@media (width < 48rem) {
+  :root:has(.more-page) {
+    scroll-padding-bottom: calc(var(--mobile-dock-height) + var(--mobile-safe-bottom) + var(--quick-add-gap) + var(--quick-add-size));
+  }
+}
+
+@container more (width < 42rem) {
+  .more-page h1 { margin-bottom: 12px; }
+  .more-sections { gap: 16px; margin-top: 16px; }
+  .more-page h2 { margin-bottom: 8px; }
+  .more-row { min-height: 50px; padding-block: 10px; }
+  .more-profile { padding-block: 12px; }
 }
 
 @container more (min-width: 42rem) {

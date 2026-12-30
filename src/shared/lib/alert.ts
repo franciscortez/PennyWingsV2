@@ -163,7 +163,9 @@ const ask = async (options: SweetAlertOptions) => {
       didOpen: (popup) => {
         document.body.classList.remove('swal2-iosfix')
         reassertScrollLock(document)
-        if (options.focusCancel !== false) Swal.getCancelButton()?.focus({ preventScroll: true })
+        if (options.focusCancel !== false && (document.activeElement === popup || !popup.contains(document.activeElement))) {
+          Swal.getCancelButton()?.focus({ preventScroll: true })
+        }
         options.didOpen?.(popup)
       },
       didClose: () => {

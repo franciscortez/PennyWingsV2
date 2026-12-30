@@ -10,7 +10,7 @@ type PageModule = { default: ComponentType }
 export const pageImporters = {
   accounts: () => import('@/pages/accounts/Accounts'),
   dashboard: () => import('@/pages/dashboard/Dashboard'),
-  debts: () => import('@/pages/debts/Debts'),
+  payments: () => import('@/pages/payments/Payments'),
   forgotPassword: () => import('@/pages/auth/ForgotPassword'),
   home: () => import('@/pages/home/Home'),
   login: () => import('@/pages/auth/Login'),
@@ -18,7 +18,6 @@ export const pageImporters = {
   notifications: () => import('@/pages/notifications/Notifications'),
   notFound: () => import('@/pages/not-found/NotFound'),
   profile: () => import('@/pages/profile/Profile'),
-  recurring: () => import('@/pages/recurring/Recurring'),
   register: () => import('@/pages/auth/Register'),
   reports: () => import('@/pages/reports/Reports'),
   resetPassword: () => import('@/pages/auth/ResetPassword'),
@@ -29,11 +28,10 @@ export const pageImporters = {
 const routeToPage: Record<string, keyof typeof pageImporters> = {
   '/accounts': 'accounts',
   '/dashboard': 'dashboard',
-  '/debts': 'debts',
+  '/payments': 'payments',
   '/monitoring': 'monitoring',
   '/notifications': 'notifications',
   '/profile': 'profile',
-  '/recurring': 'recurring',
   '/reports': 'reports',
   '/transactions': 'transactions',
 }

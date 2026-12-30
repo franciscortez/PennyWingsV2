@@ -13,11 +13,10 @@
   gap: 4px 12px;
 }
 
-.debt-header h1 {
-  font-size: clamp(1.125rem, 1rem + .8cqi, 1.5rem);
+.debt-header h2 {
+  font-size: 1.125rem;
   font-weight: 650;
-  color: var(--accent);
-  letter-spacing: -.035em;
+  letter-spacing: -.02em;
 }
 
 .debt-header, .debt-overview, .debt-controls, .debt-loading > .debt-status { margin-bottom: 16px; }

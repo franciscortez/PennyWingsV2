@@ -1,0 +1,73 @@
+.mobile-app-header { display: none; }
+
+@media (width < 48rem), (pointer: coarse) and (height <= 30rem) {
+  :root:has(.mobile-app-header) {
+    --mobile-header-height: max(52px, 2rem);
+    scroll-padding-top: calc(var(--mobile-safe-top) + var(--mobile-header-height));
+  }
+
+  @media (display-mode: standalone) {
+    :root:has(.mobile-app-header) {
+      --mobile-header-height: max(56px, 2rem);
+    }
+  }
+
+  .mobile-app-header {
+    --accent: var(--color-pink-800);
+    --tint: var(--color-pink-50);
+    position: sticky;
+    top: 0;
+    z-index: 31;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: calc(var(--mobile-safe-top) + var(--mobile-header-height));
+    padding: var(--mobile-safe-top) max(1rem, var(--mobile-safe-right)) 0 max(1rem, var(--mobile-safe-left));
+    color: var(--accent);
+    background: var(--color-paper);
+    box-shadow: 0 1px 0 color-mix(in srgb, currentColor 10%, transparent);
+    container: phone-header / inline-size;
+  }
+
+  .dark .mobile-app-header {
+    --accent: var(--color-pink-300);
+    --tint: var(--color-slate-800);
+    background: var(--color-slate-950);
+  }
+
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.125rem;
+    line-height: 1.2;
+    font-weight: 650;
+    letter-spacing: -.035em;
+  }
+
+  .mobile-brand-mark { width: 30px; height: 30px; }
+  .mobile-app-header .notification-bell { flex: none; }
+  .app-layout .app-content { padding-top: 16px; }
+  .app-content > .connection-notice {
+    top: calc(var(--mobile-safe-top) + var(--mobile-header-height) + 8px);
+  }
+  .dash-header-side .notification-bell { display: none; }
+  .dash-header h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @container phone-header (width < 13rem) {
+    .mobile-brand span { display: none; }
+  }
+}
+
+@media (width >= 48rem) and (pointer: coarse) and (height <= 30rem) {
+  .app-layout > main { padding-top: 0; }
+}

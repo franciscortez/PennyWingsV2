@@ -4,21 +4,18 @@ drop function if exists public.process_transaction_checked(numeric, uuid, uuid, 
 drop function if exists public.update_transaction_checked(numeric, uuid, uuid, text, uuid, text, uuid, uuid, date, text, uuid, numeric);
 drop function if exists public.process_transaction(text, numeric, text, date, uuid, text, uuid, uuid, uuid, uuid, uuid, numeric);
 
-update public.transactions t
-set to_wallet_id = (
-  select w.id
-  from public.e_wallets w
-  where w.user_id = t.user_id and w.wallet_type = 'cash'
-  order by (w.is_active and w.status = 'active') desc, w.created_at, w.id
-  limit 1
-)
-where t.type = 'withdrawal' and t.to_wallet_id is null and t.debt_payment_id is null;
+create table if not exists private.withdrawal_cash_links (
+  transaction_id uuid primary key references public.transactions(id) on delete cascade,
+  wallet_id uuid references public.e_wallets(id) on delete set null
+);
+
+revoke all on private.withdrawal_cash_links from public, anon, authenticated;
 
 create function private.apply_transaction_balances(
   previous_tx public.transactions,
   next_tx public.transactions
 )
-returns void
+returns uuid
 language plpgsql
 security invoker
 set search_path = ''
@@ -34,19 +31,37 @@ declare
   available numeric;
   method text;
   active boolean;
+  cash_id uuid;
+  cash_delta numeric := 0;
+  tracked boolean := false;
 begin
+  if previous_tx.type = 'withdrawal' then
+    select wallet_id into cash_id from private.withdrawal_cash_links
+    where transaction_id = previous_tx.id;
+    tracked := found;
+    cash_delta := -previous_tx.amount;
+  end if;
+  if next_tx.type = 'withdrawal' then
+    cash_delta := cash_delta + next_tx.amount;
+  end if;
+  if not tracked and cash_delta <> 0 then
+    select id into cash_id from public.e_wallets
+    where user_id = owner_id and wallet_type = 'cash' and is_active and status = 'active'
+    order by created_at, id
+    limit 1;
+  end if;
   for account in
     with changes(kind, id, delta, leg) as (
       values
         ('bank_card', previous_tx.card_id, old_debit, 'reverse'),
         ('e_wallet', previous_tx.wallet_id, old_debit, 'reverse'),
         ('bank_card', case when previous_tx.type = 'transfer' then previous_tx.to_card_id end, -previous_tx.amount, 'reverse'),
-        ('e_wallet', case when previous_tx.type in ('transfer', 'withdrawal') then previous_tx.to_wallet_id end, -previous_tx.amount, 'reverse'),
+        ('e_wallet', case when previous_tx.type = 'transfer' then previous_tx.to_wallet_id end, -previous_tx.amount, 'reverse'),
         ('bank_card', next_tx.card_id, -new_debit, 'source'),
         ('e_wallet', next_tx.wallet_id, -new_debit, 'source'),
         ('bank_card', case when next_tx.type = 'transfer' then next_tx.to_card_id end, next_tx.amount, 'destination'),
         ('e_wallet', case when next_tx.type = 'transfer' then next_tx.to_wallet_id end, next_tx.amount, 'destination'),
-        ('e_wallet', case when next_tx.type = 'withdrawal' then next_tx.to_wallet_id end, next_tx.amount, 'cash')
+        ('e_wallet', cash_id, cash_delta, 'cash')
     )
     select kind, id, sum(delta) as delta,
       bool_or(leg = 'source') as is_source,
@@ -82,7 +97,8 @@ begin
       for no key update;
     end if;
 
-    if not found or (not active and (account.is_source or account.is_destination or account.is_cash)) then
+    if not found or (not active and (account.is_source or account.is_destination
+      or (account.is_cash and (not tracked or cash_delta > 0)))) then
       raise exception using errcode = 'P0002', message = 'Account was not found, inactive, or read-only.';
     end if;
     if account.is_source and method <> next_tx.payment_method then
@@ -103,6 +119,7 @@ begin
       end if;
     end if;
   end loop;
+  return cash_id;
 end;
 $$;
 
@@ -132,7 +149,8 @@ declare
   actor_id uuid := auth.uid();
   previous_tx public.transactions%rowtype;
   next_tx public.transactions%rowtype;
-  transaction_id uuid;
+  saved_id uuid;
+  cash_id uuid;
 begin
   if actor_id is null then
     raise exception using errcode = '42501', message = 'Authentication is required.';
@@ -208,14 +226,6 @@ begin
   next_tx.wallet_id := p_wallet_id;
   next_tx.to_card_id := p_to_card_id;
   next_tx.to_wallet_id := p_to_wallet_id;
-  if p_type = 'withdrawal' then
-    select id into next_tx.to_wallet_id
-    from public.e_wallets
-    where user_id = next_tx.user_id and wallet_type = 'cash'
-      and is_active and status = 'active'
-    order by created_at, id
-    limit 1;
-  end if;
   next_tx.amount := p_amount;
   next_tx.fee_amount := coalesce(
     p_fee_amount, case when p_type = previous_tx.type then previous_tx.fee_amount end, 0
@@ -223,7 +233,7 @@ begin
   next_tx.type := p_type;
   next_tx.payment_method := p_payment_method;
 
-  perform private.apply_transaction_balances(previous_tx, next_tx);
+  cash_id := private.apply_transaction_balances(previous_tx, next_tx);
 
   if p_id is not null then
     update public.transactions
@@ -234,18 +244,26 @@ begin
         to_card_id = p_to_card_id, to_wallet_id = next_tx.to_wallet_id,
         updated_at = statement_timestamp()
     where id = p_id and user_id = actor_id;
-    return p_id;
+    saved_id := p_id;
+  else
+    insert into public.transactions (
+      user_id, created_by, type, amount, fee_amount, description, transaction_date,
+      category_id, payment_method, card_id, wallet_id, to_card_id, to_wallet_id
+    ) values (
+      next_tx.user_id, actor_id, p_type, p_amount, next_tx.fee_amount, p_description, p_transaction_date,
+      p_category_id, p_payment_method, p_card_id, p_wallet_id, p_to_card_id, next_tx.to_wallet_id
+    ) returning id into saved_id;
   end if;
 
-  insert into public.transactions (
-    user_id, created_by, type, amount, fee_amount, description, transaction_date,
-    category_id, payment_method, card_id, wallet_id, to_card_id, to_wallet_id
-  ) values (
-    next_tx.user_id, actor_id, p_type, p_amount, next_tx.fee_amount, p_description, p_transaction_date,
-    p_category_id, p_payment_method, p_card_id, p_wallet_id, p_to_card_id, next_tx.to_wallet_id
-  ) returning id into transaction_id;
+  if p_type = 'withdrawal' and previous_tx.type is distinct from 'withdrawal' then
+    insert into private.withdrawal_cash_links (transaction_id, wallet_id)
+    values (saved_id, cash_id)
+    on conflict (transaction_id) do update set wallet_id = excluded.wallet_id;
+  elsif previous_tx.type = 'withdrawal' and p_type <> 'withdrawal' then
+    delete from private.withdrawal_cash_links where transaction_id = saved_id;
+  end if;
 
-  return transaction_id;
+  return saved_id;
 end;
 $$;
 
@@ -420,14 +438,18 @@ begin
     raise exception using errcode = '42501', message = 'Authentication is required.';
   end if;
 
-  delete from public.transactions
+  select * into previous_tx from public.transactions
   where id = p_id and user_id = actor_id
-  returning * into previous_tx;
+  for update;
   if not found then
     raise exception using errcode = 'P0002', message = 'Transaction was not found or is unauthorized.';
   end if;
 
+  if previous_tx.debt_payment_id is not null then
+    raise exception using errcode = '42501', message = 'Debt repayments must be reversed through Debts.';
+  end if;
   perform private.apply_transaction_balances(previous_tx, null);
+  delete from public.transactions where id = p_id and user_id = actor_id;
 end;
 $$;
 

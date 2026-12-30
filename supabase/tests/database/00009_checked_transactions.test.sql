@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(151);
+select plan(185);
 
 \set owner '00000000-0000-0000-0000-000000000901'
 \set member '00000000-0000-0000-0000-000000000902'
@@ -458,6 +458,25 @@ select public.delete_transaction(:'member_withdrawal_id');
 select is((select balance from public.e_wallets where id = :'wallet'), 25::numeric, 'Deleting a member withdrawal restores the shared source');
 select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Deleting a member withdrawal reverses the owner cash credit');
 
+reset role;
+insert into public.bank_cards (user_id, card_name, card_type, balance)
+values (:'owner', 'Private', 'debit', 50) returning id as private_card \gset
+set local role authenticated;
+select public.record_transaction_checked(
+  4, :'private_card', :'expense', 'Private withdrawal', 'card', null, null, current_date, 'withdrawal', null, 0
+) as private_id \gset
+select is((select to_wallet_id from public.transactions where id = :'private_id'), null::uuid, 'Cash links stay outside shared transfer destinations');
+set local request.jwt.claim.sub = :'member';
+select is((select count(*) from public.transactions where id = :'private_id'), 0::bigint, 'A stale cash share cannot reveal a private card withdrawal');
+set local request.jwt.claim.sub = :'owner';
+reset role;
+select is((select wallet_id from private.withdrawal_cash_links where transaction_id = :'private_id'), :'cash'::uuid, 'The private link records the credited wallet');
+set local role authenticated;
+select public.delete_transaction(:'private_id');
+reset role;
+select is((select count(*) from private.withdrawal_cash_links where transaction_id = :'private_id'), 0::bigint, 'Deletion cascades to the private link');
+set local role authenticated;
+
 select public.record_transaction_checked(
   10, null, :'expense', 'Cash out', 'ewallet', null, null, current_date, 'withdrawal', :'readonly_wallet', 1
 ) as withdrawal_id \gset
@@ -472,14 +491,33 @@ select public.record_transaction_checked(
   10, null, :'expense', 'Active then archived', 'ewallet', null, null, current_date, 'withdrawal', :'readonly_wallet', 1
 ) as archived_edit_withdrawal_id \gset
 update public.e_wallets set is_active = false, status = 'archived' where id = :'cash';
+reset role;
+update public.e_wallets set balance = 0 where id = :'cash';
+set local role authenticated;
 select lives_ok(format($$
-  select public.update_transaction_checked(10, null, %L, 'Edited after archive', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 2)
-$$, :'expense', :'archived_edit_withdrawal_id', :'readonly_wallet'), 'Editing a withdrawal after archiving cash reverses the old cash credit');
-select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Editing after archive restores the archived cash wallet');
-select is((select to_wallet_id from public.transactions where id = :'archived_edit_withdrawal_id'), null::uuid, 'Editing after archive clears the credited cash wallet when none is active');
+  select public.update_transaction_checked(10, null, %L, 'Edited', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 1)
+$$, :'expense', :'archived_edit_withdrawal_id', :'readonly_wallet'), 'Description edits succeed with empty archived cash');
+select is((select balance from public.e_wallets where id = :'cash'), 0::numeric, 'Description edits preserve spent cash');
+select lives_ok(format($$
+  select public.update_transaction_checked(10, null, %L, 'Edited', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 2)
+$$, :'expense', :'archived_edit_withdrawal_id', :'readonly_wallet'), 'Fee edits succeed with empty archived cash');
+select is((select balance from public.e_wallets where id = :'cash'), 0::numeric, 'Fee edits leave archived cash unchanged');
+select is((select to_wallet_id from public.transactions where id = :'archived_edit_withdrawal_id'), null::uuid, 'Edits keep the cash destination private');
 select is((select balance from public.e_wallets where id = :'readonly_wallet'), 38::numeric, 'Editing after archive applies the updated source fee');
+select throws_ok(format($$
+  select public.update_transaction_checked(11, null, %L, 'Edited', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 2)
+$$, :'expense', :'archived_edit_withdrawal_id', :'readonly_wallet'), 'P0002', null, 'Archived cash cannot receive more principal');
+select throws_ok(format('select public.delete_transaction(%L)', :'archived_edit_withdrawal_id'), 'P0001', 'Insufficient balance.', 'Spent cash blocks withdrawal deletion');
+select is((select balance from public.e_wallets where id = :'readonly_wallet'), 38::numeric, 'Failed deletion leaves the source unchanged');
+reset role;
+update public.e_wallets set balance = 15 where id = :'cash';
+set local role authenticated;
+select lives_ok(format($$
+  select public.update_transaction_checked(7, null, %L, 'Edited', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 2)
+$$, :'expense', :'archived_edit_withdrawal_id', :'readonly_wallet'), 'Archived cash can return principal');
+select is((select balance from public.e_wallets where id = :'cash'), 12::numeric, 'Only the principal decrease is reversed');
 select public.delete_transaction(:'archived_edit_withdrawal_id');
-select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Deleting after archive edit does not debit archived cash again');
+select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Deletion reverses the remaining principal exactly once');
 
 select public.record_transaction_checked(
   10, null, :'expense', 'No active cash', 'ewallet', null, null, current_date, 'withdrawal', :'readonly_wallet', 1
@@ -504,9 +542,51 @@ select public.record_transaction_checked(
   10, null, :'expense', 'Deleted cash only', 'ewallet', null, null, current_date, 'withdrawal', :'readonly_wallet', 1
 ) as deleted_only_withdrawal_id \gset
 select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Withdrawing with only soft-deleted cash leaves it untouched');
+reset role;
+select is((select count(*) from private.withdrawal_cash_links where transaction_id = :'deleted_only_withdrawal_id' and wallet_id is null), 1::bigint, 'Missing cash is recorded explicitly');
+insert into public.e_wallets (user_id, wallet_name, wallet_type, balance)
+values (:'owner', 'New cash', 'cash', 20) returning id as later_cash \gset
+set local role authenticated;
+select lives_ok(format($$
+  select public.update_transaction_checked(10, null, %L, 'Edited', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 1)
+$$, :'expense', :'deleted_only_withdrawal_id', :'readonly_wallet'), 'Description edits preserve a null cash link');
+select is((select balance from public.e_wallets where id = :'later_cash'), 20::numeric, 'A later cash wallet receives no historical credit');
+select lives_ok(format($$
+  select public.update_transaction_checked(12, null, %L, 'Edited', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 1)
+$$, :'expense', :'deleted_only_withdrawal_id', :'readonly_wallet'), 'Principal edits preserve a null link');
+select is((select balance from public.e_wallets where id = :'later_cash'), 20::numeric, 'Increasing principal cannot fabricate a cash credit');
 select public.delete_transaction(:'deleted_only_withdrawal_id');
 select is((select balance from public.e_wallets where id = :'readonly_wallet'), 50::numeric, 'Deleting a withdrawal with only soft-deleted cash restores the source');
 select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Deleting a withdrawal with only soft-deleted cash never debits it');
+
+select is((select balance from public.e_wallets where id = :'later_cash'), 20::numeric, 'Deleting a null-linked withdrawal leaves later cash untouched');
+
+reset role;
+insert into public.transactions (user_id, created_by, type, amount, transaction_date, category_id, payment_method, wallet_id)
+values (:'owner', :'owner', 'withdrawal', 6, current_date, :'expense', 'ewallet', :'readonly_wallet')
+returning id as legacy_id \gset
+update public.e_wallets set balance = balance - 6 where id = :'readonly_wallet';
+set local role authenticated;
+select lives_ok(format($$
+  select public.update_transaction_checked(6, null, %L, 'Edited', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 0)
+$$, :'expense', :'legacy_id', :'readonly_wallet'), 'Legacy notes can change without replaying cash');
+select is((select balance from public.e_wallets where id = :'later_cash'), 20::numeric, 'Legacy note changes preserve active cash');
+select lives_ok(format($$
+  select public.update_transaction_checked(8, null, %L, 'Edited', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 0)
+$$, :'expense', :'legacy_id', :'readonly_wallet'), 'Legacy principal edits use active cash');
+select is((select balance from public.e_wallets where id = :'later_cash'), 22::numeric, 'Legacy edits credit only the difference');
+select public.delete_transaction(:'legacy_id');
+select is((select balance from public.e_wallets where id = :'later_cash'), 14::numeric, 'Legacy deletion reverses principal from active cash');
+update public.e_wallets set status = 'archived', is_active = false where id = :'later_cash';
+reset role;
+insert into public.transactions (user_id, created_by, type, amount, transaction_date, category_id, payment_method, wallet_id)
+values (:'owner', :'owner', 'withdrawal', 6, current_date, :'expense', 'ewallet', :'readonly_wallet')
+returning id as legacy_id \gset
+update public.e_wallets set balance = balance - 6 where id = :'readonly_wallet';
+set local role authenticated;
+select public.delete_transaction(:'legacy_id');
+select is((select balance from public.e_wallets where id = :'later_cash'), 14::numeric, 'Legacy deletion skips archived cash');
+select is((select balance from public.e_wallets where id = :'cash'), 5::numeric, 'Legacy deletion skips deleted cash');
 
 reset role;
 insert into public.account_memberships (resource_type, resource_id, user_id, role, invited_by)
@@ -523,6 +603,38 @@ select throws_ok(format($$
 $$, :'expense', :'first_id', :'other_wallet'), 'P0002', 'Source account was not found, inactive, or read-only.', 'An owner cannot repoint their own entry onto another owner shared account');
 reset role;
 select is((select balance from public.e_wallets where id = :'other_wallet'), 50::numeric, 'A mismatched share cannot debit the new owner');
+
+select ok(not exists (
+  select 1 from pg_catalog.aclexplode((select relacl from pg_catalog.pg_class where oid = 'private.withdrawal_cash_links'::regclass))
+  where grantee in (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid)
+), 'Private cash links grant no privileges to public or browser roles');
+
+set local role authenticated;
+update public.e_wallets set status = 'active', is_active = true where id = :'later_cash';
+select public.record_transaction_checked(
+  3, null, :'expense', 'Conversion', 'ewallet', null, null, current_date, 'expense', :'readonly_wallet', 0
+) as conversion_id \gset
+select lives_ok(format($$
+  select public.update_transaction_checked(3, null, %L, 'Conversion', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 0)
+$$, :'expense', :'conversion_id', :'readonly_wallet'), 'Converting an expense creates a withdrawal');
+select is((select balance from public.e_wallets where id = :'later_cash'), 17::numeric, 'Conversion credits the active wallet');
+select lives_ok(format($$
+  select public.update_transaction_checked(5, null, %L, 'Conversion', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 0)
+$$, :'expense', :'conversion_id', :'readonly_wallet'), 'Active cash accepts principal increases');
+select is((select balance from public.e_wallets where id = :'later_cash'), 19::numeric, 'An increase credits only the difference');
+select lives_ok(format($$
+  select public.update_transaction_checked(5, null, %L, 'Conversion', %L, 'ewallet', null, null, current_date, 'expense', %L, 0)
+$$, :'expense', :'conversion_id', :'readonly_wallet'), 'Converting a withdrawal reverses its credit');
+select is((select balance from public.e_wallets where id = :'later_cash'), 14::numeric, 'Conversion removes the full cash credit');
+reset role;
+select is((select count(*) from private.withdrawal_cash_links where transaction_id = :'conversion_id'), 0::bigint, 'Conversion removes the link');
+set local role authenticated;
+select lives_ok(format($$
+  select public.update_transaction_checked(5, null, %L, 'Conversion', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 0)
+$$, :'expense', :'conversion_id', :'readonly_wallet'), 'A second conversion recreates the link');
+select public.delete_user_data_checked();
+reset role;
+select is((select count(*) from private.withdrawal_cash_links where transaction_id = :'conversion_id'), 0::bigint, 'Account data removal clears withdrawal links');
 
 select * from finish();
 rollback;

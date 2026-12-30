@@ -17,6 +17,7 @@ export const pageImporters = {
   monitoring: () => import('@/pages/monitoring/Monitoring'),
   notFound: () => import('@/pages/not-found/NotFound'),
   profile: () => import('@/pages/profile/Profile'),
+  recurring: () => import('@/pages/recurring/Recurring'),
   register: () => import('@/pages/auth/Register'),
   reports: () => import('@/pages/reports/Reports'),
   resetPassword: () => import('@/pages/auth/ResetPassword'),
@@ -30,6 +31,7 @@ const routeToPage: Record<string, keyof typeof pageImporters> = {
   '/debts': 'debts',
   '/monitoring': 'monitoring',
   '/profile': 'profile',
+  '/recurring': 'recurring',
   '/reports': 'reports',
   '/transactions': 'transactions',
 }

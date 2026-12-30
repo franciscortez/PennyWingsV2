@@ -1,7 +1,7 @@
 import '@/styles/finance.css'
 import './more.css'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bot, ChevronRight, Download, LogOut, Receipt, Wallet } from 'lucide-react'
+import { ArrowUpRight, Bot, CalendarSync, ChevronRight, Download, LogOut, Receipt, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { appearanceLabel, appearanceTriggerLabel } from '@/shared/lib/appearance'
@@ -19,6 +19,7 @@ import { profileInitial } from '@/shared/lib/profileInitial'
 
 const tools = [
   { name: 'Debts', href: '/debts', icon: Receipt },
+  { name: 'Recurring payments', href: '/recurring', icon: CalendarSync },
   { name: 'Monitoring', href: '/monitoring', icon: Wallet },
 ]
 

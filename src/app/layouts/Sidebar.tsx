@@ -2,6 +2,7 @@ import './sidebar.css'
 import { useId, useState } from 'react'
 import {
   BarChart3,
+  CalendarSync,
   CreditCard,
   History,
   Home,
@@ -36,6 +37,7 @@ const navigation = [
   { name: 'Activity', href: '/transactions', icon: History },
   { name: 'Reports', href: '/reports', icon: BarChart3 },
   { name: 'Debts', href: '/debts', icon: Receipt },
+  { name: 'Recurring payments', href: '/recurring', icon: CalendarSync },
   { name: 'Monitoring', href: '/monitoring', icon: Wallet },
   { name: 'Settings', href: '/profile', icon: Settings },
 ]

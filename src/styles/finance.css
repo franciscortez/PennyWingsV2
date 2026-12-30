@@ -10,6 +10,21 @@
   overflow-wrap: anywhere;
 }
 
+.schedule-fields .schedule-shortfall, .notice-copy .schedule-shortfall {
+  color: var(--color-red-800);
+  background: var(--color-red-50);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: .875rem;
+  font-weight: 550;
+  line-height: 1.45;
+}
+
+.dark :is(.schedule-fields, .notice-copy) .schedule-shortfall {
+  color: var(--color-red-200);
+  background: color-mix(in srgb, var(--color-red-900) 30%, var(--color-slate-900));
+}
+
 .dark :is(.dashboard-design, .accounts-design, .activity-design, .reports-design, .monitoring-design, .payments-design, .debts-design, .recurring-design, .notifications-design, .profile-design, .more-page) {
   --paper: var(--color-slate-900);
   --tint: color-mix(in srgb, var(--color-pink-900) 32%, var(--paper));

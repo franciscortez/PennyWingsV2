@@ -130,6 +130,26 @@ test('restores the unread count after a failed update and keeps the bell clear o
   await expect(bell).toHaveAccessibleName('Notifications, 3 unread')
 })
 
+test('shows the planned wallet shortfall once and clears it after a top-up', async ({ page }) => {
+  await setupAuthenticatedMocks(page)
+  await page.clock.setFixedTime(new Date('2027-01-15T04:00:00Z'))
+  const wallet = { id: 'gcash', wallet_name: 'GCash', user_id: 'test-user-id', wallet_type: 'gcash', balance: 250, is_active: true }
+  await page.route('**/rest/v1/e_wallets*', route => route.fulfill({ json: [wallet] }))
+  await page.route('**/rest/v1/recurring_schedules*', route => route.fulfill({ json: [
+    planRow({ id: 'bill', wallet_id: wallet.id }),
+  ] }))
+  await page.route('**/rest/v1/recurring_occurrences*', route => route.fulfill({ json: [
+    occurrenceRow({ id: 'due', schedule_id: 'bill', due_date: '2027-01-15' }),
+  ] }))
+  await page.goto('/notifications')
+  const bill = page.getByRole('article', { name: /Cinema pass/ })
+  await expect(bill).toContainText('GCash is ₱299.00 short')
+  wallet.balance = 549
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(bill).not.toContainText('short')
+  await expect(bill.getByRole('link', { name: /Record payment/ })).toBeVisible()
+})
+
 test('opens the exact payment from a reminder and returns to an updated inbox', async ({ page }) => {
   const { rows } = await openInbox(page, 2)
   await expect(page).toHaveTitle('Notifications — PennyWings')

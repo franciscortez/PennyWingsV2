@@ -15,7 +15,7 @@ test('protects a direct link and restores the recurring page after sign-in', asy
   await expect(page.getByRole('heading', { name: 'No schedules yet' })).toBeVisible()
 })
 
-test('validates a monthly schedule, previews month-end dates and selects only owned sources', async ({ page }) => {
+test('validates a monthly schedule and selects only owned sources', async ({ page }) => {
   await setupAuthenticatedMocks(page)
   const wallet = { user_id: 'test-user-id', is_active: true, status: 'active', wallet_type: 'gcash', balance: 2 }
   await page.route('**/rest/v1/e_wallets*', route => route.fulfill({ json: [
@@ -42,13 +42,15 @@ test('validates a monthly schedule, previews month-end dates and selects only ow
   await expect(form.getByRole('option', { name: 'Salary' })).toHaveCount(0)
   await form.getByLabel('Expense category').selectOption({ label: 'Groceries' })
   await form.getByLabel('First due date').fill('2028-01-31')
-  const preview = form.getByRole('list', { name: 'Schedule preview' })
-  await expect(preview.getByRole('listitem')).toHaveText(['Jan 31, 2028', 'Feb 29, 2028', 'Mar 31, 2028'])
+  await expect(form.getByLabel('First due date')).toHaveValue('2028-01-31')
+  await expect(form.getByText('Next due dates')).toHaveCount(0)
   await expect(form.getByLabel('Reminder')).toHaveValue('3')
   await form.getByLabel('Reminder').selectOption('off')
   await pickSource(page, form, 'Payment source', 'E-Wallet', 'Travel fund')
   await expect(form.getByRole('button', { name: /Payment source.*Travel fund/ })).toBeFocused()
+  await expect(form.getByText(/Travel fund is ₱547.00 short/)).toBeVisible()
   await form.getByRole('button', { name: 'Remove source' }).click()
+  await expect(form.getByText(/Travel fund is ₱547.00 short/)).toHaveCount(0)
   await expect(form.getByRole('button', { name: /Payment source.*Not selected/ })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(form).toBeHidden()
@@ -57,6 +59,7 @@ test('validates a monthly schedule, previews month-end dates and selects only ow
 
 test('creates a ₱549 monthly schedule, persists across reload, and leaves financial data unchanged', async ({ page }) => {
   await setupAuthenticatedMocks(page)
+  await page.clock.setFixedTime(new Date('2027-01-10T04:00:00Z'))
   const schedules: Array<Record<string, unknown>> = []
   const occurrences: Array<Record<string, unknown>> = []
   const financialMutations: string[] = []
@@ -69,6 +72,7 @@ test('creates a ₱549 monthly schedule, persists across reload, and leaves fina
       amount: Number(body.p_amount),
       category_id: String(body.p_category_id),
       start_date: String(body.p_start_date),
+      end_date: String(body.p_end_date),
       note: body.p_note ? String(body.p_note) : null,
     }))
     occurrences.push(occurrenceRow({ id: 'occ-1', schedule_id: String(body.p_id), due_date: String(body.p_start_date) }))
@@ -92,6 +96,16 @@ test('creates a ₱549 monthly schedule, persists across reload, and leaves fina
   await form.getByLabel('Name', { exact: true }).fill('Cinema pass')
   await form.getByLabel('Amount (PHP)').fill('549')
   await form.getByLabel('Expense category').selectOption({ label: 'Groceries' })
+  await form.getByRole('button', { name: 'First payment calendar' }).click()
+  await form.getByRole('button', { name: 'Jan 10, 2027' }).press('ArrowRight')
+  await expect(form.getByRole('button', { name: 'Jan 11, 2027' })).toBeFocused()
+  await form.getByRole('button', { name: 'Jan 15, 2027' }).click()
+  await expect(form.getByLabel('First due date')).toHaveValue('2027-01-15')
+  await form.getByLabel('Ends', { exact: true }).selectOption('date')
+  await form.getByRole('button', { name: 'End date calendar' }).click()
+  await expect(form.getByRole('button', { name: 'Jan 14, 2027' })).toBeDisabled()
+  await form.getByRole('button', { name: 'Next month' }).click()
+  await form.getByRole('button', { name: 'Feb 15, 2027' }).click()
   await form.getByLabel('Notes (optional)').fill('Monthly plan')
   await form.getByRole('button', { name: 'Save schedule' }).click()
 
@@ -107,6 +121,8 @@ test('creates a ₱549 monthly schedule, persists across reload, and leaves fina
   const history = page.getByRole('dialog', { name: 'Cinema pass' })
   await expect(history).toBeVisible()
   await expect(history).toContainText('Monthly plan')
+  await expect(history).toContainText('Jan 15, 2027')
+  await expect(history).toContainText('Feb 15, 2027')
   await expect(history).toContainText('No payments recorded yet')
   await history.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(history).toBeHidden()

@@ -53,6 +53,7 @@ export function useNotifications(userId: string) {
     error,
     allRead: !error && views.all.length > 0 && views.unread.length === 0,
     ready,
+    schedules: schedules.data,
     refreshing: queries.some(query => query.isFetching),
     retry: () => Promise.all(queries.map(query => query.refetch())),
     today,

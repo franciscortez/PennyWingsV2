@@ -85,36 +85,6 @@
   color: var(--sheet-muted);
 }
 
-.recurring-preview {
-  padding: 14px 16px;
-  border: 1px solid var(--sheet-line);
-  border-radius: 16px;
-  background: var(--sheet-surface);
-}
-
-.recurring-preview ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.recurring-preview li {
-  padding: 6px 12px;
-  border: 1px solid var(--sheet-line);
-  border-radius: 10px;
-  background: var(--color-white);
-  font-size: .875rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.dark .recurring-preview li {
-  background: var(--color-slate-900);
-}
-
 .recurring-link {
   display: inline-flex;
   align-items: center;
@@ -465,6 +435,53 @@
   grid-column: 2;
 }
 
+.schedule-fields { gap: 8px 12px; align-items: end; }
+.schedule-fields label[for] { margin-bottom: 4px; }
+.schedule-fields .recurring-wide { grid-column: 1 / -1; }
+.schedule-fields .recurring-kind label { padding: 8px; gap: 6px; font-size: .875rem; }
+.schedule-date { position: relative; }
+.schedule-date input[type=date] { width: 100%; padding-inline: 8px 42px; }
+.schedule-date input::-webkit-calendar-picker-indicator { display: none; }
+.schedule-date button, .schedule-calendar button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--sheet-accent);
+  cursor: pointer;
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+.schedule-date button { position: absolute; inset: 2px 1px 2px auto; width: 44px; }
+.schedule-date button[aria-expanded=true] { background: var(--sheet-surface); }
+.schedule-calendar {
+  border: 1px solid var(--sheet-line);
+  border-radius: 16px;
+  padding: 4px;
+  text-align: center;
+  font-size: .9375rem;
+  scroll-margin-block: 8px;
+}
+.schedule-month { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+.schedule-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.schedule-days span { font-size: .8125rem; padding-block: 4px; color: var(--sheet-muted); }
+.schedule-days button { color: inherit; }
+.schedule-days button:disabled { opacity: .4; cursor: default; }
+.schedule-days button[aria-current=date] { box-shadow: inset 0 0 0 1px var(--sheet-accent); }
+.schedule-days button[aria-pressed=true] { background: var(--sheet-accent); color: var(--color-white); font-weight: 650; }
+.dark .schedule-days button[aria-pressed=true] { color: var(--color-slate-950); }
+:is(.schedule-calendar, .schedule-date) button:focus-visible { outline: 2px solid var(--sheet-accent); outline-offset: -3px; }
+@media (hover: hover) {
+  .schedule-calendar button:enabled:not([aria-pressed=true]):hover { background: var(--sheet-surface); }
+}
+@media (forced-colors: active) {
+  .schedule-days button[aria-pressed=true] { border: 2px solid Highlight; }
+}
+@container (min-width: 19rem) {
+  .schedule-fields, .schedule-fields .recurring-kind { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .schedule-fields .recurring-kind legend { grid-column: 1 / -1; }
+  .schedule-fields select { padding-inline: 8px; }
+}
+
 @container (min-width: 28rem) {
   .recurring-kind {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -496,8 +513,7 @@
 }
 
 @media (forced-colors: active) {
-  .recurring-preview,
-  .recurring-preview li,
+
   .recurring-history-meta,
   .recurring-history-list li,
   .recurring-history-badge,

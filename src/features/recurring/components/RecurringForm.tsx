@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { CalendarDays } from 'lucide-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
@@ -15,13 +16,14 @@ import type { RecurringOptions } from '@/features/recurring/hooks/useRecurringOp
 import {
   frequencies,
   planEnd,
-  previewDates,
   recurringFormSchema,
+  sourceShortfall,
   type Frequency,
   type RecurringDraft,
   type RecurringOccurrence,
   type RecurringSchedule,
 } from '@/features/recurring/model'
+import { ScheduleCalendar } from './ScheduleCalendar'
 import { SourceField } from './SourceField'
 import './recurringSheet.css'
 
@@ -74,6 +76,7 @@ export function RecurringForm({
   const feedback = useConnectionFeedback()
   const lock = useRef(false)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [calendar, setCalendar] = useState<'startDate' | 'endDate' | null>(null)
   const [saving, setSaving] = useState(false)
   const source = usePaymentSource(options, edit?.schedule)
   const {
@@ -95,12 +98,13 @@ export function RecurringForm({
     endDate: values.ends === 'date' && values.endDate ? values.endDate : null,
     installmentCount: values.ends === 'count' && /^\d+$/.test(values.installmentCount ?? '') ? Number(values.installmentCount) : null,
   }
-  const dates = previewDates(terms, firstSequence)
+
   const end = planEnd(terms, firstSequence)
   const availableDebts = debts.data?.filter(debt => !plannedDebtIds?.has(debt.id)) ?? []
   const debtBalance = edit?.schedule.debt?.outstandingAmount
     ?? availableDebts.find(debt => debt.id === values.debtId)?.outstandingAmount
   const amount = Number(values.amount)
+  const shortfall = sourceShortfall(source.selected, Math.min(amount, debtBalance ?? amount))
   const planned = end && amount > 0 ? Math.round(amount * 100) * end.count / 100 : null
   const uncovered = planned !== null && debtBalance !== undefined ? Math.round((debtBalance - planned) * 100) / 100 : null
   const canSave = !saving && !source.unavailable && !(source.choice && !source.selected)
@@ -155,6 +159,37 @@ export function RecurringForm({
     return message && <p role="alert" id={`${formId}-${name}-error`} className={fieldError}>{message}</p>
   }
 
+  function dateInput(name: 'startDate' | 'endDate', label: string) {
+    const start = name === 'startDate'
+    const min = start ? '1900-01-01' : values.startDate || '1900-01-01'
+    const max = start ? '9999-10-31' : '9999-12-31'
+    return (
+      <>
+        <div>
+          <label className={fieldLabel} htmlFor={`${formId}-${name}`}>{label}</label>
+          <div className="schedule-date">
+            <input {...field(name)} {...register(name)} type="date" required min={min} max={max} />
+            <button type="button" aria-label={start ? 'First payment calendar' : 'End date calendar'}
+              id={`${formId}-${name}-toggle`} aria-expanded={calendar === name}
+              onClick={() => setCalendar(calendar === name ? null : name)}>
+              <CalendarDays size={19} aria-hidden="true" />
+            </button>
+          </div>
+          {errorFor(name)}
+        </div>
+        {calendar === name && (
+          <ScheduleCalendar key={name + values[name] + min} value={values[name] || ''} today={today}
+            min={min} max={max}
+            onPick={date => {
+              setValue(name, date, { shouldDirty: true, shouldValidate: true })
+              setCalendar(null)
+              document.getElementById(`${formId}-${name}-toggle`)?.focus()
+            }} />
+        )}
+      </>
+    )
+  }
+
   const title = edit ? 'Edit this and future payments' : 'New schedule'
 
   return (
@@ -181,7 +216,7 @@ export function RecurringForm({
       )}
     >
       <form id={formId} onSubmit={handleFormSubmit} noValidate method="post" aria-label="Payment schedule">
-        <fieldset className="recurring-fields" disabled={saving}>
+        <fieldset className="recurring-fields schedule-fields" disabled={saving}>
           {!edit && (
             <fieldset className="recurring-wide recurring-kind">
               <legend className={fieldLabel}>What are you planning?</legend>
@@ -245,11 +280,7 @@ export function RecurringForm({
               ) : null}
             </div>
           )}
-          <div>
-            <label className={fieldLabel} htmlFor={`${formId}-startDate`}>{edit ? 'Due date of this payment' : 'First due date'}</label>
-            <input {...field('startDate')} {...register('startDate')} type="date" required min="1900-01-01" max="9999-10-31" />
-            {errorFor('startDate')}
-          </div>
+          {dateInput('startDate', edit ? 'Due date of this payment' : 'First due date')}
           <div>
             <label className={fieldLabel} htmlFor={`${formId}-frequency`}>Repeats</label>
             <select {...field('frequency')} {...register('frequency')}>
@@ -281,13 +312,7 @@ export function RecurringForm({
               <option value="count">After a number of payments</option>
             </select>
           </div>
-          {values.ends === 'date' && (
-            <div>
-              <label className={fieldLabel} htmlFor={`${formId}-endDate`}>End date</label>
-              <input {...field('endDate')} {...register('endDate')} type="date" min={values.startDate} max="9999-12-31" />
-              {errorFor('endDate')}
-            </div>
-          )}
+          {values.ends === 'date' && dateInput('endDate', 'End date')}
           {values.ends === 'count' && (
             <div>
               <label className={fieldLabel} htmlFor={`${formId}-installmentCount`}>Total payments</label>
@@ -296,24 +321,18 @@ export function RecurringForm({
               {firstSequence > 1 && <p className={fieldHint}>Counts every payment from the start. This one is #{firstSequence}.</p>}
             </div>
           )}
-          <div className="recurring-preview recurring-wide" aria-live="polite" aria-atomic="true">
-            <p className={fieldLabel}>{edit ? 'New due dates' : 'Next due dates'}</p>
-            {dates.length ? (
-              <ol aria-label="Schedule preview">
-                {dates.map(date => <li key={date}><time dateTime={date}>{formatDate(date)}</time></li>)}
-              </ol>
-            ) : <p className={fieldHint}>Enter valid dates to preview the schedule.</p>}
-            {end && (
+          {end && (
+            <div className="recurring-wide" aria-live="polite">
               <p className={fieldHint}>
                 {end.count === 1 ? '1 payment' : `${end.count.toLocaleString('en-PH')} payments`}, ending {formatDate(end.date)}
                 {planned !== null && <> · {reportCurrency.format(planned)} in total</>}
               </p>
-            )}
-            {uncovered !== null && uncovered > 0 && (
-              <p className={fieldHint}>{reportCurrency.format(uncovered)} of the debt will be left after this plan.</p>
-            )}
-          </div>
-          <div className="recurring-wide">
+              {uncovered !== null && uncovered > 0 && (
+                <p className={fieldHint}>{reportCurrency.format(uncovered)} of the debt will be left after this plan.</p>
+              )}
+            </div>
+          )}
+          <div>
             <label className={fieldLabel} htmlFor={`${formId}-reminderDays`}>Reminder</label>
             <select {...field('reminderDays')} {...register('reminderDays')}>
               <option value="off">Off</option>
@@ -323,14 +342,15 @@ export function RecurringForm({
               <option value="3">3 days before</option>
             </select>
           </div>
-          <SourceField optional options={options} source={source} onOpenChange={setPickerOpen} />
-          <div className="recurring-wide">
+          <div>
             <label className={fieldLabel} htmlFor={`${formId}-note`}>Notes (optional)</label>
-            <textarea {...register('note')} id={`${formId}-note`} className={fieldTextarea(Boolean(errors.note), 'min-h-20 rounded-xl px-3')}
+            <textarea {...register('note')} id={`${formId}-note`} className={fieldTextarea(Boolean(errors.note), 'block h-12 min-h-12 rounded-xl px-3')}
               aria-invalid={Boolean(errors.note)} aria-describedby={errors.note ? `${formId}-note-error` : undefined}
-              rows={2} maxLength={1000} />
+              rows={1} maxLength={1000} />
             {errorFor('note')}
           </div>
+          <SourceField optional options={options} source={source} onOpenChange={setPickerOpen} />
+          {shortfall && <p className="recurring-wide schedule-shortfall" role="status">{shortfall}</p>}
           <p className={`recurring-wide ${fieldHint}`}>Nothing is charged automatically. Your balance changes only when you record a payment.</p>
         </fieldset>
       </form>

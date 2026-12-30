@@ -134,6 +134,19 @@ describe('desktop sidebar', () => {
     expect(onSignOut).toHaveBeenCalledOnce()
   })
 
+  it('identifies the Sign out dialog and labels its collapsed trigger on keyboard focus', async () => {
+    const user = userEvent.setup()
+    const { sidebar, onSignOut } = renderSidebar()
+    const signOut = within(sidebar).getByRole('button', { name: 'Sign out' })
+    await user.tab({ shift: true })
+    expect(signOut).toHaveFocus()
+    expect(signOut).toHaveAccessibleDescription('Sign out')
+    expect(signOut).toHaveAttribute('aria-haspopup', 'dialog')
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    expect(onSignOut).toHaveBeenCalledOnce()
+  })
+
   it('renders profile identity and falls back when an avatar fails', () => {
     const { sidebar } = renderSidebar(true, { ...profile, avatarUrl: '/missing-avatar.png' })
     const profileLink = sidebar.querySelector('[aria-busy]')!

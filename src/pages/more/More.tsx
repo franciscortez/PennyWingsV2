@@ -120,7 +120,7 @@ export default function More({ prefetchRoute }: { prefetchRoute: (path: string) 
               </details>
             )}
           </div>
-          <button type="button" className="more-row more-sign-out" onClick={(event) => {
+          <button type="button" className="more-row sign-out-button" aria-haspopup="dialog" onClick={(event) => {
             event.currentTarget.focus({ preventScroll: true })
             void signOut()
           }}>

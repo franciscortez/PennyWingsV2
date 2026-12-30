@@ -175,13 +175,106 @@ test.describe('Mobile bottom navigation', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   })
 
-  test('confirmed sign-out leaves the protected More page', async ({ page }) => {
-    await page.route('**/auth/v1/logout*', route => route.fulfill({ status: 204 }))
+  test('only confirmation signs out, once, even while the request is pending', async ({ page }) => {
+    let requests = 0
+    let finish!: () => void
+    const pending = new Promise<void>(resolve => { finish = resolve })
+    await page.route('**/auth/v1/logout*', async route => {
+      requests++
+      await pending
+      await route.fulfill({ status: 204 })
+    })
     await page.goto('/more')
-    await page.locator('.more-page').getByRole('button', { name: 'Sign out' }).click()
-    await page.locator('.swal2-popup').getByRole('button', { name: 'Sign out', exact: true }).click()
+    const trigger = page.getByRole('main').getByRole('button', { name: 'Sign out' })
+    const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+    const cancel = dialog.getByRole('button', { name: 'Cancel' })
+    await trigger.click()
+    await expect(cancel).toBeFocused()
+    await cancel.click()
+    await expect(trigger).toBeFocused()
+    await expect(page).toHaveURL(/\/more$/)
+    expect(requests).toBe(0)
+    await trigger.click()
+    await dialog.getByRole('button', { name: 'Sign out' }).click()
+    try {
+      await expect.poll(() => requests).toBe(1)
+      await expect(dialog).toHaveAttribute('aria-busy', 'true')
+      await expect(dialog.getByText('Signing out…')).toBeVisible()
+      await expect(cancel).toBeDisabled()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(dialog).toBeVisible()
+    } finally {
+      finish()
+    }
     await expect(page).toHaveURL(/\/login$/)
     await expect(page.locator('.more-page')).toHaveCount(0)
+    expect(requests).toBe(1)
+  })
+
+  test('retries a rejected global sign-out in the same confirmation', async ({ page }) => {
+    const scopes: (string | null)[] = []
+    await page.route('**/auth/v1/logout*', route => {
+      scopes.push(new URL(route.request().url()).searchParams.get('scope'))
+      return scopes.length === 1
+        ? route.fulfill({ status: 400, json: { message: 'Fixture rejection' } })
+        : route.fulfill({ status: 204 })
+    })
+    await page.goto('/more')
+    await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+    const confirm = dialog.getByRole('button', { name: 'Sign out' })
+    await confirm.click()
+    await expect(dialog.getByText('Couldn’t sign out. Try again.')).toBeVisible()
+    await expect(page).toHaveURL(/\/more$/)
+    await confirm.click()
+    await expect(page).toHaveURL(/\/login$/)
+    expect(scopes).toEqual(['global', 'global'])
+  })
+
+  test('focuses Cancel before Tab after a rejected sign-out and allows keyboard retry', async ({ page }) => {
+    const scopes: (string | null)[] = []
+    await page.route('**/auth/v1/logout*', route => {
+      scopes.push(new URL(route.request().url()).searchParams.get('scope'))
+      return scopes.length === 1
+        ? route.fulfill({ status: 400, json: { message: 'Fixture rejection' } })
+        : route.fulfill({ status: 204 })
+    })
+    await page.goto('/more')
+    await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+    const cancel = dialog.getByRole('button', { name: 'Cancel' })
+    const confirm = dialog.getByRole('button', { name: 'Sign out' })
+    await expect(cancel).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(confirm).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByText('Couldn’t sign out. Try again.')).toBeVisible()
+    await expect(cancel).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(confirm).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/login$/)
+    expect(scopes).toEqual(['global', 'global'])
+    expect(await page.evaluate(() => document.body.style.position)).not.toBe('fixed')
+  })
+
+  test('a failed sign-out keeps retry and cancel available at double text size', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.route('**/auth/v1/logout*', route => route.fulfill({ status: 400, json: { message: 'Fixture rejection' } }))
+    await page.goto('/more')
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' })
+    const trigger = page.getByRole('main').getByRole('button', { name: 'Sign out' })
+    await trigger.click()
+    const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+    const confirm = dialog.getByRole('button', { name: 'Sign out' })
+    await confirm.click()
+    await expect(dialog.getByText('Couldn’t sign out. Try again.')).toBeVisible()
+    await expect(confirm).toBeEnabled()
+    await expect(confirm).toBeInViewport({ ratio: 1 })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(trigger).toBeFocused()
+    await expect(page).toHaveURL(/\/more$/)
   })
 
   test('broken avatars fall back and long profile names stay contained', async ({ page }) => {

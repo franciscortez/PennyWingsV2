@@ -137,9 +137,6 @@
 
 .rail-placeholder { width: 100%; height: 100%; background: var(--rail-line); }
 
-.desktop-sidebar .rail-exit { color: var(--color-red-700); }
-.dark .desktop-sidebar .rail-exit { color: var(--color-red-300); }
-
 .desktop-sidebar :is(button, a):focus-visible {
   outline: 2px solid var(--rail-accent);
   outline-offset: 2px;

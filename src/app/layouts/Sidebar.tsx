@@ -134,7 +134,8 @@ function DesktopSidebar({
                 onClick={onSignOut}
                 variant="danger"
                 aria-label="Sign out"
-                className="rail-exit"
+                aria-haspopup="dialog"
+                className="sign-out-button"
               >
                 <LogOut size={20} strokeWidth={1.8} aria-hidden="true" />
                 {sidebarOpen && <span>Sign out</span>}

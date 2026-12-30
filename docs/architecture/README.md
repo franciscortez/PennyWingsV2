@@ -17,6 +17,21 @@ The app composes pages and workflows. Pages use feature hooks or workflows for d
 
 Activity and mobile quick-add both use the [record transaction workflow](../../src/workflows/record-transaction/useTransactionComposer.ts). It loads usable account and category options and connects the form to the transaction mutation hooks. The feature maps form values, reads the source balance for early feedback and calls the checked PostgreSQL RPC. PostgreSQL applies the authoritative balance and ledger changes atomically. On success, the workflow invalidates the affected accounts, Activity, dashboard, reports and monitoring caches. Activity separately loads its paginated list through the transaction feature.
 
+### Checked transaction RPCs
+
+| Call | Result and fee handling |
+| --- | --- |
+| `record_transaction_checked` | Returns the UUID from `INSERT ... RETURNING id`. Accepts the same named arguments as the fee-aware create call. The fee defaults to zero. |
+| `process_transaction_checked` | Returns void. The 10-argument call posts with zero fee. Quick Add and Activity pass `p_fee_amount` as the 11th argument. |
+| `update_transaction_checked` | Returns void. The 12-argument call sets the fee explicitly. The 11-argument call and `update_transaction` keep the previous fee when the type stays the same and otherwise use zero. |
+| `delete_transaction` | Reverses the posted amounts once. Linked repayments must be reversed through Debts. |
+
+The source owner and a transactor on a shared card or eligible e-wallet can post to the owner's ledger. `created_by` records the caller from `auth.uid()`. Viewers cannot post. Only the ledger owner can edit or delete. A transfer requires two distinct, active accounts with the same owner and permission on each. Categories must match the transaction type and be global, the caller's or the owner's. Owners can retain the original category on a member's entry.
+
+PostgreSQL locks accounts in a consistent order and applies the net change per account. Spending debits the principal plus any fee. Transfers and withdrawals credit only the principal, with withdrawals using the owner's cash wallet when available. Income credits the principal and cannot carry a fee. New amounts and fees must be finite and use at most two decimal places. The app supplies fees only for transfers and withdrawals.
+
+Use the returned UUID inside the same database transaction as any dependent write. Identical expenses produce distinct IDs. The caller owns retry protection. Browser clients can read permitted ledger entries, set opening account balances and edit account metadata. Subsequent balance and ledger changes go through checked RPCs. Legacy direct helpers (`process_transaction`, `update_transaction_legacy`, `update_card_balance` and `update_wallet_balance`) are revoked from browser roles, with `process_transaction` routed through `record_transaction_checked` for privileged compatibility callers. `delete_user_data_checked` remains available to authenticated callers for full account-data removal.
+
 ## Monitoring
 
 The Monitoring route owns the selected tab, dialogs and rendering. The [monitoring workflow](../../src/workflows/monitoring/useMonitoringData.ts) loads budgets, goals, expense categories and account options, calculates the combined summary and refreshes affected caches after writes. The budgets API calculates period spending, and the goals API resolves manual progress or linked account balances. The workflow caches the combined result by user and tab.

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { setupAuthenticatedMocks } from './helpers/authMock'
 import { blockUnmockedBackend, fixtureTransactionRows } from './helpers/modalFixtures'
-import { continueToTransactionForm, newTransactionOpener, openNewTransactionForm } from './helpers/newTransaction'
+import { continueToTransactionForm, newTransactionOpener } from './helpers/newTransaction'
 
 async function mockActivity(page: Page, extreme = false) {
   const types = ['income', 'expense', 'withdrawal', 'transfer']
@@ -133,12 +133,11 @@ test.describe('Activity design', () => {
       await geometry(page, 1024)
       await expect(page.getByRole('table')).not.toBeVisible()
       await page.setViewportSize({ width: 320, height: 667 })
-      // At 320px the shell's quick add is the only opener; the header button is desktop-only.
       await expect(page.getByRole('main').getByRole('button', { name: 'New Transaction', exact: true })).toHaveCount(0)
       const opener = newTransactionOpener(page)
       await expect(opener).toHaveCount(1)
       await opener.click()
-      let dialog = await continueToTransactionForm(page)
+      const dialog = await continueToTransactionForm(page)
       const showTransferErrors = async () => {
         await dialog.getByRole('radio', { name: 'Transfer', exact: true }).click()
         await dialog.getByRole('button', { name: /^Save / }).click()
@@ -154,15 +153,7 @@ test.describe('Activity design', () => {
         }
       }
       await showTransferErrors()
-      // The quick add form is phone-only and unmounts from 768px up, so the
-      // form stays open only across phone widths.
-      await auditTransferErrors([320, 375])
-      await dialog.getByRole('button', { name: 'Close transaction form' }).click()
-      // From 768px the header button is the opener, so reopen it there.
-      await page.setViewportSize({ width: 768, height: 900 })
-      dialog = await openNewTransactionForm(page)
-      await showTransferErrors()
-      await auditTransferErrors([768, 1280, 1920])
+      await auditTransferErrors([320, 375, 768, 1280, 1920])
       await dialog.locator('#transaction-fee').focus()
       let result = await contrastAudit(page)
       expect(result.failures).toEqual([])

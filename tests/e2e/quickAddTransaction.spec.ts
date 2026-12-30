@@ -335,8 +335,14 @@ test.describe('Mobile quick add', () => {
     await expect(dial(page)).toBeVisible()
     await page.keyboard.press('Escape')
     await ready(page, '/transactions')
-    await expect(quickAdd(page)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'New Transaction', exact: true })).toBeVisible()
+    for (const width of [390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(page.getByRole('button', { name: 'New Transaction', exact: true })).toHaveCount(0)
+      await quickAdd(page).click()
+      await expect(form(page)).toBeVisible()
+      await page.getByRole('button', { name: 'Close transaction form' }).click()
+      await expect(quickAdd(page)).toBeFocused()
+    }
   })
 })
 

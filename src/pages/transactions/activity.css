@@ -27,7 +27,7 @@
   color: var(--accent);
 }
 
-.activity-header button, .activity-ledger [aria-current="page"] {
+.activity-ledger [aria-current="page"] {
   max-width: 100%;
   white-space: normal;
   background: var(--accent);

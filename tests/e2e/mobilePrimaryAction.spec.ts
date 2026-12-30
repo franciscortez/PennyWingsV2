@@ -38,7 +38,6 @@ test.describe('Page actions and the global quick add button', () => {
     await ready(page, '/dashboard')
     await navigation(page).getByRole('link', { name: 'Activity', exact: true }).click()
     await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
-    // The header button is desktop-only; the quick add is the single phone entry point.
     await expect(page.getByRole('main').getByRole('button', { name: 'New Transaction', exact: true })).toHaveCount(0)
     const create = quickAdd(page)
     await expect(create).toBeVisible()

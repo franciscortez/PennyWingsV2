@@ -15,10 +15,8 @@ import {
   type PointerEvent,
 } from 'react'
 
-import { useMatch } from 'react-router'
 
 import { useAuth } from '@/features/auth'
-import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useMobileKeyboard } from '@/shared/hooks/useMobileKeyboard'
 import { useRecentCategoryIds } from '@/features/transactions'
 import { useTransactionComposer } from '@/workflows/record-transaction/useTransactionComposer'
@@ -37,22 +35,8 @@ const LONG_PRESS_MS = 450
 const SAVED_PULSE_MS = 900
 
 export function QuickAddTransaction() {
-  const onActivity = useMatch('/transactions')
-  const isPhone = useMediaQuery('(max-width: 767px)')
-
   const [draft, setDraft] = useState<TransactionType | null>(null)
 
-  if (onActivity && !isPhone && !draft) {
-    return null
-  }
-
-  return <QuickAddLauncher draft={draft} setDraft={setDraft} />
-}
-
-function QuickAddLauncher({ draft, setDraft }: {
-  draft: TransactionType | null
-  setDraft: (type: TransactionType | null) => void
-}) {
   const { user } = useAuth()
   const keyboardOpen = useMobileKeyboard()
   const buttonRef = useRef<HTMLButtonElement>(null)

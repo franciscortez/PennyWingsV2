@@ -1,0 +1,180 @@
+.appearance-header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.appearance-dialog {
+  --appearance-surface: var(--color-white);
+  --appearance-border: color-mix(in srgb, var(--color-slate-600) 22%, var(--color-white));
+  --appearance-hover-bg: var(--color-pink-50);
+  --appearance-hover-border: var(--color-pink-300);
+  --appearance-selected-bg: var(--color-pink-50);
+  --appearance-selected-border: var(--color-pink-700);
+  --appearance-ink: var(--color-slate-950);
+  --appearance-muted: var(--color-slate-600);
+  --appearance-accent: var(--color-pink-800);
+  --appearance-check-bg: var(--color-pink-700);
+  --appearance-check-ink: var(--color-white);
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.dark .appearance-dialog {
+  --appearance-surface: var(--color-slate-900);
+  --appearance-border: var(--color-slate-700);
+  --appearance-hover-bg: var(--color-slate-800);
+  --appearance-hover-border: var(--color-pink-400);
+  --appearance-selected-bg: color-mix(in srgb, var(--color-pink-900) 38%, var(--color-slate-900));
+  --appearance-selected-border: var(--color-pink-300);
+  --appearance-ink: var(--color-slate-50);
+  --appearance-muted: var(--color-slate-300);
+  --appearance-accent: var(--color-pink-300);
+  --appearance-check-bg: var(--color-pink-300);
+  --appearance-check-ink: var(--color-slate-950);
+}
+
+.appearance-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 14px;
+  border: 2px solid var(--appearance-border);
+  border-radius: 18px;
+  background: var(--appearance-surface);
+  color: var(--appearance-ink);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  scroll-margin-block: 4px;
+  overflow-wrap: anywhere;
+}
+
+.appearance-option[aria-checked="true"] {
+  border-color: var(--appearance-selected-border);
+  background: var(--appearance-selected-bg);
+}
+
+.appearance-option:focus-visible {
+  outline: 2px solid var(--appearance-accent);
+  outline-offset: 2px;
+}
+
+.appearance-option-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--appearance-hover-bg);
+  color: var(--appearance-accent);
+}
+
+.appearance-option[aria-checked="true"] .appearance-option-icon {
+  background: var(--appearance-surface);
+}
+
+.appearance-option-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.appearance-option-label {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.appearance-option-hint {
+  font-size: 0.875rem;
+  font-weight: 450;
+  line-height: 1.35;
+  color: var(--appearance-muted);
+}
+
+.appearance-option-indicator {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 2px solid var(--appearance-border);
+  background: transparent;
+  color: transparent;
+}
+
+.appearance-option[aria-checked="true"] .appearance-option-indicator {
+  border-color: var(--appearance-check-bg);
+  background: var(--appearance-check-bg);
+  color: var(--appearance-check-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .appearance-option:hover {
+    border-color: var(--appearance-hover-border);
+    background: var(--appearance-hover-bg);
+  }
+
+  .appearance-option[aria-checked="true"]:hover {
+    border-color: var(--appearance-selected-border);
+    background: var(--appearance-selected-bg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .appearance-option {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 120ms ease-out;
+  }
+
+  .appearance-option:active {
+    transform: scale(0.99);
+  }
+
+  .appearance-option-indicator {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+  }
+}
+
+@media (forced-colors: active) {
+  .appearance-option {
+    border: 2px solid ButtonText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .appearance-option[aria-checked="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+
+  .appearance-option:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .appearance-option-icon {
+    border: 1px solid ButtonText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .appearance-option-indicator {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: Canvas;
+    color: transparent;
+  }
+
+  .appearance-option[aria-checked="true"] .appearance-option-indicator {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

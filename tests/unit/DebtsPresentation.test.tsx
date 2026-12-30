@@ -85,6 +85,20 @@ describe('Debts Presentation', () => {
       expect(screen.getByText('Overdue by 1 day')).toBeInTheDocument()
     })
 
+    it('hides urgency for an archived debt with a positive balance and a past due date', () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-11-01T00:00:00Z'))
+      const debt: Debt = { ...mockDebts[0], status: 'archived' }
+      render(
+        <table><tbody><DebtRow debt={debt} onHistory={vi.fn()} /></tbody></table>,
+      )
+
+      const row = screen.getByRole('row', { name: 'Debt: Atome BNPL' })
+      expect(row).toHaveTextContent('Archived')
+      expect(row).toHaveTextContent('₱4,000.00')
+      expect(row).not.toHaveTextContent(/due/i)
+    })
+
     it('renders provider name, debt type, progress, and pay button', () => {
       const onPay = vi.fn()
       const onHistory = vi.fn()

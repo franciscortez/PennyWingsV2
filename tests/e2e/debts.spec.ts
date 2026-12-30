@@ -15,6 +15,33 @@ test.describe('Debts Page & Workflows', () => {
     await setupAuthenticatedMocks(page)
   })
 
+  test.describe('financial date for travelers', () => {
+    test.use({ timezoneId: 'America/Los_Angeles' })
+
+    test('updates both the row and summary at Manila midnight without reloading', async ({ page }) => {
+      await page.clock.install({ time: new Date('2026-10-31T15:59:00Z') })
+      await page.goto('/debts')
+      const row = page.getByRole('row', { name: 'Debt: Atome' })
+      const summary = page.getByRole('region', { name: 'Debt summary metrics' })
+      const expectBalances = async () => {
+        for (const name of ['Total Outstanding', 'Total Settled']) {
+          const metric = summary.getByRole('heading', { name }).locator('..')
+          await expect(metric.getByText('₱2,500.00', { exact: true })).toBeVisible()
+        }
+        await expect(summary.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+      }
+      await expect(row.getByText('Due today')).toBeVisible()
+      await expect(summary.getByText('1 Due Soon')).toBeVisible()
+      await expectBalances()
+
+      await page.clock.fastForward(60_000)
+      await expect(row.getByText('Overdue by 1 day')).toBeVisible()
+      await expect(summary.getByText('1 Overdue')).toBeVisible()
+      await expect(summary.getByText(/Due Soon/)).toHaveCount(0)
+      await expectBalances()
+    })
+  })
+
   test('navigates to /debts from desktop sidebar and renders summary and debts list', async ({
     page,
   }, testInfo) => {

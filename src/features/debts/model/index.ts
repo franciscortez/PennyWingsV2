@@ -1,4 +1,5 @@
 export { debtsKeys } from './debts.keys'
+export { getDebtUrgency } from './debtUrgency'
 export type {
   Debt,
   DebtChargeValues,

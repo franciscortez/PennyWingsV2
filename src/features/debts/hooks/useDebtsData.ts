@@ -8,7 +8,8 @@ import {
 } from '@tanstack/react-query'
 
 import { debtsKeys } from '@/features/debts/model/debts.keys'
-import { addDays, toDateInputValue } from '@/shared/lib/date'
+import { getDebtUrgency } from '@/features/debts/model/debtUrgency'
+import { useFinancialDate } from '@/shared/hooks/useFinancialDate'
 import { AppError } from '@/shared/lib/errors'
 import {
   addDebtCharge as addDebtChargeService,
@@ -138,11 +139,9 @@ export function useDebtsData(
   const charges = useMemo(() => chargesQuery.data ?? [], [chargesQuery.data])
   const payments = useMemo(() => paymentsQuery.data ?? [], [paymentsQuery.data])
 
-  const stats = useMemo<DebtSummaryStats>(() => {
-    const now = new Date()
-    const today = toDateInputValue(now)
-    const in3Days = toDateInputValue(addDays(now, 3))
+  const today = useFinancialDate()
 
+  const stats = useMemo<DebtSummaryStats>(() => {
     let totalOutstanding = 0
     let totalSettled = 0
     let overdueCount = 0
@@ -153,13 +152,9 @@ export function useDebtsData(
         totalOutstanding += debt.outstandingAmount
         totalSettled += debt.originalAmount - debt.outstandingAmount
 
-        if (debt.dueDate) {
-          if (debt.dueDate < today) {
-            overdueCount++
-          } else if (debt.dueDate <= in3Days) {
-            dueSoonCount++
-          }
-        }
+        const urgency = getDebtUrgency(debt, today)
+        if (urgency?.status === 'overdue') overdueCount++
+        if (urgency?.status === 'today' || urgency?.status === 'upcoming') dueSoonCount++
       } else if (debt.status === 'paid') {
         totalSettled += debt.originalAmount
       }
@@ -172,7 +167,7 @@ export function useDebtsData(
       totalOutstanding,
       totalSettled,
     }
-  }, [debts])
+  }, [debts, today])
 
   const runMutation = useCallback(
     async (action: () => Promise<unknown>, fallback: string) => {

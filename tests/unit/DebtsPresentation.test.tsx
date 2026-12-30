@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { DebtRow } from '@/features/debts/components/DebtRow'
 import { DebtsListSection } from '@/features/debts/components/DebtsListSection'
@@ -54,12 +54,37 @@ describe('Debts Presentation', () => {
       expect(screen.getByText('Total Outstanding')).toBeInTheDocument()
       expect(screen.getByText(/12,500/)).toBeInTheDocument()
       expect(screen.getByText(/25,000/)).toBeInTheDocument()
-      expect(screen.getByText(/1 Overdue/i)).toBeInTheDocument()
-      expect(screen.getByText(/2 Due Soon/i)).toBeInTheDocument()
+      const urgency = screen.getByRole('status', { name: 'Payment Urgency' })
+      expect(urgency).toHaveTextContent('1 Overdue')
+      expect(urgency).toHaveTextContent('2 Due Soon')
     })
   })
 
   describe('DebtRow', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('refreshes an open row at Manila midnight and when the page is restored', () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-10-27T15:59:59Z'))
+      render(
+        <table><tbody><DebtRow debt={mockDebts[0]} onHistory={vi.fn()} /></tbody></table>,
+      )
+
+      expect(screen.getByText('Due Oct 31, 2026')).toBeInTheDocument()
+      act(() => { vi.advanceTimersByTime(1000) })
+      expect(screen.getByText('Due in 3 days')).toBeInTheDocument()
+
+      vi.setSystemTime(new Date('2026-10-30T15:59:59Z'))
+      act(() => { window.dispatchEvent(new Event('pageshow')) })
+      expect(screen.getByText('Due in 1 day')).toBeInTheDocument()
+      act(() => { vi.advanceTimersByTime(1000) })
+      expect(screen.getByText('Due today')).toBeInTheDocument()
+      act(() => { vi.advanceTimersByTime(86_400_000) })
+      expect(screen.getByText('Overdue by 1 day')).toBeInTheDocument()
+    })
+
     it('renders provider name, debt type, progress, and pay button', () => {
       const onPay = vi.fn()
       const onHistory = vi.fn()

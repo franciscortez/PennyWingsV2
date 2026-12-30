@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { PropsWithChildren } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { invalidateDebtCaches } from '@/workflows/financial-cache/invalidate-financial-caches'
 import { useDebtsData } from '@/features/debts/hooks/useDebtsData'
@@ -124,7 +124,77 @@ describe('useDebtsData', () => {
     vi.clearAllMocks()
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+
+  it('moves unchanged debts from due soon to overdue at Manila midnight across month end', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2028-02-29T15:59:59.000Z'))
+    vi.mocked(fetchDebts).mockResolvedValueOnce([{ ...mockDebts[0], dueDate: '2028-02-29' }])
+
+    const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
+      wrapper: createWrapper(),
+    })
+    await act(() => vi.advanceTimersByTimeAsync(999))
+    expect(result.current).toMatchObject({ dueSoonCount: 1, overdueCount: 0 })
+
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(result.current).toMatchObject({
+      dueSoonCount: 0,
+      overdueCount: 1,
+      totalOutstanding: 4000,
+      totalSettled: 6000,
+    })
+  })
+
+  it('catches up on resume after missing midnight and schedules the next rollover', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-29T03:00:00Z'))
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    vi.mocked(fetchDebts).mockResolvedValueOnce([{ ...mockDebts[0], dueDate: '2027-01-02' }])
+    const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
+      wrapper: createWrapper(),
+    })
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(result.current).toMatchObject({ loading: false, dueSoonCount: 0, overdueCount: 0 })
+
+    visibility.mockReturnValue('hidden')
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    vi.setSystemTime(new Date('2027-01-02T15:59:59Z'))
+    visibility.mockReturnValue('visible')
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    expect(result.current).toMatchObject({ dueSoonCount: 1, overdueCount: 0 })
+
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(result.current).toMatchObject({ dueSoonCount: 0, overdueCount: 1 })
+  })
+
+  it('excludes undated, archived, paid and zero-balance debts from urgency without losing their totals', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-04T00:00:00Z'))
+    vi.mocked(fetchDebts).mockResolvedValueOnce([
+      { ...mockDebts[0], dueDate: null },
+      { ...mockDebts[1], status: 'archived' },
+      { ...mockDebts[2], dueDate: '2026-10-03' },
+      { ...mockDebts[0], id: 'settled', outstandingAmount: 0 },
+    ])
+    const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
+      wrapper: createWrapper(),
+    })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current).toMatchObject({
+      dueSoonCount: 0,
+      overdueCount: 0,
+      totalOutstanding: 4000,
+      totalSettled: 24000,
+    })
+  })
+
   it('calculates aggregate debt statistics correctly', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-04T00:00:00Z'))
     const { result } = renderHook(() => useDebtsData('user-1', invalidateDebtCaches), {
       wrapper: createWrapper(),
     })
@@ -138,7 +208,8 @@ describe('useDebtsData', () => {
     expect(result.current.totalSettled).toBe(17000)
 
     // Overdue count (due before 2026-10-04): 1
-    expect(result.current.overdueCount).toBeGreaterThanOrEqual(1)
+    expect(result.current.overdueCount).toBe(1)
+    expect(result.current.dueSoonCount).toBe(1)
 
     // Debts list
     expect(result.current.debts).toHaveLength(3)

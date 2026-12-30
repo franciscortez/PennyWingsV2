@@ -1,4 +1,4 @@
-import { render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import type { PropsWithChildren } from 'react'
@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { invalidateDebtCaches } from '@/workflows/financial-cache/invalidate-financial-caches'
 import { useDebtsData } from '@/features/debts/hooks/useDebtsData'
+import { useFinancialDate } from '@/shared/hooks/useFinancialDate'
 import { addDays, daysUntil, toDateInputValue } from '@/shared/lib/date'
 import { AddChargeModal } from '@/features/debts/components/AddChargeModal'
 import { DebtRow } from '@/features/debts/components/DebtRow'
@@ -126,15 +127,34 @@ describe('debt card due date west of UTC', () => {
     vi.setSystemTime(new Date('2026-10-04T16:00:00Z'))
   })
 
-  it('shows a debt due today as due today and formats the due date on the right day', () => {
+  it('uses Manila for urgency while preserving the printed calendar date', () => {
     const { rerender } = render(
       <table><tbody><DebtRow debt={{ ...baseDebt, dueDate: '2026-10-04' }} onPay={vi.fn()} onHistory={vi.fn()} /></tbody></table>,
     )
 
+    expect(screen.getByText('Overdue by 1 day')).toBeInTheDocument()
+
+    rerender(<table><tbody><DebtRow debt={{ ...baseDebt, dueDate: '2026-10-05' }} onPay={vi.fn()} onHistory={vi.fn()} /></tbody></table>)
     expect(screen.getByText('Due today')).toBeInTheDocument()
 
     rerender(<table><tbody><DebtRow debt={{ ...baseDebt, dueDate: '2026-10-20' }} onPay={vi.fn()} onHistory={vi.fn()} /></tbody></table>)
 
     expect(screen.getByText('Due Oct 20, 2026')).toBeInTheDocument()
+  })
+
+  it('keeps the financial day stable across a device timezone change and refreshes on focus', () => {
+    vi.setSystemTime(new Date('2026-10-04T12:00:00Z'))
+    const { result } = renderHook(useFinancialDate)
+    expect(toDateInputValue()).toBe('2026-10-04')
+    expect(result.current).toBe('2026-10-04')
+
+    useTimeZone('Pacific/Kiritimati')
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    expect(toDateInputValue()).toBe('2026-10-05')
+    expect(result.current).toBe('2026-10-04')
+
+    vi.setSystemTime(new Date('2026-10-04T16:00:00Z'))
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    expect(result.current).toBe('2026-10-05')
   })
 })

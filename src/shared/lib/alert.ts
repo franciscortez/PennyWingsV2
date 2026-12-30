@@ -178,11 +178,24 @@ export const alerts = {
       cancelButtonText: 'Cancel',
       confirmButtonColor: getAlertTheme().dangerButtonColor,
     }),
-  confirmLogout: () =>
+  confirmLogout: (onConfirm: () => Promise<boolean>) =>
     ask({
       title: 'Sign out?',
       text: 'You’ll need to sign in again to access your accounts on this device.',
+      background: 'var(--sign-out-surface)',
+      color: 'var(--sign-out-ink)',
       confirmButtonText: 'Sign out',
+      confirmButtonColor: 'var(--color-red-700)',
       cancelButtonText: 'Cancel',
+      customClass: { container: 'mobile-alert-confirm', popup: 'sign-out-confirmation' },
+      showLoaderOnConfirm: true,
+      loaderHtml: 'Signing out…',
+      allowEscapeKey: () => !Swal.isLoading(),
+      allowOutsideClick: () => !Swal.isLoading(),
+      preConfirm: async () => {
+        if (await onConfirm()) return true
+        Swal.showValidationMessage('Couldn’t sign out. Try again.')
+        return false
+      },
     }),
 }

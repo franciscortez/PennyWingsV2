@@ -13,23 +13,23 @@ const facts = [
 
 export function ProofStrip() {
   return (
-    <section aria-label="PennyWings at a glance" className="border-y border-pink-100 bg-white">
+    <section aria-label="PennyWings at a glance" className="border-y border-pink-100 dark:border-slate-700 bg-white dark:bg-slate-900">
       <dl className="mx-auto grid max-w-7xl grid-cols-2 lg:grid-cols-4">
         {facts.map((fact, index) => (
           <div
             key={fact.label}
             className={[
               'flex flex-col gap-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-10',
-              index % 2 === 1 ? 'border-l border-pink-100' : '',
-              index >= 2 ? 'border-t border-pink-100 lg:border-t-0' : '',
+              index % 2 === 1 ? 'border-l border-pink-100 dark:border-slate-700' : '',
+              index >= 2 ? 'border-t border-pink-100 dark:border-slate-700 lg:border-t-0' : '',
               index === 2 ? 'lg:border-l' : '',
             ].join(' ')}
           >
-            <dt className="order-2 text-sm font-semibold text-slate-900">{fact.label}</dt>
-            <dd className="order-1 font-geist-mono text-4xl font-semibold tabular-nums tracking-tight text-pink-800 lg:text-5xl">
+            <dt className="order-2 text-sm font-semibold text-slate-900 dark:text-slate-100">{fact.label}</dt>
+            <dd className="order-1 font-geist-mono text-4xl font-semibold tabular-nums tracking-tight text-pink-800 dark:text-pink-300 lg:text-5xl">
               <CountUp to={fact.value} />
             </dd>
-            <dd className="order-3 text-sm leading-relaxed text-slate-600">{fact.detail}</dd>
+            <dd className="order-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{fact.detail}</dd>
           </div>
         ))}
       </dl>

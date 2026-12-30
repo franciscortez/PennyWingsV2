@@ -1,48 +1,79 @@
-import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import {
   applyTheme,
   getSavedTheme,
   getSystemTheme,
+  isThemeStorageChange,
+  readThemeStorage,
   saveTheme,
   type Theme,
+  type ThemePreference,
 } from '@/shared/lib/theme'
 
 type ThemeContextType = {
   theme: Theme
+  preference: ThemePreference
+  setPreference: (preference: ThemePreference) => void
   toggleTheme: () => void
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
-const subscribeToSystemTheme = (onChange: () => void) => {
-  const query = window.matchMedia('(prefers-color-scheme: dark)')
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-const ignoreSystemTheme = () => () => {}
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [preferredTheme, setPreferredTheme] = useState(getSavedTheme)
+  const [preference, setPreferredTheme] = useState<ThemePreference>(() => getSavedTheme() ?? 'system')
+  const storageAtFailedWrite = useRef<string | null | undefined>(undefined)
+  const subscribe = useCallback((onChange: () => void) => {
+    const query = preference === 'system' ? window.matchMedia('(prefers-color-scheme: dark)') : null
+    const reconcile = () => {
+      const stored = readThemeStorage()
+      if (stored !== storageAtFailedWrite.current) {
+        storageAtFailedWrite.current = undefined
+        setPreferredTheme(getSavedTheme(stored) ?? 'system')
+      }
+      onChange()
+    }
+    const onVisible = () => {
+      if (!document.hidden) reconcile()
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (!isThemeStorageChange(event)) return
+      storageAtFailedWrite.current = undefined
+      reconcile()
+    }
+    query?.addEventListener('change', onChange)
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('pageshow', reconcile)
+    document.addEventListener('visibilitychange', onVisible)
+    reconcile()
+    return () => {
+      query?.removeEventListener('change', onChange)
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('pageshow', reconcile)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [preference])
+
   const theme = useSyncExternalStore(
-    preferredTheme === null ? subscribeToSystemTheme : ignoreSystemTheme,
-    () => preferredTheme ?? getSystemTheme(),
+    subscribe,
+    () => preference === 'system' ? getSystemTheme() : preference,
   )
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyTheme(theme)
   }, [theme])
 
-  const toggleTheme = useCallback(() => {
-    const next: Theme = theme === 'light' ? 'dark' : 'light'
-
-    saveTheme(next)
+  const setPreference = useCallback((next: ThemePreference) => {
+    storageAtFailedWrite.current = saveTheme(next) ? undefined : readThemeStorage()
     setPreferredTheme(next)
-  }, [theme])
+  }, [])
+
+  const toggleTheme = useCallback(() => {
+    setPreference(theme === 'light' ? 'dark' : 'light')
+  }, [setPreference, theme])
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, preference, setPreference, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   )

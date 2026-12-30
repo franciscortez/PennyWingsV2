@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 import { reportCurrency } from '@/shared/lib/currency'
 import { FormattedFigure } from '@/shared/ui/FormattedFigure'
 
@@ -14,6 +16,7 @@ export function DebtsSummarySection({
   totalOutstanding,
   totalSettled,
 }: DebtsSummarySectionProps) {
+  const urgencyId = useId()
   const totalTracked = totalOutstanding + totalSettled
   const overallPaidPercent =
     totalTracked > 0
@@ -46,8 +49,8 @@ export function DebtsSummarySection({
         </strong>
       </div>
       <div className="debt-urgency">
-        <h2>Payment Urgency</h2>
-        <div>
+        <h2 id={urgencyId}>Payment Urgency</h2>
+        <div role="status" aria-labelledby={urgencyId}>
           {overdueCount > 0 && <strong className="debt-overdue">{overdueCount} Overdue</strong>}
           {dueSoonCount > 0 && <strong className="debt-soon">{dueSoonCount} Due Soon</strong>}
           {overdueCount === 0 && dueSoonCount === 0 && <strong>On Schedule</strong>}

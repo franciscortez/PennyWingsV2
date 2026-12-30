@@ -36,7 +36,7 @@ export function AssistantSection() {
   return (
     <section aria-labelledby="assistant-title" className="py-24 lg:py-32">
       <div
-        className="landing-marquee overflow-hidden border-y border-pink-100 bg-white py-4"
+        className="landing-marquee overflow-hidden border-y border-pink-100 dark:border-slate-700 bg-white dark:bg-slate-900 py-4"
         aria-label="Questions you can ask the assistant"
         role="region"
       >
@@ -46,7 +46,7 @@ export function AssistantSection() {
               {sampleQuestions.map((question) => (
                 <li
                   key={question}
-                  className="whitespace-nowrap rounded-full border border-pink-100 bg-pink-50 px-4 py-2 text-sm font-medium text-slate-700"
+                  className="whitespace-nowrap rounded-full border border-pink-100 dark:border-slate-700 bg-pink-50 dark:bg-slate-800 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200"
                 >
                   {question}
                 </li>
@@ -65,11 +65,11 @@ export function AssistantSection() {
           <Reveal>
             <h2
               id="assistant-title"
-              className="text-4xl font-semibold leading-[1.08] tracking-tighter text-slate-950 md:text-5xl"
+              className="text-4xl font-semibold leading-[1.08] tracking-tighter text-slate-950 dark:text-slate-50 md:text-5xl"
             >
               Ask your money a question.
             </h2>
-            <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-slate-600">
+            <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-slate-600 dark:text-slate-300">
               The built-in assistant reads the accounts, budgets, goals and
               reports you&apos;ve logged, then answers in plain words.
             </p>
@@ -78,7 +78,7 @@ export function AssistantSection() {
           <Reveal delay={0.06} className="mt-10">
             <ol
               aria-label="Example conversation"
-              className="space-y-3 rounded-[2rem] border border-pink-100 bg-white p-5 shadow-wing sm:p-6"
+              className="space-y-3 rounded-[2rem] border border-pink-100 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-wing sm:p-6"
             >
               {conversation.map((message, index) =>
                 message.from === 'you' ? (
@@ -91,7 +91,7 @@ export function AssistantSection() {
                 ) : (
                   <li key={index} className="flex items-end gap-3">
                     <AssistantMark size="sm" className="rounded-full" />
-                    <p className="max-w-[85%] rounded-[1.25rem] rounded-bl-md bg-pink-50 px-4 py-3 text-[15px] leading-relaxed text-slate-800">
+                    <p className="max-w-[85%] rounded-[1.25rem] rounded-bl-md bg-pink-50 dark:bg-slate-800 px-4 py-3 text-[15px] leading-relaxed text-slate-800 dark:text-slate-200">
                       <span className="sr-only">Assistant: </span>
                       {message.text}
                     </p>

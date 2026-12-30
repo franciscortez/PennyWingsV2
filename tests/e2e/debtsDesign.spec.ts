@@ -20,6 +20,35 @@ test('a failed debt query never displays missing balances as zero and supports r
   await expect(page.getByRole('progressbar', { name: 'Overall debt payoff progress' })).toHaveAttribute('aria-valuenow', '50')
 })
 
+test('status labels and counts fit at 320px with normal and double text size', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/debts')
+  await expect(page.getByRole('row', { name: 'Debt: Atome' })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+
+  for (const size of ['100%', '200%']) {
+    await page.evaluate(fontSize => { document.documentElement.style.fontSize = fontSize }, size)
+    for (const [label, count] of [['Active', '1'], ['Settled', '0'], ['Archived', '0']]) {
+      const button = page.getByRole('button', { name: new RegExp('^' + label) })
+      for (const text of [label, count]) {
+        const part = button.getByText(text, { exact: true })
+        await expect(part).toBeVisible()
+        const lines = await part.evaluate(element => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return range.getClientRects().length
+        })
+        expect(lines, label + ' at ' + size).toBe(1)
+      }
+      const fits = await button.evaluate(element => {
+        const bounds = element.getBoundingClientRect()
+        return bounds.left >= 0 && bounds.right <= window.innerWidth && element.scrollWidth <= element.clientWidth + 1
+      })
+      expect(fits, label + ' at ' + size).toBe(true)
+    }
+  }
+})
+
 test('long notes, provider names and exact peso amounts fit narrow screens at double text size', async ({ page }) => {
   const provider = 'Metropolitan Bank International Student Assistance and Loan Servicing Corporation'
   const note = '🏠 家族の引っ越し · Housing and relocation expenses. '.repeat(10)

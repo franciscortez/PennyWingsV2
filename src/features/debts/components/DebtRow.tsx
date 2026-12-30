@@ -13,8 +13,10 @@ import {
 import { FormattedFigure } from '@/shared/ui/FormattedFigure'
 import { reportCurrency } from '@/shared/lib/currency'
 import { useDismissable } from '@/shared/hooks/useDismissable'
-import { daysUntil, formatDate } from '@/shared/lib/date'
+import { useFinancialDate } from '@/shared/hooks/useFinancialDate'
+import { formatDate } from '@/shared/lib/date'
 import { debtTypeLabels } from '@/features/debts/lib/debtTypeLabels'
+import { getDebtUrgency } from '@/features/debts/model/debtUrgency'
 import type { Debt } from '@/features/debts/model/debts.types'
 
 type DebtRowProps = {
@@ -155,13 +157,8 @@ export function DebtRow({
     Math.max(0, debt.originalAmount > 0 ? Math.round((paidAmount / debt.originalAmount) * 100) : 0),
   )
 
-  const days = debt.dueDate && debt.status === 'outstanding' ? daysUntil(debt.dueDate) : null
-  const due = days === null || !debt.dueDate ? null
-    : days < 0 ? 'Overdue by ' + Math.abs(days) + (days === -1 ? ' day' : ' days')
-      : days === 0 ? 'Due today'
-        : days <= 3 ? 'Due in ' + days + (days === 1 ? ' day' : ' days')
-          : 'Due ' + formatDate(debt.dueDate)
-  const urgency = days === null || days > 3 ? undefined : days < 0 ? 'debt-overdue' : 'debt-soon'
+  const today = useFinancialDate()
+  const urgency = getDebtUrgency(debt, today)
 
   return (
     <tr role="row" aria-label={`Debt: ${debt.providerName}`}>
@@ -189,8 +186,15 @@ export function DebtRow({
         <span>Total {formatDebtAmount(debt.originalAmount)}</span>
       </td>
       <td role="cell" className="debt-due">
-        {due && <span className={urgency}>{due}</span>}
-        {!due && debt.status === 'outstanding' && <span>No due date</span>}
+        {urgency?.status === 'overdue' && (
+          <span className="debt-overdue">Overdue by {Math.abs(urgency.days)} {urgency.days === -1 ? 'day' : 'days'}</span>
+        )}
+        {urgency?.status === 'today' && <span className="debt-soon">Due today</span>}
+        {urgency?.status === 'upcoming' && (
+          <span className="debt-soon">Due in {urgency.days} {urgency.days === 1 ? 'day' : 'days'}</span>
+        )}
+        {urgency?.status === 'future' && <span>Due {formatDate(debt.dueDate)}</span>}
+        {!debt.dueDate && debt.status === 'outstanding' && <span>No due date</span>}
       </td>
       <td role="cell" className="debt-action-cell">
         <div className="debt-actions">

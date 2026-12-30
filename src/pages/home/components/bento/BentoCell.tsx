@@ -7,20 +7,20 @@ type BentoTone = 'white' | 'tint' | 'deep' | 'dots'
 
 const toneClasses: Record<BentoTone, { cell: string; body: string }> = {
   white: {
-    cell: 'border border-pink-100 bg-white text-slate-950',
-    body: 'text-slate-600',
+    cell: 'border border-pink-100 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-950 dark:text-slate-50',
+    body: 'text-slate-600 dark:text-slate-300',
   },
   tint: {
-    cell: 'bg-pink-100 text-slate-950',
-    body: 'text-slate-700',
+    cell: 'bg-pink-100 dark:bg-pink-900/30 text-slate-950 dark:text-slate-50',
+    body: 'text-slate-700 dark:text-slate-200',
   },
   deep: {
     cell: 'bg-pink-900 text-white',
     body: 'text-pink-100',
   },
   dots: {
-    cell: 'border border-pink-100 bg-paper bg-[radial-gradient(var(--color-pink-200)_1px,transparent_1px)] [background-size:18px_18px] text-slate-950',
-    body: 'text-slate-600',
+    cell: 'border border-pink-100 dark:border-slate-700 bg-paper dark:bg-slate-950 bg-[radial-gradient(var(--color-pink-200)_1px,transparent_1px)] dark:bg-[radial-gradient(var(--color-slate-800)_1px,transparent_1px)] [background-size:18px_18px] text-slate-950 dark:text-slate-50',
+    body: 'text-slate-600 dark:text-slate-300',
   },
 }
 

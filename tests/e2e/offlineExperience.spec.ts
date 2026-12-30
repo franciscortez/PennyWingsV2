@@ -5,9 +5,10 @@ import { openNewTransactionForm } from './helpers/newTransaction'
 test.use({ viewport: { width: 390, height: 844 } })
 
 test('standalone offline page supports manual retry, both themes, and enlarged text', async ({ page, context }, testInfo) => {
+  await page.goto('/offline.html')
   for (const theme of ['light', 'dark']) {
-    await page.addInitScript(theme => localStorage.setItem('theme', theme), theme)
-    await page.goto('/offline.html')
+    await page.evaluate(theme => localStorage.setItem('theme', theme), theme)
+    await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     await context.setOffline(true)
     await page.getByRole('button', { name: 'Try again' }).click()
@@ -37,6 +38,28 @@ test('offline theme follows the device when storage is blocked', async ({ page }
   await page.goto('/offline.html')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('heading', { name: "You're offline" })).toBeVisible()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#c94466')
+})
+
+test('offline startup respects overrides, storage changes and System after clearing', async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  const other = await context.newPage()
+  await other.goto('/offline.html')
+  await other.evaluate(() => localStorage.setItem('theme', 'light'))
+  await page.goto('/offline.html')
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+  await other.evaluate(() => localStorage.setItem('theme', 'dark'))
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#020617')
+  await other.evaluate(() => localStorage.clear())
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBeNull()
+  await other.close()
 })
 
 test('offline form and nested picker show one status, retain a draft, and recover without reloading', async ({ page, context }, testInfo) => {

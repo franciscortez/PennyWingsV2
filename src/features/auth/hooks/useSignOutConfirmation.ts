@@ -4,8 +4,8 @@ import { alerts } from '@/shared/lib/alert'
 export function useSignOutConfirmation() {
   const { signOut } = useAuth()
 
-  return async () => {
-    const confirmed = await alerts.confirmLogout()
-    if (confirmed) void signOut()
-  }
+  return () => alerts.confirmLogout(async () => {
+    const { error } = await signOut()
+    return !error
+  })
 }

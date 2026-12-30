@@ -262,6 +262,10 @@
   .debt-actions .debt-primary { flex: 1 0 100%; max-width: none; }
 }
 
+@container debts (width < 14rem) {
+  .debt-status { grid-template-columns: minmax(0, 1fr); }
+}
+
 @container debts (min-width: 50rem) {
   .debt-ledger :is(td, th) { padding: 16px 10px; }
   .debt-ledger th:first-child { padding-left: 20px; }

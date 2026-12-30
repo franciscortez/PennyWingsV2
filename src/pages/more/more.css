@@ -103,13 +103,15 @@
 
 @media (width < 48rem) {
   .more-row:has(.more-value) .more-row-copy { flex: 0 1 auto; }
+  .more-row:has(.more-value) > svg:last-child { margin-left: auto; }
 }
 
 @container more (width < 16rem) {
   .more-profile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .more-profile .more-row-copy { grid-area: 2 / 1 / 3 / 3; }
-  .more-row:has(.more-value) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
-  .more-value { grid-column: 2; }
+  .more-row:has(.more-value) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; }
+  .more-row:has(.more-value) > svg:last-child { grid-column: 3; grid-row: 1; margin-left: 0; }
+  .more-value { grid-column: 2; grid-row: 2; }
 }
 
 @media (forced-colors: active) {

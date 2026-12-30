@@ -1,7 +1,7 @@
 import '@/styles/finance.css'
 import './debts.css'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { useAccountsQuery } from '@/features/accounts'
 import { emptyAccountsData } from '@/features/accounts/model'
@@ -38,7 +38,10 @@ import type {
 export default function Debts() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const repaymentId = searchParams.get('repayment')
+  const requestedDebtId = searchParams.get('pay')
+  const fromNotifications = searchParams.get('from') === 'notifications'
   const tabParam = searchParams.get('tab')
   const activeTab: DebtStatus = tabParam === 'paid' || tabParam === 'archived' ? tabParam : 'outstanding'
   const typeParam = searchParams.get('type')
@@ -97,6 +100,26 @@ export default function Debts() {
     linkedHistory.payment.status === 'completed' || reversingLinkedPayment === repaymentId
   ) ? linkedHistory : null
   const historyDebt = openLinkedHistory?.debt ?? debts.find((debt) => debt.id === historyDebtId)
+
+  const requestedDebt = requestedDebtId
+    ? debts.find(debt => debt.id === requestedDebtId && debt.status === 'outstanding' && debt.outstandingAmount > 0) ?? null
+    : null
+  const [submittedDebt, setSubmittedDebt] = useState<Debt | null>(null)
+  const debtToPay = payingDebt ?? requestedDebt ?? submittedDebt
+
+  const closePayment = () => {
+    setPayingDebt(null)
+    setSubmittedDebt(null)
+    if (!requestedDebtId) return
+    if (fromNotifications) {
+      void navigate('/notifications', { replace: true })
+      return
+    }
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('pay')
+    nextParams.delete('from')
+    setSearchParams(nextParams, { replace: true })
+  }
 
   const closeLinkedHistory = () => {
     if (!repaymentId) return
@@ -176,8 +199,10 @@ export default function Debts() {
   }
 
   const handlePay = async (values: DebtPayMutationValues) => {
+    setSubmittedDebt(debtToPay)
     const { error: mutationError } = await payDebt(values)
     if (mutationError) {
+      setSubmittedDebt(null)
       alerts.error(mutationError.message)
       return false
     }
@@ -237,6 +262,15 @@ export default function Debts() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-700">
             <p role="status">This repayment is unavailable.</p>
             <button type="button" className="min-h-11 px-2 underline" onClick={closeLinkedHistory}>Dismiss</button>
+          </div>
+        )}
+
+        {requestedDebtId && hasLoadedData && !debtToPay && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-700">
+            <p role="status">This debt no longer needs a payment.</p>
+            <button type="button" className="min-h-11 px-2 underline" onClick={closePayment}>
+              {fromNotifications ? 'Back to notifications' : 'Dismiss'}
+            </button>
           </div>
         )}
 
@@ -311,11 +345,12 @@ export default function Debts() {
           />
         )}
 
-        {payingDebt && (
+        {debtToPay && (
           <PayDebtModal
             accounts={accounts}
-            debt={payingDebt}
-            onClose={() => setPayingDebt(null)}
+            key={debtToPay.id}
+            debt={debtToPay}
+            onClose={closePayment}
             onSubmit={handlePay}
             saving={saving}
           />

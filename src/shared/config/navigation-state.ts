@@ -1,4 +1,4 @@
-const protectedPaths = new Set(['/dashboard', '/accounts', '/transactions', '/reports', '/debts', '/recurring', '/monitoring', '/profile', '/more'])
+const protectedPaths = new Set(['/dashboard', '/accounts', '/transactions', '/reports', '/debts', '/recurring', '/notifications', '/monitoring', '/profile', '/more'])
 const returnKey = 'pennywings:return'
 const navigationKey = 'pennywings:navigation'
 let suppressReturnCapture = false

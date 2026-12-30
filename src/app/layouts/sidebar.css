@@ -118,6 +118,15 @@
   font-weight: 650;
 }
 
+.desktop-sidebar .rail-link { position: relative; }
+.rail-link .notification-badge { margin-inline-start: auto; }
+.desktop-sidebar[data-expanded="false"] .notification-badge {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 8px;
+  font-size: .6875rem;
+}
+
 .desktop-sidebar .rail-profile { padding: 8px 10px; color: var(--rail-strong); font-weight: 600; }
 .rail-identity { display: grid; min-width: 0; gap: 2px; }
 .rail-email { font-weight: 400; font-size: .8125rem; color: var(--rail-ink); }

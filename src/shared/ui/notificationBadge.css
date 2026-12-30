@@ -1,0 +1,24 @@
+.notification-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.5em;
+  min-height: 1.5em;
+  padding-inline: .4em;
+  border-radius: 1em;
+  background: var(--color-pink-800);
+  color: var(--color-white);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .notification-badge {
+  background: var(--color-pink-300);
+  color: var(--color-slate-950);
+}
+
+@media (forced-colors: active) {
+  .notification-badge { border: 1px solid CanvasText; }
+}

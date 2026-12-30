@@ -1,7 +1,7 @@
 import '@/styles/finance.css'
 import './more.css'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bot, CalendarSync, ChevronRight, Download, LogOut, Receipt, Wallet } from 'lucide-react'
+import { ArrowUpRight, Bell, Bot, CalendarSync, ChevronRight, Download, LogOut, Receipt, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { appearanceLabel, appearanceTriggerLabel } from '@/shared/lib/appearance'
@@ -13,11 +13,15 @@ import { useAssistant } from '@/features/assistant'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useSidebarInfo } from '@/features/profile'
 import { useSignOutConfirmation } from '@/features/auth'
+import { unreadLabel } from '@/shared/lib/notificationCount'
+import { NotificationBadge } from '@/shared/ui/NotificationBadge'
+import { useNotifications } from '@/workflows/notifications/useNotifications'
 import { tabDestination } from '@/shared/config/navigation-state'
 
 import { profileInitial } from '@/shared/lib/profileInitial'
 
 const tools = [
+  { name: 'Notifications', href: '/notifications', icon: Bell },
   { name: 'Debts', href: '/debts', icon: Receipt },
   { name: 'Recurring payments', href: '/recurring', icon: CalendarSync },
   { name: 'Monitoring', href: '/monitoring', icon: Wallet },
@@ -26,6 +30,7 @@ const tools = [
 export default function More({ prefetchRoute }: { prefetchRoute: (path: string) => void }) {
   const { loading, profile, user } = useAuth()
   const info = useSidebarInfo(loading, user?.email, profile)
+  const { unreadCount } = useNotifications(user?.id ?? '')
   const { preference } = useTheme()
   const { openAssistant } = useAssistant()
   const signOut = useSignOutConfirmation()
@@ -71,9 +76,11 @@ export default function More({ prefetchRoute }: { prefetchRoute: (path: string) 
           <div className="more-group">
             {tools.map(({ name, href, icon: Icon }) => (
               <Link key={href} tabIndex={0} to={tabDestination(href)} state={{ restoreTab: true }} className="more-row"
+                aria-label={href === '/notifications' ? unreadLabel(unreadCount) : undefined}
                 onFocus={() => prefetchRoute(href)} onPointerEnter={() => prefetchRoute(href)} onTouchStart={() => prefetchRoute(href)}>
                 <Icon size={24} aria-hidden="true" />
                 <span className="more-row-copy">{name}</span>
+                {href === '/notifications' && <NotificationBadge count={unreadCount} />}
                 <ChevronRight size={20} aria-hidden="true" />
               </Link>
             ))}

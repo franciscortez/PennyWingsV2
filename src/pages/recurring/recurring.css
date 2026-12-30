@@ -294,6 +294,17 @@
   color: var(--recurring-soon);
 }
 
+.recurring-pill[data-tone="quiet"] {
+  background: var(--quiet);
+  color: var(--muted);
+}
+
+.recurring-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .recurring-row-cadence {
   font-size: .8125rem;
   color: var(--muted);
@@ -380,6 +391,10 @@
     flex-direction: column;
     align-items: flex-end;
     justify-content: flex-start;
+  }
+
+  .recurring-row-actions {
+    justify-content: flex-end;
   }
 }
 

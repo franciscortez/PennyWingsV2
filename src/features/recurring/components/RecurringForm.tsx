@@ -1,17 +1,28 @@
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
 
-import { PaymentSourcePicker } from '@/features/transactions'
 import { useConnectionFeedback } from '@/shared/hooks/useConnectionFeedback'
+import { reportCurrency } from '@/shared/lib/currency'
 import { formatDate } from '@/shared/lib/date'
 import { AppError } from '@/shared/lib/errors'
 import { AppButton, ModalFrame, fieldError, fieldHint, fieldInput, fieldLabel, fieldTextarea } from '@/shared/ui'
 import { appModalPanel } from '@/shared/ui/appDesignStyles'
 import { MoneyInput } from '@/shared/ui/MoneyInput'
-import type { useRecurringOptions } from '@/features/recurring/hooks/useRecurringOptions'
-import { monthlyPreview, recurringFormSchema, type RecurringDraft } from '@/features/recurring/model'
+import { usePaymentSource } from '@/features/recurring/hooks/usePaymentSource'
+import type { RecurringOptions } from '@/features/recurring/hooks/useRecurringOptions'
+import {
+  frequencies,
+  planEnd,
+  previewDates,
+  recurringFormSchema,
+  type Frequency,
+  type RecurringDraft,
+  type RecurringOccurrence,
+  type RecurringSchedule,
+} from '@/features/recurring/model'
+import { SourceField } from './SourceField'
 import './recurringSheet.css'
 
 type FormFields = z.input<typeof recurringFormSchema>
@@ -19,54 +30,99 @@ type FormFields = z.input<typeof recurringFormSchema>
 type RecurringFormProps = {
   draftId: string
   today: string
-  options: ReturnType<typeof useRecurringOptions>
+  options: RecurringOptions
+  edit?: { schedule: RecurringSchedule, occurrence: RecurringOccurrence }
+  plannedDebtIds?: ReadonlySet<string>
+  returnFocusRef?: RefObject<HTMLElement | null>
   onClose: () => void
   onSave: (draft: RecurringDraft) => Promise<void>
 }
 
-export function RecurringForm({ draftId, today, options, onClose, onSave }: RecurringFormProps) {
+function initialFields(today: string, edit: RecurringFormProps['edit']): FormFields {
+  if (!edit) {
+    return {
+      kind: 'expense', name: '', amount: '', categoryId: '', debtId: '', startDate: today, frequency: 'monthly',
+      customCount: '2', customUnit: 'month', ends: 'never', endDate: '', installmentCount: '12', reminderDays: '3', note: '',
+    }
+  }
+  const { occurrence, schedule } = edit
+  const match = (Object.keys(frequencies) as Frequency[]).find(key => key !== 'custom'
+    && frequencies[key].unit === schedule.intervalUnit && frequencies[key].count === schedule.intervalCount)
+  return {
+    kind: schedule.debtId ? 'debt' : 'expense',
+    name: schedule.name,
+    amount: String(schedule.amount),
+    categoryId: schedule.categoryId ?? '',
+    debtId: schedule.debtId ?? '',
+    startDate: occurrence.scheduledDate,
+    frequency: match ?? 'custom',
+    customCount: String(schedule.intervalCount),
+    customUnit: schedule.intervalUnit,
+    ends: schedule.endDate ? 'date' : schedule.installmentCount ? 'count' : 'never',
+    endDate: schedule.endDate ?? '',
+    installmentCount: String(schedule.installmentCount ?? Math.max(12, occurrence.sequence)),
+    reminderDays: schedule.reminderDays === null ? 'off' : String(schedule.reminderDays) as FormFields['reminderDays'],
+    note: schedule.note ?? '',
+  }
+}
+
+export function RecurringForm({
+  draftId, edit, onClose, onSave, options, plannedDebtIds, returnFocusRef, today,
+}: RecurringFormProps) {
   const formId = useId()
-  const { accounts, categories, sources } = options
+  const { categories, debts } = options
   const feedback = useConnectionFeedback()
   const lock = useRef(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [source, setSource] = useState<{ id: string, card: boolean } | null>(null)
-  const selected = sources.find(account => account.id === source?.id && (account.kind === 'card') === source.card)
-  const cash = sources.find(account => account.kind === 'cash') ?? null
-  const unavailableSource = Boolean(source && (!selected || accounts.isError))
+  const source = usePaymentSource(options, edit?.schedule)
   const {
-    control, handleSubmit, register, setError, formState: { errors },
+    control, getValues, handleSubmit, register, setError, setValue, formState: { errors },
   } = useForm<FormFields, unknown, z.output<typeof recurringFormSchema>>({
     resolver: zodResolver(recurringFormSchema),
-    defaultValues: { name: '', amount: '', categoryId: '', startDate: today, reminderDays: '3', note: '' },
+    defaultValues: initialFields(today, edit),
     mode: 'onTouched',
     shouldFocusError: false,
   })
-  const dates = monthlyPreview(useWatch({ control, name: 'startDate' }))
-  const canSave = !saving && !unavailableSource && Boolean(categories.data?.length)
+  const values = useWatch({ control })
+  const isDebt = values.kind === 'debt'
+  const firstSequence = edit?.occurrence.sequence ?? 1
+  const frequency = frequencies[values.frequency ?? 'monthly']
+  const terms = {
+    startDate: values.startDate ?? '',
+    intervalUnit: values.frequency === 'custom' ? values.customUnit ?? 'month' : frequency.unit,
+    intervalCount: values.frequency === 'custom' ? Number(values.customCount) : frequency.count,
+    endDate: values.ends === 'date' && values.endDate ? values.endDate : null,
+    installmentCount: values.ends === 'count' && /^\d+$/.test(values.installmentCount ?? '') ? Number(values.installmentCount) : null,
+  }
+  const dates = previewDates(terms, firstSequence)
+  const end = planEnd(terms, firstSequence)
+  const availableDebts = debts.data?.filter(debt => !plannedDebtIds?.has(debt.id)) ?? []
+  const debtBalance = edit?.schedule.debt?.outstandingAmount
+    ?? availableDebts.find(debt => debt.id === values.debtId)?.outstandingAmount
+  const amount = Number(values.amount)
+  const planned = end && amount > 0 ? Math.round(amount * 100) * end.count / 100 : null
+  const uncovered = planned !== null && debtBalance !== undefined ? Math.round((debtBalance - planned) * 100) / 100 : null
+  const canSave = !saving && !source.unavailable && !(source.choice && !source.selected)
     && feedback?.state !== 'offline' && !feedback?.uncertain && feedback?.state !== 'refreshing'
+    && (isDebt ? Boolean(edit || availableDebts.length) : Boolean(categories.data?.length))
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (lock.current || !canSave) {
       event.preventDefault()
       return
     }
-    void handleSubmit(async values => {
+    void handleSubmit(async draft => {
       if (lock.current || !canSave) return
-      if (!categories.data?.some(category => category.id === values.categoryId)) {
-        setError('categoryId', { message: 'Choose an available expense category.' }, { shouldFocus: true })
+      if (draft.categoryId && !categories.data?.some(category => category.id === draft.categoryId)) {
+        setError('categoryId', { message: 'Choose an available expense category.' })
+        document.getElementById(`${formId}-categoryId`)?.focus()
         return
       }
       lock.current = true
       setSaving(true)
       try {
-        await onSave({
-          ...values,
-          id: draftId,
-          cardId: selected?.kind === 'card' ? selected.id : null,
-          walletId: selected && selected.kind !== 'card' ? selected.id : null,
-        })
+        await onSave({ ...draft, id: draftId, ...source.ids })
       } catch (error) {
         lock.current = false
         setSaving(false)
@@ -75,7 +131,10 @@ export function RecurringForm({ draftId, today, options, onClose, onSave }: Recu
         })
       }
     }, invalid => {
-      const order: Array<keyof FormFields> = ['name', 'amount', 'categoryId', 'startDate', 'reminderDays', 'note']
+      const order: Array<keyof FormFields> = [
+        'debtId', 'name', 'amount', 'categoryId', 'startDate', 'frequency', 'customCount', 'ends', 'endDate',
+        'installmentCount', 'reminderDays', 'note',
+      ]
       const first = order.find(key => Boolean(invalid[key]))
       if (first) document.getElementById(`${formId}-${first}`)?.focus()
     })(event)
@@ -96,13 +155,17 @@ export function RecurringForm({ draftId, today, options, onClose, onSave }: Recu
     return message && <p role="alert" id={`${formId}-${name}-error`} className={fieldError}>{message}</p>
   }
 
+  const title = edit ? 'Edit this and future payments' : 'New schedule'
+
   return (
     <ModalFrame
       mobilePresentation="sheet"
-      title="New schedule"
-      closeLabel="Close new schedule"
+      title={title}
+      description={edit ? 'Paid, skipped and individually changed payments stay as they are.' : undefined}
+      closeLabel={`Close ${title.toLowerCase()}`}
       closeDisabled={saving}
       onClose={onClose}
+      returnFocusRef={returnFocusRef}
       overlayClassName={pickerOpen ? 'invisible' : undefined}
       panelClassName={`${appModalPanel} recurring-sheet max-w-xl`}
       actions={(
@@ -111,14 +174,45 @@ export function RecurringForm({ draftId, today, options, onClose, onSave }: Recu
           <div className="recurring-actions">
             <AppButton type="button" variant="secondary" disabled={saving} onClick={onClose}>Cancel</AppButton>
             <AppButton type="submit" form={formId} disabled={!canSave}>
-              {saving ? 'Saving…' : 'Save schedule'}
+              {saving ? 'Saving…' : edit ? 'Save changes' : 'Save schedule'}
             </AppButton>
           </div>
         </>
       )}
     >
-      <form id={formId} onSubmit={handleFormSubmit} noValidate method="post" aria-label="Monthly schedule">
+      <form id={formId} onSubmit={handleFormSubmit} noValidate method="post" aria-label="Payment schedule">
         <fieldset className="recurring-fields" disabled={saving}>
+          {!edit && (
+            <fieldset className="recurring-wide recurring-kind">
+              <legend className={fieldLabel}>What are you planning?</legend>
+              <label><input type="radio" value="expense" {...register('kind')} /><span>Bill or subscription</span></label>
+              <label><input type="radio" value="debt" {...register('kind')} /><span>Debt repayment</span></label>
+            </fieldset>
+          )}
+          {isDebt && !edit && (
+            <div className="recurring-wide">
+              <label className={fieldLabel} htmlFor={`${formId}-debtId`}>Debt</label>
+              <select {...field('debtId')} disabled={!availableDebts.length} {...register('debtId', {
+                onChange: event => {
+                  const debt = availableDebts.find(item => item.id === event.target.value)
+                  if (debt && !getValues('name')) setValue('name', debt.providerName, { shouldValidate: true })
+                },
+              })}>
+                <option value="">{debts.isPending ? 'Loading debts…' : 'Choose a debt'}</option>
+                {availableDebts.map(debt => (
+                  <option key={debt.id} value={debt.id}>{debt.providerName} ({reportCurrency.format(debt.outstandingAmount)} left)</option>
+                ))}
+              </select>
+              {errorFor('debtId')}
+              {debts.isError ? (
+                <p role="alert" className={fieldError}>
+                  Could not load debts. <button type="button" className="recurring-link" onClick={() => void debts.refetch()}>Retry</button>
+                </p>
+              ) : debts.isSuccess && !availableDebts.length
+                ? <p className={fieldHint}>No unpaid debts without a payment plan. Add the debt in Debts first.</p>
+                : <p className={fieldHint}>This plan’s reminders replace the debt’s own due date reminder.</p>}
+            </div>
+          )}
           <div>
             <label className={fieldLabel} htmlFor={`${formId}-name`}>Name</label>
             <input {...field('name')} {...register('name')} required autoComplete="off" maxLength={160} placeholder="e.g. Internet plan" />
@@ -135,32 +229,89 @@ export function RecurringForm({ draftId, today, options, onClose, onSave }: Recu
             </div>
             {errorFor('amount')}
           </div>
+          {!isDebt && (
+            <div>
+              <label className={fieldLabel} htmlFor={`${formId}-categoryId`}>Expense category</label>
+              <select key={categories.data?.length ?? 0} {...field('categoryId')} {...register('categoryId')} required disabled={!categories.data?.length}>
+                <option value="">{categories.isPending ? 'Loading categories…' : 'Choose a category'}</option>
+                {categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </select>
+              {errorFor('categoryId')}
+              {categories.isError || categories.data?.length === 0 ? (
+                <p role="alert" className={fieldError}>
+                  {categories.isError ? 'Could not load categories.' : 'No expense categories available.'}{' '}
+                  <button type="button" className="recurring-link" onClick={() => void categories.refetch()}>Retry</button>
+                </p>
+              ) : null}
+            </div>
+          )}
           <div>
-            <label className={fieldLabel} htmlFor={`${formId}-categoryId`}>Expense category</label>
-            <select {...field('categoryId')} {...register('categoryId')} required disabled={!categories.data?.length}>
-              <option value="">{categories.isPending ? 'Loading categories…' : 'Choose a category'}</option>
-              {categories.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
-            {errorFor('categoryId')}
-            {categories.isError || categories.data?.length === 0 ? (
-              <p role="alert" className={fieldError}>
-                {categories.isError ? 'Could not load categories.' : 'No expense categories available.'}{' '}
-                <button type="button" className="recurring-link" onClick={() => void categories.refetch()}>Retry</button>
-              </p>
-            ) : null}
-          </div>
-          <div>
-            <label className={fieldLabel} htmlFor={`${formId}-startDate`}>First due date</label>
-            <input {...field('startDate')} {...register('startDate')} type="date" required min="1900-01-01" max="9999-12-31" />
+            <label className={fieldLabel} htmlFor={`${formId}-startDate`}>{edit ? 'Due date of this payment' : 'First due date'}</label>
+            <input {...field('startDate')} {...register('startDate')} type="date" required min="1900-01-01" max="9999-10-31" />
             {errorFor('startDate')}
           </div>
+          <div>
+            <label className={fieldLabel} htmlFor={`${formId}-frequency`}>Repeats</label>
+            <select {...field('frequency')} {...register('frequency')}>
+              {Object.entries(frequencies).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </div>
+          {values.frequency === 'custom' && (
+            <>
+              <div>
+                <label className={fieldLabel} htmlFor={`${formId}-customCount`}>Repeat every</label>
+                <input {...field('customCount')} {...register('customCount')} inputMode="numeric" maxLength={2} autoComplete="off" />
+                {errorFor('customCount')}
+              </div>
+              <div>
+                <label className={fieldLabel} htmlFor={`${formId}-customUnit`}>Period</label>
+                <select {...field('customUnit')} {...register('customUnit')}>
+                  <option value="week">Weeks</option>
+                  <option value="month">Months</option>
+                  <option value="year">Years</option>
+                </select>
+              </div>
+            </>
+          )}
+          <div>
+            <label className={fieldLabel} htmlFor={`${formId}-ends`}>Ends</label>
+            <select {...field('ends')} {...register('ends')}>
+              <option value="never">{isDebt ? 'When the debt is settled' : 'Never'}</option>
+              <option value="date">On a date</option>
+              <option value="count">After a number of payments</option>
+            </select>
+          </div>
+          {values.ends === 'date' && (
+            <div>
+              <label className={fieldLabel} htmlFor={`${formId}-endDate`}>End date</label>
+              <input {...field('endDate')} {...register('endDate')} type="date" min={values.startDate} max="9999-12-31" />
+              {errorFor('endDate')}
+            </div>
+          )}
+          {values.ends === 'count' && (
+            <div>
+              <label className={fieldLabel} htmlFor={`${formId}-installmentCount`}>Total payments</label>
+              <input {...field('installmentCount')} {...register('installmentCount')} inputMode="numeric" maxLength={4} autoComplete="off" />
+              {errorFor('installmentCount')}
+              {firstSequence > 1 && <p className={fieldHint}>Counts every payment from the start. This one is #{firstSequence}.</p>}
+            </div>
+          )}
           <div className="recurring-preview recurring-wide" aria-live="polite" aria-atomic="true">
-            <p className={fieldLabel}>Repeats monthly</p>
+            <p className={fieldLabel}>{edit ? 'New due dates' : 'Next due dates'}</p>
             {dates.length ? (
-              <ol aria-label="Monthly preview">
+              <ol aria-label="Schedule preview">
                 {dates.map(date => <li key={date}><time dateTime={date}>{formatDate(date)}</time></li>)}
               </ol>
-            ) : <p className={fieldHint}>Enter a first due date to preview the schedule.</p>}
+            ) : <p className={fieldHint}>Enter valid dates to preview the schedule.</p>}
+            {end && (
+              <p className={fieldHint}>
+                {end.count === 1 ? '1 payment' : `${end.count.toLocaleString('en-PH')} payments`}, ending {formatDate(end.date)}
+                {planned !== null && <> · {reportCurrency.format(planned)} in total</>}
+              </p>
+            )}
+            {uncovered !== null && uncovered > 0 && (
+              <p className={fieldHint}>{reportCurrency.format(uncovered)} of the debt will be left after this plan.</p>
+            )}
           </div>
           <div className="recurring-wide">
             <label className={fieldLabel} htmlFor={`${formId}-reminderDays`}>Reminder</label>
@@ -172,39 +323,7 @@ export function RecurringForm({ draftId, today, options, onClose, onSave }: Recu
               <option value="3">3 days before</option>
             </select>
           </div>
-          <div className="recurring-wide">
-            <div className="flex flex-wrap items-center justify-between gap-x-2">
-              <p className={fieldLabel}>Payment source (optional)</p>
-              {source && <button type="button" className="recurring-link" onClick={() => setSource(null)}>Remove source</button>}
-            </div>
-            {sources.length > 0 && (
-              <PaymentSourcePicker
-                transactionEntry
-                label="Payment source"
-                sheetTitle="Payment source"
-                unselected={!selected}
-                allowCash={Boolean(cash)}
-                allowLent={false}
-                cardAccounts={sources.filter(account => account.kind === 'card')}
-                cardId={selected?.kind === 'card' ? selected.id : ''}
-                cashAccount={cash}
-                lentAccounts={[]}
-                walletAccounts={sources.filter(account => account.kind === 'wallet')}
-                walletId={selected?.kind === 'wallet' ? selected.id : ''}
-                method={selected?.kind === 'card' ? 'card' : selected?.kind === 'wallet' ? 'ewallet' : 'cash'}
-                errorId={`${formId}-source-error`}
-                onChange={(method, id) => setSource({ id: method === 'cash' ? cash?.id ?? '' : id, card: method === 'card' })}
-                onOpenChange={setPickerOpen}
-              />
-            )}
-            {unavailableSource && <p role="alert" id={`${formId}-source-error`} className={fieldError}>Choose another source or remove it.</p>}
-            {accounts.isPending && <p role="status" className={fieldHint}>Loading accounts…</p>}
-            {accounts.isError ? (
-              <p role="alert" className={fieldError}>
-                Could not load accounts. <button type="button" className="recurring-link" onClick={() => void accounts.refetch()}>Retry</button>
-              </p>
-            ) : accounts.isSuccess && !sources.length && <p className={fieldHint}>No eligible personal accounts.</p>}
-          </div>
+          <SourceField optional options={options} source={source} onOpenChange={setPickerOpen} />
           <div className="recurring-wide">
             <label className={fieldLabel} htmlFor={`${formId}-note`}>Notes (optional)</label>
             <textarea {...register('note')} id={`${formId}-note`} className={fieldTextarea(Boolean(errors.note), 'min-h-20 rounded-xl px-3')}
@@ -212,7 +331,7 @@ export function RecurringForm({ draftId, today, options, onClose, onSave }: Recu
               rows={2} maxLength={1000} />
             {errorFor('note')}
           </div>
-          <p className={`recurring-wide ${fieldHint}`}>This schedule won’t record expenses or charge your account.</p>
+          <p className={`recurring-wide ${fieldHint}`}>Nothing is charged automatically. Your balance changes only when you record a payment.</p>
         </fieldset>
       </form>
     </ModalFrame>

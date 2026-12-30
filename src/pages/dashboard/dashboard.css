@@ -31,6 +31,8 @@
   letter-spacing: -.035em;
 }
 
+.dash-header-side { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+
 .dash-header img { width: 32px; height: 32px; object-fit: contain; }
 
 .dash-layout {

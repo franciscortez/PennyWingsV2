@@ -15,6 +15,7 @@ import {
   ProgressOverviewSection,
 } from '@/features/dashboard'
 import { DailySpendingCalendarSection } from '@/features/reports'
+import { NotificationBell } from '@/workflows/notifications/NotificationBell'
 import { currentMonthInput, toReportMonth } from '@/shared/lib/date'
 
 export default function Dashboard() {
@@ -44,11 +45,11 @@ export default function Dashboard() {
   const unavailable = useUnavailableOfflineData(hasLoadedData)
 
   if (unavailable) return <OfflineDataState />
-  if (loading) return <DashboardSkeleton />
+  if (loading) return <DashboardSkeleton action={<NotificationBell />} />
   if (error && !hasLoadedData) {
     return (
       <div className="dashboard-design">
-        <DashboardHeader />
+        <DashboardHeader action={<NotificationBell />} />
         <section className="dash-failure" role="alert">
           <h2>Your balances are unavailable</h2>
           <p>Check your connection and reload to try again.</p>
@@ -70,7 +71,7 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard-design">
-      <DashboardHeader />
+      <DashboardHeader action={<NotificationBell />} />
       <div
         className="dash-layout"
         onFocus={event => {

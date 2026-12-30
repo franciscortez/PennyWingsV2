@@ -63,10 +63,11 @@ test('keeps the mobile bell in the same place across signed-in pages and after s
     expect(position!.x).toBeCloseTo(initial!.x, 0)
     expect(position!.y).toBeCloseTo(initial!.y, 0)
   }
-  await page.goto('/payments')
   await page.setViewportSize({ width: 320, height: 480 })
+  await page.goto('/payments')
+  await expect(page.getByRole('link', { name: /Record payment for Bill 1/ })).toBeVisible()
   await expect(bell).toBeVisible()
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   await expect.poll(async () => (await bell.boundingBox())!.y).toBeCloseTo(initial!.y, 0)
   await bell.press('Enter')

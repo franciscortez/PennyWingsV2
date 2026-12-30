@@ -50,7 +50,7 @@
 }
 
 @media (max-width: 767px) {
-  .modal-panel :is(input, select, textarea), .mobile-assistant textarea { font-size: 16px; }
+  .modal-panel :is(input, select, textarea) { font-size: 16px; }
   .modal-header button { min-width: 44px; min-height: 44px; }
   .modal-overlay[data-mobile-presentation="sheet"],
   .modal-overlay[data-mobile-presentation="fullscreen"] {
@@ -103,19 +103,6 @@
   .modal-overlay:not([data-mobile-presentation="dialog"]) .modal-body:last-child {
     padding-bottom: max(20px, env(safe-area-inset-bottom));
   }
-
-  .mobile-assistant {
-    top: var(--app-viewport-top, 0px);
-    bottom: auto;
-    height: var(--app-viewport-height, 100dvh);
-    padding-block: var(--mobile-safe-top) var(--mobile-safe-bottom);
-    padding-inline: var(--mobile-safe-left) var(--mobile-safe-right);
-  }
-
-  html[data-keyboard="true"] .mobile-assistant {
-    padding-bottom: 0;
-  }
-
 
   @media (max-height: 480px) {
     .modal-overlay:not([data-mobile-presentation="dialog"]) .modal-panel { overflow-y: auto; }

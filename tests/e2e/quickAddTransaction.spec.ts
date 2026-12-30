@@ -287,7 +287,7 @@ test.describe('Mobile quick add', () => {
     await expect(quickAdd(page)).toBeFocused()
   })
 
-  test('sits above the dock on the right, clears content, shows on Activity and is absent on desktop', async ({ page }) => {
+  test('sits above the dock on the right, clears content, shows on Activity and stays available on larger screens', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await ready(page, '/dashboard')
     for (const width of [320, 390, 440]) {
@@ -325,7 +325,18 @@ test.describe('Mobile quick add', () => {
     await page.goto('/dashboard')
     await page.setViewportSize({ width: 768, height: 1024 })
     await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
+    await expect(quickAdd(page)).toBeVisible()
+    await quickAdd(page).click()
+    await expect(form(page)).toBeVisible()
+    await expect(page).toHaveURL(/\/dashboard/)
+    await page.getByRole('button', { name: 'Close transaction form' }).click()
+    await expect(quickAdd(page)).toBeFocused()
+    await quickAdd(page).press('Shift+Enter')
+    await expect(dial(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await ready(page, '/transactions')
     await expect(quickAdd(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New Transaction', exact: true })).toBeVisible()
   })
 })
 

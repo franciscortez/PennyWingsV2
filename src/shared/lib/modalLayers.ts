@@ -2,7 +2,7 @@
  * Modal layer registry (issue #37).
  *
  * A modal is portaled to `document.body`, so everything else in the body — the
- * app root with its sidebar, page and assistant — can be made `inert` without
+ * app root with its sidebar and page — can be made `inert` without
  * inerting the dialog itself. Layers are stacked: only the topmost stays
  * interactive, and the page is released only when the last layer closes, so a
  * nested modal cannot restore interaction early. Nodes appended to the body

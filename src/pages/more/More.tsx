@@ -1,7 +1,7 @@
 import '@/styles/finance.css'
 import './more.css'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bell, Bot, ChevronRight, Download, LogOut, Receipt, Wallet } from 'lucide-react'
+import { Bell, ChevronRight, Download, LogOut, Receipt, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { appearanceLabel, appearanceTriggerLabel } from '@/shared/lib/appearance'
@@ -9,7 +9,6 @@ import { AppearanceDialog } from '@/shared/ui/AppearanceDialog'
 import { AppearanceIcon } from '@/shared/ui/AppearanceIcon'
 import { useTheme } from '@/shared/ui/ThemeProvider'
 import { useAuth } from '@/features/auth'
-import { useAssistant } from '@/features/assistant'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useSidebarInfo } from '@/features/profile'
 import { useSignOutConfirmation } from '@/features/auth'
@@ -31,7 +30,6 @@ export default function More({ prefetchRoute }: { prefetchRoute: (path: string) 
   const info = useSidebarInfo(loading, user?.email, profile)
   const { unreadCount, allRead } = useNotifications(user?.id ?? '')
   const { preference } = useTheme()
-  const { openAssistant } = useAssistant()
   const signOut = useSignOutConfirmation()
   const standalone = useMediaQuery('(display-mode: standalone)') || ('standalone' in navigator && navigator.standalone === true)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -86,14 +84,6 @@ export default function More({ prefetchRoute }: { prefetchRoute: (path: string) 
                 <ChevronRight size={20} aria-hidden="true" />
               </Link>
             ))}
-            <button type="button" className="more-row" onClick={(event) => {
-              event.currentTarget.focus({ preventScroll: true })
-              openAssistant()
-            }}>
-              <Bot size={24} aria-hidden="true" />
-              <span className="more-row-copy">AI Assistant<span className="more-description">Talk through your finances</span></span>
-              <ArrowUpRight size={20} aria-hidden="true" />
-            </button>
           </div>
         </section>
 

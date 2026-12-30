@@ -6,7 +6,7 @@ Approved scope: redesign the signed-in experience below 768px while preserving d
 
 1. Shared foundation: five labeled navigation destinations (Home, Accounts, Activity, Reports, More), secondary destinations in More, compact sticky mobile toolbars, safe areas, visual viewport sizing, and reduced motion.
 2. Forms: opt-in bottom sheets for transaction, account, debt, budget, and goal forms; fullscreen account creation; retain shared focus, scroll locks, nested pickers, and saving guards.
-3. Screens: compact summary surfaces, horizontal filter rows, reachable records, and consistent mobile typography across Home, Accounts, Activity, Debts, Monitoring, Reports, Profile, and Assistant.
+3. Screens: compact summary surfaces, horizontal filter rows, reachable records, and consistent mobile typography across Home, Accounts, Activity, Debts, Monitoring, Reports, and Profile.
 4. Continuity: safe one-use login return URLs, removal of the artificial auth delay, query-preserving OAuth cleanup, history/tab scroll restoration, and report month URLs.
 5. PWA: production service worker, a public offline fallback without financial caching, manual Safari installation help, offline mutation rejection without replay, and clear connection status.
 6. Verification: unit tests, lint, production build, mobile browser checks, built-preview worker checks, independent review, and audit status updates. Real iPhone installation and keyboard checks remain a device release gate.

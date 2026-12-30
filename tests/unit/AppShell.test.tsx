@@ -39,12 +39,8 @@ vi.mock('@/features/auth/hooks/useAuth', () => ({
     user: { email: 'ana@example.test' },
   }),
 }))
-vi.mock('@/features/assistant/hooks/useAssistant', () => ({
-  useAssistant: () => ({ openAssistant: vi.fn() }),
-}))
 vi.mock('@/features/profile/hooks/useSidebarInfo', () => ({ useSidebarInfo: () => ({}) }))
 vi.mock('@/shared/lib/alert', () => ({ alerts: { confirmLogout: vi.fn() } }))
-vi.mock('@/features/assistant', () => ({ AssistantWidget: () => null }))
 
 const renderShell = (initialPath = '/dashboard') =>
   render(

@@ -1,6 +1,6 @@
 # PennyWings V2
 
-PennyWings is a personal-finance app for accounts, transactions and transfers, shared access, budgets, goals, monthly reports, and an authenticated finance assistant.
+PennyWings is a personal-finance app for accounts, transactions and transfers, shared access, budgets, goals, and monthly reports.
 
 ## Stack and setup
 
@@ -20,8 +20,6 @@ The seed creates two demo logins, `demo@pennywings.local` and `partner@pennywing
 There is no mock Google provider, so local Google sign-in needs real credentials from an OAuth 2.0 Client (Web application) in the Google Cloud console. Add `http://127.0.0.1:54321/auth/v1/callback` as an Authorized redirect URI on that client, then put the values in `.env` (not `.env.local`) as `GOOGLE_CLIENT_ID` and `GOOGLE_SECRET` and restart the stack.
 
 Two env files are in play and they are read by different tools: the Supabase CLI auto-loads `.env` to resolve the `env(...)` references in `supabase/config.toml`, while Vite loads `.env.local` for the `VITE_*` app variables. Both are gitignored.
-
-The finance assistant requires the `OPENROUTER_API_KEY` function secret. `OPENROUTER_MODEL`, `OPENROUTER_SITE_URL`, and `OPENROUTER_SITE_NAME` are optional.
 
 ## Architecture
 

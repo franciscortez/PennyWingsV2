@@ -3,7 +3,7 @@
  *
  * Every overlay that freezes the page acquires an owner token from this module
  * instead of writing `document.body.style` itself. Two overlays can be open at
- * once (a sheet handing off to the assistant, a modal above a dialog), and a
+ * once (a modal above a dialog), and a
  * component that snapshots the page on its own would restore stale styles when
  * it closed underneath its neighbour.
  *

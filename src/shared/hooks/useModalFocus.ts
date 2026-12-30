@@ -135,8 +135,6 @@ export function useModalFocus({
       layer.removeEventListener('focusout', handleFocusOut)
       handle?.release()
 
-      // Only reclaim focus this modal owned: leave it alone if another layer
-      // (an alert, the assistant) has already taken it.
       const active = doc.activeElement
       const ownsFocus =
         !active || active === doc.body || layer.contains(active)

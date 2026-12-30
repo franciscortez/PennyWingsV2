@@ -4,7 +4,7 @@
 | --- | --- |
 | `src/app` | Bootstrap providers, route definitions and prefetch, auth guards, persistent signed-in layout |
 | `src/pages` | Route entry points, URL state and feature composition |
-| `src/features` | Auth, accounts, transactions, categories, debts, recurring payments, notifications, budgets, goals, shared accounts, dashboard, reports, assistant and profile |
+| `src/features` | Auth, accounts, transactions, categories, debts, recurring payments, notifications, budgets, goals, shared accounts, dashboard, reports and profile |
 | `src/workflows` | Shared transaction recording, account management, recurring payments, notifications, monitoring and cross-domain cache invalidation |
 | `src/shared` | Supabase and TanStack Query clients, generated DB types, reusable UI, hooks, config and assets |
 | `src/pwa`, `src/styles` | PWA registration and worker source, global and mobile styles |
@@ -15,7 +15,7 @@ The app composes pages and workflows. Pages use feature hooks or workflows for d
 
 ## Recording a transaction
 
-Activity and mobile quick-add both use the [record transaction workflow](../../src/workflows/record-transaction/useTransactionComposer.ts). It loads usable account and category options and connects the form to the transaction mutation hooks. The feature maps form values, reads the source balance for early feedback and calls the checked PostgreSQL RPC. PostgreSQL applies the authoritative balance and ledger changes atomically. On success, the workflow invalidates the affected accounts, Activity, dashboard, reports and monitoring caches. Activity separately loads its paginated list through the transaction feature.
+Activity and Quick Add both use the [record transaction workflow](../../src/workflows/record-transaction/useTransactionComposer.ts). It loads usable account and category options and connects the form to the transaction mutation hooks. The feature maps form values, reads the source balance for early feedback and calls the checked PostgreSQL RPC. PostgreSQL applies the authoritative balance and ledger changes atomically. On success, the workflow invalidates the affected accounts, Activity, dashboard, reports and monitoring caches. Activity separately loads its paginated list through the transaction feature.
 
 ### Checked transaction RPCs
 

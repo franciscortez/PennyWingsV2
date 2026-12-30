@@ -11,7 +11,7 @@ The findings below record the original audit baseline. Implementation followed t
 The agreed direction is:
 
 - Use five labeled dock controls: **Home, Accounts, Activity, Reports, More**.
-- Keep the More sheet. Move Debts and Monitoring into it, alongside existing profile, assistant, appearance, and sign-out access.
+- Keep the More sheet. Move Debts and Monitoring into it, alongside existing profile, appearance, and sign-out access.
 - Preserve the pink palette, Geist typography, existing financial behavior, and desktop sidebar.
 - Keep the original page headers, primary actions, surfaces, and responsive grids. Account tabs and transaction filters wrap; they do not require horizontal scrolling. Sticky toolbars and compact page restyling were withdrawn by the user.
 - Present New/Edit Transaction and account creation as bottom sheets on phones, opening from the bottom edge with rounded top corners, scrollable fields, and reachable actions. Account creation sizes to its content instead of occupying the entire screen. Other short account, debt, budget, and goal forms use the same shared presentation.
@@ -73,7 +73,6 @@ Priorities indicate importance to this mobile release, not security severity. **
 | Monitoring | URL-backed budget/goal tabs, create/edit forms, and contextual header action | [monitoring](src/pages/Monitoring.tsx#L32), [header](src/sections/monitoring/MonitoringHeader.tsx#L11) |
 | Reports | Month selection, cash flow, category allocation, account snapshots, and empty reports; month state resets on remount | [reports](src/pages/Reports.tsx#L23), [report sections](src/sections/reports) |
 | Profile | General/security/danger views and deletion reauthentication; preserve recovery and destructive-action safeguards | [profile](src/pages/Profile.tsx#L13), [danger section](src/sections/profile/DangerSection.tsx) |
-| Assistant | Mobile dialog ownership, composer, conversation scrolling, keyboard interaction, and handoff from More | [widget](src/sections/assistant/AssistantWidget.tsx), [composer](src/sections/assistant/AssistantComposer.tsx) |
 | Shared infrastructure | Persistent shell, scroll/focus ownership, viewport, safe areas, theme, prefetching, and PWA/browser coverage | [shell](src/components/AppShell.tsx), [modal frame](src/components/ui/ModalFrame.tsx), [styles](src/index.css), [browser configuration](playwright.config.ts) |
 
 This is a source-based review across frontend domains, not a claim that every repository line or every screen was exercised. No visual contrast measurements, performance benchmark, live financial-data inspection, or installed-device pass was performed.
@@ -102,7 +101,6 @@ flowchart TD
     More --> Debts[Debts: /debts]
     More --> Monitoring[Budgets and Goals: /monitoring]
     More --> Profile[Profile and settings: /profile]
-    More --> Assistant[AI Assistant]
     More --> Install[Installation help]
     More --> Appearance[Appearance]
     More --> SignOut[Sign out]
@@ -236,7 +234,6 @@ Preserve these foundations rather than replacing them during the redesign:
 
 - [AppShell](src/components/AppShell.tsx) keeps signed-in chrome mounted across route changes, with route-level loading inside it.
 - [Route prefetching](src/lib/routePrefetch.ts) shares lazy imports with route definitions.
-- [Field styles](src/components/ui/fieldStyles.ts#L19) use base-size input text; [the assistant composer](src/sections/assistant/AssistantComposer.tsx) also uses base text. Verify actual iOS focus behavior rather than disabling page zoom.
 - [Mobile keyboard detection](src/hooks/useMobileKeyboard.ts) accounts for viewport changes and pinch zoom; [navigation](src/components/ui/MobileNavigation.tsx) hides during keyboard entry.
 - [ModalFrame](src/components/ui/ModalFrame.tsx) centralizes focus, scroll ownership, overlay ordering, and close-disabled saving behavior. Keep modal actions reachable instead of introducing competing overlay implementations.
 - [Mobile CSS](src/index.css#L291) reserves dock space and safe-area insets, with standalone adjustments and reduced-motion rules. Keep those protections when dock height changes to accommodate labels.
@@ -250,7 +247,7 @@ Use the following as targeted acceptance work, not as unsupported claims that ev
 | Money forms | Check decimal keyboards, visible labels, inline errors, saving feedback, failed requests, and prevention of duplicate submission; retain existing validation and database-owned balances |
 | Accounts and debts | Exercise long names, zero balances, large figures, shared access, repayment sources, and long edit/history dialogs without overflow or clipped actions |
 | Reports and monitoring | Read charts without color alone; expose full figures, readable legends, selected period/tab, and helpful empty/retry states |
-| Profile and assistant | Verify long profile data, confirmation dialogs, stacked overlays, message growth, focus restoration, and keyboard-visible composer controls |
+| Profile | Verify long profile data, confirmation dialogs, stacked overlays, and focus restoration |
 | All screens | Verify text contrast, press/focus feedback, enlarged text, both themes, reduced motion, and no horizontal page overflow; gate hover effects by capability |
 | Performance | Measure cold/warm route loads, layout shifts, chart work, and image sizes using build output and browser profiling before proposing a regression fix; no performance problem was measured in this audit |
 
@@ -298,7 +295,7 @@ Test service-worker/offline behavior against the built app using `npm run previe
 | --- | --- |
 | 320, 375, 390, and 430-pixel widths; short landscape viewport | Five readable controls; safe areas respected; no horizontal page overflow or hidden final list items |
 | Light/dark themes, enlarged text, reduced motion | Text and selected states remain readable; controls retain size; nonessential motion is removed |
-| More, assistant, forms, confirmation dialogs | Correct focus/scroll ownership; background is not interactable while modal; dismissal restores context |
+| More, forms, confirmation dialogs | Correct focus/scroll ownership; background is not interactable while modal; dismissal restores context |
 | New/Edit Transaction bottom sheet, payment-source picker, keyboard, short landscape | Mobile sheet is bottom-attached; long forms and Save/Update remain reachable; picker round trips preserve values; desktop dialog remains centered |
 | Scroll then switch tabs; browser back/forward; direct URL | Restore the appropriate session context; first-time destinations and explicit fragment navigation behave predictably |
 | Signed-out deep link; password login; Google login; recovery; deletion reauthentication | Return to the intended safe destination without overriding special authentication flows |

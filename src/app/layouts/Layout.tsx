@@ -3,7 +3,6 @@ import { useState, type ReactNode } from 'react'
 import { useAuth } from '@/features/auth'
 import { useSignOutConfirmation } from '@/features/auth'
 import { useSidebarInfo } from '@/features/profile'
-import { AssistantWidget } from '@/features/assistant'
 import { QuickAddTransaction } from '@/workflows/record-transaction/QuickAddTransaction'
 import { useNotifications } from '@/workflows/notifications/useNotifications'
 import { NotificationLink } from '@/workflows/notifications/NotificationBell'
@@ -76,7 +75,6 @@ export default function Layout({ children }: LayoutProps) {
       </main>
 
       <QuickAddTransaction />
-      <AssistantWidget />
     </div>
   )
 }

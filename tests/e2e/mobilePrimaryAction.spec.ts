@@ -126,7 +126,7 @@ test.describe('Page actions and the global quick add button', () => {
     expect(await navigation(page).locator('.mobile-dock-indicator').evaluate(element => getComputedStyle(element).transitionDuration)).toBe('0s')
     await page.setViewportSize({ width: 768, height: 1024 })
     await expect(navigation(page)).not.toBeVisible()
-    await expect(quickAdd(page)).toHaveCount(0)
+    await expect(quickAdd(page)).toBeVisible()
   })
 
   test('dock and top toasts respect safe areas in portrait and landscape', async ({ page }) => {

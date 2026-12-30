@@ -1,7 +1,6 @@
 import { MotionConfig } from 'motion/react'
 
 import {
-  AssistantSection,
   BentoSection,
   CtaSection,
   FaqSection,
@@ -30,7 +29,6 @@ export default function Home() {
           <BentoSection />
           <SharingSection />
           <IntegritySection />
-          <AssistantSection />
           <FaqSection />
           <CtaSection />
         </main>

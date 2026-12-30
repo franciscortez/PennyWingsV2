@@ -126,23 +126,6 @@ for (const theme of ['light', 'dark'] as const) {
 test.describe('Desktop sidebar', () => {
   test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' })
 
-  test('assistant hint stays open under the pointer and dismisses with Escape', async ({ page }) => {
-    const launcher = page.getByRole('button', { name: 'Open PennyWings AI Assistant' })
-    const hint = page.locator('#assistant-launcher-tooltip')
-    await launcher.hover()
-    await hint.hover()
-    await expect(hint).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(hint).toBeHidden()
-    await page.mouse.move(0, 0)
-    await page.keyboard.press('Tab')
-    await launcher.focus()
-    await expect(hint).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(hint).toBeHidden()
-    await expect(launcher).toBeFocused()
-  })
-
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(testInfo.project.name.startsWith('Mobile'), 'Desktop interactions use desktop browser projects.')
     await setupAuthenticatedMocks(page)
@@ -400,7 +383,7 @@ test.describe('Desktop sidebar', () => {
         }
         await page.locator('h1').click()
         await page.mouse.move(1100, 20)
-        await expect(page.locator('[role="tooltip"]:not(#assistant-launcher-tooltip)')).toHaveCount(0)
+        await expect(page.locator('[role="tooltip"]')).toHaveCount(0)
         await page.screenshot({ path: testInfo.outputPath(`sidebar-${theme}-${expanded ? 'expanded' : 'collapsed'}.png`) })
       }
       const contrastPath = testInfo.outputPath(`contrast-${theme}.json`)

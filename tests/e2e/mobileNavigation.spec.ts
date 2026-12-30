@@ -111,7 +111,7 @@ test.describe('Mobile bottom navigation', () => {
     }
   })
 
-  test('theme, assistant, and sign-out preserve the page and restore focus', async ({ page }) => {
+  test('theme and sign-out preserve the page and restore focus', async ({ page }) => {
     await page.goto('/more')
     const screen = page.locator('.more-page')
     const appearanceTrigger = screen.getByRole('button', { name: /Appearance/ })
@@ -122,14 +122,6 @@ test.describe('Mobile bottom navigation', () => {
     await expect(appearanceTrigger).toBeFocused()
     await page.reload()
     await expect(page.locator('html')).toHaveClass(/dark/)
-    const assistantTrigger = screen.getByRole('button', { name: /AI Assistant/ })
-    await assistantTrigger.click()
-    const assistant = page.getByRole('dialog')
-    await expect(assistant).toBeVisible()
-    await expect.poll(() => assistant.evaluate(el => el.contains(document.activeElement))).toBe(true)
-    await page.keyboard.press('Escape')
-    await expect(assistant).not.toBeVisible()
-    await expect(assistantTrigger).toBeFocused()
     const signOut = screen.getByRole('button', { name: 'Sign out' })
     await signOut.click()
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()

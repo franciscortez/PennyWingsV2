@@ -5,9 +5,6 @@ import { expect, it, vi } from 'vitest'
 import { AppRoutes } from '@/app/router/AppRoutes'
 
 vi.mock('@/features/auth', () => ({ useAuth: () => ({ user: null }) }))
-vi.mock('@/features/assistant', () => ({
-  AssistantProvider: ({ children }: { children: React.ReactNode }) => children,
-}))
 vi.mock('@/app/layouts/AppShell', async () => {
   const { Outlet } = await import('react-router')
   return { default: Outlet }

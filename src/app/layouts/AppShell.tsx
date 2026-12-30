@@ -10,7 +10,7 @@ import { OfflineRouteBoundary } from '@/app/router/OfflineRouteBoundary'
 
 /**
  * The signed-in app chrome, mounted once for every protected route. The guard,
- * theme provider, sidebar, dock and assistant widget persist across navigation;
+ * theme provider, sidebar and dock persist across navigation;
  * only the routed page inside `Outlet` changes. Suspense sits inside so a page
  * chunk that is still loading never takes the chrome down with it.
  */

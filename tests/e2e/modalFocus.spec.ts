@@ -155,40 +155,6 @@ test.describe('transaction and monitoring forms', () => {
       await expectFocusReturned(page, opener, anchorBefore)
     })
   }
-
-  test('keeps a form above the desktop assistant from sharing Tab or Escape', async ({
-    page,
-  }) => {
-    await page.goto('/transactions')
-    await expect(page.getByRole('heading', { name: 'Transaction History' })).toBeVisible()
-
-    await page.getByRole('button', { name: 'Open PennyWings AI Assistant' }).click()
-    const assistant = page.getByRole('dialog', { name: 'PennyWings AI' })
-    await expect(assistant).toBeVisible()
-    // The widget moves focus to its input on the next frame after opening. Let
-    // that finish before the test moves focus, or Enter lands in the textarea.
-    await expect(assistant.getByLabel('Message PennyWings AI')).toBeFocused()
-
-    const opener = newTransactionOpener(page)
-    const { dialog } = await openWithKeyboard(page, opener, 'New Transaction')
-
-    await expectTabContained(page, dialog)
-    expect(await assistant.evaluate((element) => element.closest('[inert]') !== null)).toBe(
-      true,
-    )
-
-    // One Escape closes only the form; the assistant stays open.
-    await page.keyboard.press('Escape')
-    await expect(dialog).toBeHidden()
-    await expect(assistant).toBeVisible()
-    await expect(opener).toBeFocused()
-    await page.keyboard.press('Escape')
-    await expect(assistant).toBeVisible()
-    await page.setViewportSize({ width: 390, height: 844 })
-    await expect(assistant).toHaveAttribute('aria-modal', 'true')
-    await expect(assistant.locator('[data-assistant-close]')).toBeFocused()
-    await expectTabContained(page, assistant)
-  })
 })
 
 test.describe('account modals', () => {

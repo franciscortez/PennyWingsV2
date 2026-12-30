@@ -1,4 +1,3 @@
-export { AssistantSection } from '@/pages/home/components/AssistantSection'
 export { BentoSection } from '@/pages/home/components/BentoSection'
 export { CtaSection } from '@/pages/home/components/CtaSection'
 export { FaqSection } from '@/pages/home/components/FaqSection'

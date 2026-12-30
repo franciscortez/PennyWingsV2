@@ -17,10 +17,6 @@ vi.mock('@/features/auth', () => ({
   useSignOutConfirmation: () => vi.fn(),
 }))
 
-vi.mock('@/features/assistant', () => ({
-  useAssistant: () => ({ openAssistant: vi.fn() }),
-}))
-
 type Listener = () => void
 
 const installSystemTheme = (initial: 'light' | 'dark') => {

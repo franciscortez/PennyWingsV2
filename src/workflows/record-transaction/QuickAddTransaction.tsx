@@ -15,6 +15,8 @@ import {
   type PointerEvent,
 } from 'react'
 
+import { useMatch } from 'react-router'
+
 import { useAuth } from '@/features/auth'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useMobileKeyboard } from '@/shared/hooks/useMobileKeyboard'
@@ -34,19 +36,13 @@ const dialOptions: Array<{ icon: LucideIcon; label: string; type: TransactionTyp
 const LONG_PRESS_MS = 450
 const SAVED_PULSE_MS = 900
 
-/**
- * Phone-only floating "+" mounted once in the signed-in shell, on every page.
- * A tap opens a new expense in place (no navigation). Press and hold, right
- * click, Shift+Enter or the context-menu key fans out Income, Transfer and
- * Withdraw. The form's own type switch covers every kind too, so the dial is
- * only ever a shortcut. Desktop keeps the page actions.
- */
 export function QuickAddTransaction() {
+  const onActivity = useMatch('/transactions')
   const isPhone = useMediaQuery('(max-width: 767px)')
 
   const [draft, setDraft] = useState<TransactionType | null>(null)
 
-  if (!isPhone && !draft) {
+  if (onActivity && !isPhone && !draft) {
     return null
   }
 
@@ -207,7 +203,7 @@ function QuickAddLauncher({ draft, setDraft }: {
       <button
         ref={buttonRef}
         type="button"
-        className="quick-add-fab md:hidden"
+        className="quick-add-fab"
         // The open sheet covers the button, so it only steps aside for the
         // keyboard when nothing of its own is open (focus returns to it).
         hidden={keyboardOpen && !dialOpen && !draft}
@@ -240,7 +236,7 @@ function QuickAddLauncher({ draft, setDraft }: {
         </span>
       </button>
       <span id={hintId} hidden>
-        Opens a new expense. Press and hold, or Shift+Enter, for income, transfer or withdrawal.
+        Opens a new expense. Press and hold, right-click, or use Shift+Enter, for income, transfer or withdrawal.
       </span>
 
       {dialOpen ? (

@@ -44,17 +44,4 @@ export const landingImages = {
     prompt:
       'Two soft 3D clay butterflies, one pink and one pale rose, holding opposite ends of a single rounded account card with a small key tag. Transparent background, gentle depth of field, friendly and trustworthy mood.',
   },
-  // public/landing/assistant-scene.webp (transparent background)
-  assistant: {
-    id: 'assistant-scene',
-    src: '/landing/assistant-scene.webp',
-    srcSet:
-      '/landing/assistant-scene-800.webp 800w, /landing/assistant-scene.webp 1200w',
-    sizes: '(min-width: 1024px) 480px, 92vw',
-    alt: 'The PennyWings butterfly reading a small chart on a floating chat bubble',
-    width: 1200,
-    height: 1200,
-    prompt:
-      'The pink 3D clay butterfly mascot perched on a large rounded chat bubble, looking at a tiny bar chart. Transparent background, playful but calm, square composition.',
-  },
 } satisfies Record<string, LandingImage>

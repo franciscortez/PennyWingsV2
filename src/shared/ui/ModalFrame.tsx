@@ -201,8 +201,6 @@ export function ModalFrame({
         return
       }
 
-      // Consumed even while saving, so it never falls through to a layer
-      // below (the assistant listens on window, after this handler).
       event.preventDefault()
 
       if (closeDisabledRef.current) {

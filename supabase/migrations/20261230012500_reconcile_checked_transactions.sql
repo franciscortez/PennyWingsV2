@@ -93,7 +93,7 @@ begin
       from public.e_wallets
       where id = account.id and user_id = owner_id
         and (actor_id = owner_id or wallet_type not in ('cash', 'lent') or account.is_cash)
-        and (not account.is_cash or wallet_type = 'cash')
+        and (not account.is_cash or wallet_type = 'cash' or (tracked and cash_delta <= 0))
       for no key update;
     end if;
 

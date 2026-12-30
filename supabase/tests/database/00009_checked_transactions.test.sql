@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(185);
+select plan(190);
 
 \set owner '00000000-0000-0000-0000-000000000901'
 \set member '00000000-0000-0000-0000-000000000902'
@@ -632,6 +632,24 @@ set local role authenticated;
 select lives_ok(format($$
   select public.update_transaction_checked(5, null, %L, 'Conversion', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 0)
 $$, :'expense', :'conversion_id', :'readonly_wallet'), 'A second conversion recreates the link');
+reset role;
+select is(
+  (select wallet_id from private.withdrawal_cash_links where transaction_id = :'conversion_id'),
+  :'later_cash'::uuid,
+  'Reconversion records the active cash wallet before cleanup'
+);
+set local role authenticated;
+update public.e_wallets set wallet_type = 'gcash' where id = :'later_cash';
+select throws_ok(format($$
+  select public.update_transaction_checked(7, null, %L, 'Increase reclassified', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 0)
+$$, :'expense', :'conversion_id', :'readonly_wallet'), 'P0002', 'Account was not found, inactive, or read-only.', 'Reclassified wallet rejects principal increase');
+select lives_ok(format($$
+  select public.update_transaction_checked(5, null, %L, 'Describe reclassified', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 0)
+$$, :'expense', :'conversion_id', :'readonly_wallet'), 'Reclassified linked wallet still allows metadata edit');
+select lives_ok(format($$
+  select public.update_transaction_checked(3, null, %L, 'Decrease reclassified', %L, 'ewallet', null, null, current_date, 'withdrawal', %L, 0)
+$$, :'expense', :'conversion_id', :'readonly_wallet'), 'Reclassified linked wallet still allows principal decrease');
+select is((select balance from public.e_wallets where id = :'later_cash'), 17::numeric, 'Reclassified linked wallet reverses exact difference');
 select public.delete_user_data_checked();
 reset role;
 select is((select count(*) from private.withdrawal_cash_links where transaction_id = :'conversion_id'), 0::bigint, 'Account data removal clears withdrawal links');

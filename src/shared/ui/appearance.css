@@ -1,3 +1,8 @@
+.appearance-header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .appearance-dialog {
   --appearance-surface: var(--color-white);
   --appearance-border: color-mix(in srgb, var(--color-slate-600) 22%, var(--color-white));
@@ -43,6 +48,7 @@
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
+  scroll-margin-block: 4px;
   overflow-wrap: anywhere;
 }
 

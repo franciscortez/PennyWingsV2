@@ -107,6 +107,12 @@ describe('Appearance selection', () => {
     expect(lightRadio).toHaveAttribute('aria-checked', 'true')
     expect(document.documentElement).not.toHaveClass('dark')
     expect(localStorage.getItem('theme')).toBe('light')
+    expect(systemRadio).toHaveAccessibleDescription('Matches your device (Dark)')
+    act(() => system.setSystemTheme('light'))
+    expect(systemRadio).toHaveAccessibleDescription('Matches your device (Light)')
+    act(() => system.setSystemTheme('dark'))
+    expect(systemRadio).toHaveAccessibleDescription('Matches your device (Dark)')
+    expect(document.documentElement).not.toHaveClass('dark')
 
     await user.click(darkRadio)
     expect(darkRadio).toHaveAttribute('aria-checked', 'true')
@@ -125,6 +131,29 @@ describe('Appearance selection', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Appearance' })).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
+  })
+
+  it('scrolls the focused selection into view when reopened', async () => {
+    const user = userEvent.setup()
+    system = installSystemTheme('light')
+    const scrollIntoView = vi.fn()
+    const original = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = scrollIntoView
+    try {
+      render(<ThemeProvider><ThemeToggle expanded /></ThemeProvider>)
+      const trigger = screen.getByRole('button', { name: 'Appearance: System' })
+      await user.click(trigger)
+      await user.keyboard('{End}{Escape}')
+      scrollIntoView.mockClear()
+      await user.click(trigger)
+      const dark = screen.getByRole('radio', { name: 'Dark' })
+      expect(dark).toHaveFocus()
+      expect(scrollIntoView.mock.contexts).toContain(dark)
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'nearest' })
+    } finally {
+      if (original) HTMLElement.prototype.scrollIntoView = original
+      else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    }
   })
 
   it('supports arrow-key navigation, Home/End, Space/Enter, Escape, and focus restoration', async () => {

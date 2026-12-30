@@ -1,7 +1,8 @@
 import './appearance.css'
 import { Check } from 'lucide-react'
-import { useId, useRef, type KeyboardEvent, type RefObject } from 'react'
+import { useId, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { appearanceDescription, appearanceOptions } from '@/shared/lib/appearance'
 import { AppearanceIcon } from '@/shared/ui/AppearanceIcon'
 import { ModalFrame } from '@/shared/ui/ModalFrame'
@@ -14,10 +15,15 @@ type AppearanceDialogProps = {
 }
 
 export function AppearanceDialog({ open, onClose, returnFocusRef }: AppearanceDialogProps) {
-  const { preference, theme, setPreference } = useTheme()
+  const { preference, setPreference } = useTheme()
+  const systemTheme = useMediaQuery('(prefers-color-scheme: dark)') ? 'dark' : 'light'
   const titleId = useId()
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
   const initialFocusRef = useRef<HTMLElement | null>(null)
+
+  useLayoutEffect(() => {
+    if (open) initialFocusRef.current?.scrollIntoView?.({ behavior: 'instant', block: 'nearest' })
+  }, [open])
 
   if (!open) return null
 
@@ -56,6 +62,7 @@ export function AppearanceDialog({ open, onClose, returnFocusRef }: AppearanceDi
       initialFocusRef={initialFocusRef}
       returnFocusRef={returnFocusRef}
       panelClassName="max-w-md font-geist"
+      headerClassName="appearance-header"
     >
       <div role="radiogroup" aria-labelledby={titleId} className="appearance-dialog">
         {appearanceOptions.map((option, index) => {
@@ -85,7 +92,7 @@ export function AppearanceDialog({ open, onClose, returnFocusRef }: AppearanceDi
               <span className="appearance-option-copy">
                 <span id={optionLabelId} className="appearance-option-label">{option.label}</span>
                 <span id={optionHintId} className="appearance-option-hint">
-                  {appearanceDescription(option.value, theme)}
+                  {appearanceDescription(option.value, systemTheme)}
                 </span>
               </span>
               <span className="appearance-option-indicator" aria-hidden="true">

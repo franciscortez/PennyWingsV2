@@ -191,6 +191,12 @@ test.describe('Appearance selection', () => {
 
     const dialog = page.getByRole('dialog', { name: 'Appearance' })
     await expect(dialog).toBeVisible()
+    const heading = dialog.getByRole('heading', { name: 'Appearance' })
+    const close = dialog.getByRole('button', { name: 'Close appearance dialog' })
+    const titleBox = await heading.boundingBox()
+    const closeBox = await close.boundingBox()
+    expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(closeBox!.x)
+    expect(await heading.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0)
 
     const layout = await dialog.evaluate((panel) => {
       const options = [...panel.querySelectorAll<HTMLElement>('[role="radio"]')]
@@ -218,5 +224,13 @@ test.describe('Appearance selection', () => {
       await option.scrollIntoViewIfNeeded()
       await expect(option).toBeInViewport()
     }
+
+    const dark = dialog.getByRole('radio', { name: 'Dark' })
+    await dark.click()
+    await close.click()
+    await expect(dialog).toHaveCount(0)
+    await trigger.click()
+    await expect(dark).toBeFocused()
+    await expect(dark).toBeInViewport({ ratio: 1 })
   })
 })

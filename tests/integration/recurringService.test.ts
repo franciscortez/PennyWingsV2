@@ -87,4 +87,26 @@ describe('recurring payment service', () => {
       HttpResponse.json({ message: 'Not authorized', code: '42501' }, { status: 403 })))
     await expect(fetchRecurringSchedules('person')).rejects.toThrow()
   })
+
+  it('retries once when a newly visible schedule has no occurrences in the first snapshot', async () => {
+    let reads = 0
+    server.use(
+      http.post('*/rest/v1/rpc/sync_recurring_occurrences_checked', () => new HttpResponse(null, { status: 204 })),
+      http.get('*/rest/v1/recurring_schedules', () => HttpResponse.json([{
+        id: draft.id, name: draft.name, amount: 549, category_id: 'media',
+        start_date: draft.startDate, card_id: null, wallet_id: null, note: null, reminder_days: null,
+      }])),
+      http.get('*/rest/v1/recurring_occurrences', () => {
+        reads += 1
+        if (reads === 1) return HttpResponse.json([])
+        return HttpResponse.json([{
+          id: '0001', schedule_id: draft.id, sequence_no: 1, due_date: draft.startDate, amount: 549, note: null,
+        }])
+      }),
+    )
+
+    const plans = await fetchRecurringSchedules('person')
+    expect(reads).toBe(2)
+    expect(plans[0].occurrences).toHaveLength(1)
+  })
 })

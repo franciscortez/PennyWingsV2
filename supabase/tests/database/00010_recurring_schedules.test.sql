@@ -1,6 +1,6 @@
 begin;
 set local search_path = public, extensions;
-select plan(42);
+select plan(47);
 
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-0000-0000-000000001001', 'recurring-owner@example.test', 'authenticated', 'authenticated'),
@@ -108,6 +108,47 @@ select is(
     '00000000-0000-0000-0000-000000001011', :'today'),
   '00000000-0000-0000-0000-000000001031'::uuid, 'Retrying the same request returns its schedule'
 );
+reset role;
+update public.bank_cards set is_hidden = true, status = 'archived', is_active = false
+  where id = '00000000-0000-0000-0000-000000001021';
+set local role authenticated;
+select is(
+  public.create_recurring_schedule_checked(
+    '00000000-0000-0000-0000-000000001032', ' Web hosting ', 149.50, '00000000-0000-0000-0000-000000001011',
+    '2024-01-31', '00000000-0000-0000-0000-000000001021', null, '  Monthly ', null
+  ),
+  '00000000-0000-0000-0000-000000001032'::uuid, 'Identical retry still succeeds after linked card is archived and hidden'
+);
+reset role;
+update public.bank_cards set is_hidden = false, status = 'active', is_active = true
+  where id = '00000000-0000-0000-0000-000000001021';
+set local role authenticated;
+select throws_ok(
+  $$select public.create_recurring_schedule_checked(gen_random_uuid(), 'Too far', 10, '00000000-0000-0000-0000-000000001011', '9999-11-01')$$,
+  '23514', null, 'Reject start dates past October 9999'
+);
+select is(
+  public.create_recurring_schedule_checked(
+    '00000000-0000-0000-0000-000000001035', 'Max date', 10, '00000000-0000-0000-0000-000000001011', '9999-10-31'
+  ),
+  '00000000-0000-0000-0000-000000001035'::uuid, 'Accept maximum supported anchor date'
+);
+select is(
+  (select count(*) from public.recurring_occurrences where schedule_id = '00000000-0000-0000-0000-000000001035'),
+  1::bigint, 'Maximum anchor produces one occurrence without date overflow'
+);
+select public.create_recurring_schedule_checked(
+  '00000000-0000-0000-0000-000000001036', 'Century', 25, '00000000-0000-0000-0000-000000001011', '1900-01-01'
+);
+select is(
+  (select count(*) from public.recurring_occurrences where schedule_id = '00000000-0000-0000-0000-000000001036'),
+  (select count(*) from generate_series(0, 2000) as s
+    where (date '1900-01-01' + make_interval(months => s))::date <= :'today'::date + 45),
+  'Worst-case 1900-01-01 anchor generates every expected occurrence in one pass'
+);
+reset role;
+delete from public.recurring_schedules where id in ('00000000-0000-0000-0000-000000001035', '00000000-0000-0000-0000-000000001036');
+set local role authenticated;
 select throws_ok(
   format('select public.create_recurring_schedule_checked(%L, ''Netflix'', 599, %L, %L)',
     '00000000-0000-0000-0000-000000001031', '00000000-0000-0000-0000-000000001011', :'today'),

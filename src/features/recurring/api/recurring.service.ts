@@ -49,46 +49,60 @@ async function readAll<T extends { id: string }>(
   }
 }
 
+async function readSchedulesSnapshot(userId: string) {
+  const plans = await readAll<Tables<'recurring_schedules'>>(cursor => {
+    const query = supabase.from('recurring_schedules').select('*').retry(false)
+      .eq('user_id', userId).order('id').limit(pageSize)
+    return cursor ? query.gt('id', cursor) : query
+  })
+  const rows = await readAll<Tables<'recurring_occurrences'>>(cursor => {
+    const query = supabase.from('recurring_occurrences').select('*').retry(false)
+      .eq('user_id', userId).order('id').limit(pageSize)
+    return cursor ? query.gt('id', cursor) : query
+  })
+  return { plans, rows }
+}
+
 export async function fetchRecurringSchedules(userId: string): Promise<RecurringSchedule[]> {
   assertOnline(false)
-  const { error } = await supabase.rpc('sync_recurring_occurrences_checked')
-  if (error) throw AppError.from(error, 'Could not refresh payment dates.')
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { error } = await supabase.rpc('sync_recurring_occurrences_checked')
+    if (error) throw AppError.from(error, 'Could not refresh payment dates.')
 
-  const [plans, rows] = await Promise.all([
-    readAll<Tables<'recurring_schedules'>>(cursor => {
-      const query = supabase.from('recurring_schedules').select('*').retry(false)
-        .eq('user_id', userId).order('id').limit(pageSize)
-      return cursor ? query.gt('id', cursor) : query
-    }),
-    readAll<Tables<'recurring_occurrences'>>(cursor => {
-      const query = supabase.from('recurring_occurrences').select('*').retry(false)
-        .eq('user_id', userId).order('id').limit(pageSize)
-      return cursor ? query.gt('id', cursor) : query
-    }),
-  ])
-  const bySchedule = new Map<string, RecurringOccurrence[]>()
-  for (const row of rows) {
-    const items = bySchedule.get(row.schedule_id) ?? []
-    items.push({
-      id: row.id,
-      scheduleId: row.schedule_id,
-      sequence: row.sequence_no,
-      dueDate: row.due_date,
-      amount: Number(row.amount),
-      note: row.note,
-    })
-    bySchedule.set(row.schedule_id, items)
+    const { plans, rows } = await readSchedulesSnapshot(userId)
+    const bySchedule = new Map<string, RecurringOccurrence[]>()
+    for (const row of rows) {
+      const items = bySchedule.get(row.schedule_id) ?? []
+      items.push({
+        id: row.id,
+        scheduleId: row.schedule_id,
+        sequence: row.sequence_no,
+        dueDate: row.due_date,
+        amount: Number(row.amount),
+        note: row.note,
+      })
+      bySchedule.set(row.schedule_id, items)
+    }
+
+    const missingOccurrences = plans.some(plan => (bySchedule.get(plan.id)?.length ?? 0) === 0)
+    if (missingOccurrences) {
+      if (attempt === 0) continue
+      throw new AppError('Incomplete payment dates. Refresh to try again.')
+    }
+
+    return plans.map(plan => ({
+      id: plan.id,
+      name: plan.name,
+      amount: Number(plan.amount),
+      categoryId: plan.category_id,
+      startDate: plan.start_date,
+      cardId: plan.card_id,
+      walletId: plan.wallet_id,
+      note: plan.note,
+      reminderDays: plan.reminder_days,
+      occurrences: (bySchedule.get(plan.id) ?? []).sort((a, b) => a.sequence - b.sequence),
+    }))
   }
-  return plans.map(plan => ({
-    id: plan.id,
-    name: plan.name,
-    amount: Number(plan.amount),
-    categoryId: plan.category_id,
-    startDate: plan.start_date,
-    cardId: plan.card_id,
-    walletId: plan.wallet_id,
-    note: plan.note,
-    reminderDays: plan.reminder_days,
-    occurrences: (bySchedule.get(plan.id) ?? []).sort((a, b) => a.sequence - b.sequence),
-  }))
+
+  throw new AppError('Incomplete payment dates. Refresh to try again.')
 }

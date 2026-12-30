@@ -1,5 +1,4 @@
-begin;
-set local lock_timeout = '5s';
+set lock_timeout = '5s';
 
 create table public.recurring_schedules (
   id uuid primary key,
@@ -7,7 +6,7 @@ create table public.recurring_schedules (
   name text not null check (length(btrim(name)) between 1 and 160),
   amount numeric not null check (amount > 0 and amount < 1000000000000 and amount = round(amount, 2)),
   category_id uuid not null references public.categories(id),
-  start_date date not null check (start_date between date '1900-01-01' and date '9999-12-31'),
+  start_date date not null check (start_date between date '1900-01-01' and date '9999-10-31'),
   card_id uuid references public.bank_cards(id) on delete set null,
   wallet_id uuid references public.e_wallets(id) on delete set null,
   note text check (length(note) <= 1000),
@@ -47,18 +46,36 @@ as $$
 declare
   horizon date := (statement_timestamp() at time zone 'Asia/Manila')::date + 45;
   next_sequence integer;
-  due date;
+  end_sequence integer;
 begin
   select coalesce(max(sequence_no), 0) + 1 into next_sequence
     from public.recurring_occurrences where schedule_id = plan.id;
-  loop
-    due := (plan.start_date + make_interval(months => next_sequence - 1))::date;
-    exit when next_sequence > 1 and due > horizon;
-    insert into public.recurring_occurrences (user_id, schedule_id, sequence_no, due_date, amount, note)
-    values (plan.user_id, plan.id, next_sequence, due, plan.amount, plan.note)
-    on conflict (schedule_id, sequence_no) do nothing;
-    next_sequence := next_sequence + 1;
-  end loop;
+  if next_sequence = 1 and plan.start_date > horizon then
+    end_sequence := 1;
+  else
+    end_sequence := (
+      (extract(year from horizon)::integer - extract(year from plan.start_date)::integer) * 12
+      + (extract(month from horizon)::integer - extract(month from plan.start_date)::integer)
+      + 1
+    );
+    if next_sequence = 1 and end_sequence < 1 then
+      end_sequence := 1;
+    end if;
+  end if;
+  if end_sequence < next_sequence then
+    return;
+  end if;
+  insert into public.recurring_occurrences (user_id, schedule_id, sequence_no, due_date, amount, note)
+  select
+    plan.user_id,
+    plan.id,
+    seq,
+    (plan.start_date + make_interval(months => seq - 1))::date,
+    plan.amount,
+    plan.note
+  from generate_series(next_sequence, end_sequence) as seq
+  where seq = 1 or (plan.start_date + make_interval(months => seq - 1))::date <= horizon
+  on conflict (schedule_id, sequence_no) do nothing;
 end;
 $$;
 
@@ -102,6 +119,19 @@ begin
   if actor is null then
     raise exception using errcode = '42501', message = 'Authentication is required.';
   end if;
+
+  select * into saved from public.recurring_schedules where id = p_id for update;
+  if found then
+    if saved.user_id = actor and
+      (saved.name, saved.amount, saved.category_id, saved.start_date, saved.card_id, saved.wallet_id, saved.note, saved.reminder_days)
+      is not distinct from (clean_name, p_amount, p_category_id, p_start_date, p_card_id, p_wallet_id, clean_note, p_reminder_days)
+    then
+      perform private.fill_recurring_schedule(saved);
+      return p_id;
+    end if;
+    raise exception using errcode = '23505', message = 'This schedule has changed. Refresh and check it before saving again.';
+  end if;
+
   perform 1 from public.categories
     where id = p_category_id and type = 'expense' and (user_id is null or user_id = actor)
     for share;
@@ -212,4 +242,4 @@ begin
 end;
 $$;
 
-commit;
+reset lock_timeout;

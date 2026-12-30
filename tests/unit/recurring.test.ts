@@ -35,7 +35,8 @@ describe('monthly recurring payments', () => {
     expect(monthlyPreview('')).toEqual([])
     expect(monthlyPreview('2027-02-29')).toEqual([])
     expect(monthlyPreview('1899-12-01')).toEqual([])
-    expect(monthlyPreview('9999-12-31')).toEqual(['9999-12-31'])
+    expect(monthlyPreview('9999-11-01')).toEqual([])
+    expect(monthlyPreview('9999-10-31')).toEqual(['9999-10-31', '9999-11-30', '9999-12-31'])
     expect(monthlyPreview('2026-12-30')).toEqual(['2026-12-30', '2027-01-30', '2027-02-28'])
   })
 

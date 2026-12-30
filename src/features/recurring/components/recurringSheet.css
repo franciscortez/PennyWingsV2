@@ -126,6 +126,12 @@
   text-decoration: underline;
   text-underline-offset: 2px;
   touch-action: manipulation;
+  border-radius: 6px;
+}
+
+.recurring-link:focus-visible {
+  outline: 2px solid var(--sheet-accent);
+  outline-offset: 2px;
 }
 
 .recurring-actions {

@@ -412,4 +412,8 @@
   .recurring-row-meta span {
     border: 1px solid CanvasText;
   }
+
+  .recurring-primary {
+    border: 1px solid ButtonText;
+  }
 }

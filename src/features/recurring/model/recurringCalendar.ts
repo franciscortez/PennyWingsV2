@@ -8,7 +8,7 @@ export const upcomingDays = 45
 const wholeNumberFormatter = new Intl.NumberFormat('en-PH')
 
 export const firstDueDate = z.iso.date('Enter a valid first due date.')
-  .refine(date => date >= '1900-01-01', 'Choose a date from 1900 onward.')
+  .refine(date => date >= '1900-01-01' && date <= '9999-10-31', 'Choose a date between 1900 and October 9999.')
 
 export function formatCentavos(centavos: bigint): string {
   const negative = centavos < 0n

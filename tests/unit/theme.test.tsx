@@ -125,6 +125,18 @@ describe('theme persistence and OS following', () => {
     expect(localStorage.getItem('theme')).toBeNull()
   })
 
+  it('picks up an override changed between first render and subscription', () => {
+    system = installSystemTheme('light')
+    const { result } = renderHook(() => {
+      const appearance = useTheme()
+      useLayoutEffect(() => localStorage.setItem('theme', 'dark'), [])
+      return appearance
+    }, { wrapper: ThemeProvider })
+
+    expect(result.current).toMatchObject({ preference: 'dark', theme: 'dark' })
+    expect(document.documentElement).toHaveClass('dark')
+  })
+
   it('catches up with missed storage and OS changes on resume', () => {
     system = installSystemTheme('light')
     const { result } = renderHook(useTheme, { wrapper: ThemeProvider })
@@ -161,6 +173,27 @@ describe('theme persistence and OS following', () => {
     act(() => system.setSystemTheme('dark'))
     expect(result.current).toMatchObject({ preference: 'system', theme: 'dark' })
     expect(localStorage.getItem('theme')).toBe('dark')
+  })
+
+  it.each(['theme removal', 'resume', 'storage clear'])('accepts an external reset after a failed write on %s', (reset) => {
+    system = installSystemTheme('dark')
+    localStorage.setItem(reset === 'storage clear' ? 'other' : 'theme', 'sepia')
+    const { result } = renderHook(useTheme, { wrapper: ThemeProvider })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError') })
+
+    act(() => result.current.setPreference('light'))
+    act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'theme', storageArea: sessionStorage })))
+    act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'unrelated', storageArea: localStorage })))
+    act(() => window.dispatchEvent(new Event('pageshow')))
+    expect(result.current).toMatchObject({ preference: 'light', theme: 'light' })
+
+    localStorage.clear()
+    const event = reset === 'resume'
+      ? new Event('pageshow')
+      : new StorageEvent('storage', { key: reset === 'storage clear' ? null : 'theme', storageArea: localStorage })
+    act(() => window.dispatchEvent(event))
+    expect(result.current).toMatchObject({ preference: 'system', theme: 'dark' })
+    expect(localStorage.getItem('theme')).toBeNull()
   })
 
   it('follows OS changes while nothing is saved, and never saves them', () => {

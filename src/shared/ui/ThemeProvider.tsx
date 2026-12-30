@@ -5,6 +5,7 @@ import {
   getSavedTheme,
   getSystemTheme,
   isThemeStorageChange,
+  readThemeStorage,
   saveTheme,
   type Theme,
   type ThemePreference,
@@ -21,14 +22,14 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [preference, setPreferredTheme] = useState<ThemePreference>(() => getSavedTheme() ?? 'system')
-  const staleOverride = useRef<Theme | null | undefined>(undefined)
+  const storageAtFailedWrite = useRef<string | null | undefined>(undefined)
   const subscribe = useCallback((onChange: () => void) => {
     const query = preference === 'system' ? window.matchMedia('(prefers-color-scheme: dark)') : null
     const reconcile = () => {
-      const saved = getSavedTheme()
-      if (saved !== staleOverride.current) {
-        staleOverride.current = undefined
-        setPreferredTheme(saved ?? 'system')
+      const stored = readThemeStorage()
+      if (stored !== storageAtFailedWrite.current) {
+        storageAtFailedWrite.current = undefined
+        setPreferredTheme(getSavedTheme(stored) ?? 'system')
       }
       onChange()
     }
@@ -36,12 +37,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (!document.hidden) reconcile()
     }
     const onStorage = (event: StorageEvent) => {
-      if (isThemeStorageChange(event)) reconcile()
+      if (!isThemeStorageChange(event)) return
+      storageAtFailedWrite.current = undefined
+      reconcile()
     }
     query?.addEventListener('change', onChange)
     window.addEventListener('storage', onStorage)
     window.addEventListener('pageshow', reconcile)
     document.addEventListener('visibilitychange', onVisible)
+    reconcile()
     return () => {
       query?.removeEventListener('change', onChange)
       window.removeEventListener('storage', onStorage)
@@ -60,7 +64,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [theme])
 
   const setPreference = useCallback((next: ThemePreference) => {
-    staleOverride.current = saveTheme(next) ? undefined : getSavedTheme()
+    storageAtFailedWrite.current = saveTheme(next) ? undefined : readThemeStorage()
     setPreferredTheme(next)
   }, [])
 

@@ -1,6 +1,7 @@
 import { motion, useInView } from 'motion/react'
 import { useRef, useState } from 'react'
 
+import { segmentedGroup, segmentedOption } from '@/shared/config/brandActions'
 import { reportCurrency } from '@/shared/lib/currency'
 import { BentoCell } from '@/pages/home/components/bento/BentoCell'
 import { mockBudgets } from '@/pages/home/lib/landingMock'
@@ -30,7 +31,7 @@ export function BudgetTile({ className, delay }: { className?: string; delay?: n
       <div
         role="group"
         aria-label="Budget period"
-        className="flex rounded-full bg-pink-50 dark:bg-slate-800 p-1"
+        className={segmentedGroup}
       >
         {periods.map((option) => (
           <button
@@ -38,20 +39,15 @@ export function BudgetTile({ className, delay }: { className?: string; delay?: n
             type="button"
             aria-pressed={period === option.value}
             onClick={() => setPeriod(option.value)}
-            className={[
-              'h-9 flex-1 rounded-full text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-pink-800 dark:focus-visible:outline-pink-300',
-              period === option.value
-                ? 'bg-white dark:bg-slate-900 text-pink-900 dark:text-pink-300 shadow-wing'
-                : 'text-slate-600 dark:text-slate-300 hover:text-pink-900 dark:hover:text-pink-200',
-            ].join(' ')}
+            className={`${segmentedOption} flex-1 px-1`}
           >
             {option.label}
           </button>
         ))}
       </div>
 
-      <div className="mt-6 flex items-center gap-5">
-        <svg ref={ringRef} viewBox="0 0 100 100" className="h-28 w-28 shrink-0 -rotate-90" aria-hidden="true">
+      <div className="mt-6 flex flex-wrap items-center gap-5">
+        <svg ref={ringRef} viewBox="0 0 100 100" className="aspect-square w-28 max-w-full shrink-0 -rotate-90" aria-hidden="true">
           <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" className="stroke-pink-100 dark:stroke-slate-700" />
           <motion.circle
             cx="50"
@@ -67,7 +63,7 @@ export function BudgetTile({ className, delay }: { className?: string; delay?: n
           />
         </svg>
 
-        <div aria-live="polite">
+        <div className="flex-[1_1_6rem]" aria-live="polite">
           <p className="font-geist-mono text-3xl font-semibold tabular-nums tracking-tight text-slate-950 dark:text-slate-50">
             {percent}%
           </p>

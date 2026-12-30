@@ -3,16 +3,16 @@ export type ThemePreference = Theme | 'system'
 
 const themeStorageKey = 'theme'
 
-/** The theme the user chose explicitly, or null while following the OS. */
-export const getSavedTheme = (): Theme | null => {
+export const readThemeStorage = (): string | null => {
   try {
-    const saved = localStorage.getItem(themeStorageKey)
-
-    return saved === 'light' || saved === 'dark' ? saved : null
+    return localStorage.getItem(themeStorageKey)
   } catch {
     return null
   }
 }
+
+export const getSavedTheme = (saved = readThemeStorage()): Theme | null =>
+  saved === 'light' || saved === 'dark' ? saved : null
 
 export const getSystemTheme = (): Theme =>
   window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 
 import { ImageSlot } from '@/shared/ui/ImageSlot'
+import { segmentedGroup, segmentedOption } from '@/shared/config/brandActions'
 import { landingImages } from '@/shared/config/brandImages'
 import { sectionIds } from '@/pages/home/lib/landingContent'
 import { Reveal } from '@/pages/home/components/Reveal'
@@ -105,7 +106,7 @@ function InviteDemo() {
   const [role, setRole] = useState<DemoRole>('transactor')
 
   return (
-    <div className="rounded-[2rem] border border-pink-100 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-wing-lg sm:p-8">
+    <div className="rounded-[2rem] border border-pink-100 dark:border-slate-700 bg-white dark:bg-slate-900 p-[min(1.5rem,24px)] shadow-wing-lg sm:p-8">
       <div className="flex items-center gap-4">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-pink-100 dark:bg-pink-900/30 text-pink-900 dark:text-pink-300">
           <Smartphone className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
@@ -155,7 +156,7 @@ function InviteDemo() {
         <div
           role="group"
           aria-labelledby="demo-role-label"
-          className="mt-2 inline-flex rounded-full bg-pink-50 dark:bg-slate-800 p-1"
+          className={`${segmentedGroup} mt-2 w-52 max-w-full`}
         >
           {roleOptions.map((option) => (
             <button
@@ -163,12 +164,7 @@ function InviteDemo() {
               type="button"
               aria-pressed={role === option.value}
               onClick={() => setRole(option.value)}
-              className={[
-                'h-9 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-pink-800 dark:focus-visible:outline-pink-300',
-                role === option.value
-                  ? 'bg-white dark:bg-slate-900 text-pink-900 dark:text-pink-300 shadow-wing'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-pink-900 dark:hover:text-pink-200',
-              ].join(' ')}
+              className={`${segmentedOption} flex-1 basis-24`}
             >
               {option.label}
             </button>

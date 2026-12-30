@@ -1,8 +1,74 @@
 import { expect, test } from '@playwright/test'
 
 import { setupAuthenticatedMocks } from './helpers/authMock'
+import { remainingContrastAudit } from './helpers/remainingDesignAssertions'
 
 test.use({ viewport: { width: 390, height: 844 } })
+
+test('landing selections stay distinct and keep their state across appearance changes', async ({ page, browserName }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto('/')
+  const period = page.getByRole('group', { name: 'Budget period' })
+  const role = page.getByRole('group', { name: 'Joins as' })
+  await expect(period.getByRole('button', { pressed: true })).toHaveText('Monthly')
+  await expect(role.getByRole('button', { pressed: true })).toHaveText('Transactor')
+  await page.evaluate(() => document.fonts.ready)
+  for (const option of [period.getByRole('button', { name: 'Weekly' }), role.getByRole('button', { name: 'Viewer' })]) {
+    await option.evaluate(button => button.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await expect.poll(() => option.evaluate(button => {
+      for (let node: Element | null = button; node; node = node.parentElement) {
+        if (Number(getComputedStyle(node).opacity) < 1) return false
+      }
+      return true
+    })).toBe(true)
+    await option.click()
+    await expect(option).toHaveAttribute('aria-pressed', 'true')
+  }
+
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme)
+    await expect(period.getByRole('button', { pressed: true })).toHaveText('Weekly')
+    await expect(role.getByRole('button', { pressed: true })).toHaveText('Viewer')
+    const audit = await remainingContrastAudit(page, 'main [role="group"]', 'button[aria-pressed="true"]')
+    expect(audit.samples.filter(sample => sample.name.endsWith(' selection'))).toHaveLength(2)
+    expect(audit.failures, colorScheme).toEqual([])
+    await expect(page.getByRole('img', { name: 'Illustrative daily spending calendar, shaded by amount spent' })).toBeAttached()
+  }
+
+  if (browserName === 'chromium') {
+    await page.emulateMedia({ forcedColors: 'active' })
+    for (const group of [period, role]) {
+      await expect(group.getByRole('button', { pressed: true })).toHaveCSS('text-decoration-line', 'underline')
+      await expect(group.getByRole('button', { pressed: false }).first()).toHaveCSS('text-decoration-line', 'none')
+    }
+  }
+})
+
+test('landing choices and the selected budget fit at double text size', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+  const period = page.getByRole('group', { name: 'Budget period' })
+  const role = page.getByRole('group', { name: 'Joins as' })
+  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  const yearly = period.getByRole('button', { name: 'Yearly' })
+  await yearly.press('Space')
+  await expect(yearly).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(() => document.fonts.ready)
+  for (const group of [period, role]) {
+    const clipped = await group.getByRole('button').evaluateAll(buttons => buttons.filter(button => {
+      const box = button.getBoundingClientRect()
+      const track = button.parentElement!.getBoundingClientRect()
+      return box.left < Math.max(0, track.left) - 1 || box.right > Math.min(innerWidth, track.right) + 1 ||
+        button.scrollWidth > button.clientWidth + 1
+    }).map(button => button.textContent))
+    expect(clipped).toEqual([])
+  }
+  const amount = page.getByText(/34,150\.00 left/)
+  await amount.scrollIntoViewIfNeeded()
+  await expect(amount).toBeInViewport({ ratio: 0.95 })
+})
 
 test('the landing page and sign-in form follow changes from another tab', async ({ page, context }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })

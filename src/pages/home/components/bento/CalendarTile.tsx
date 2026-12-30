@@ -23,7 +23,7 @@ export function CalendarTile({ className, delay }: { className?: string; delay?:
     >
       <div
         role="img"
-        aria-label="Illustrative daily spending calendar, shaded from light to deep pink by amount spent"
+        aria-label="Illustrative daily spending calendar, shaded by amount spent"
         className="max-w-[20rem]"
       >
         <div className="grid grid-cols-7 gap-1.5" aria-hidden="true">

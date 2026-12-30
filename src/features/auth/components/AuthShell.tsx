@@ -1,8 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { syncThemeColor } from '@/shared/lib/theme'
-import { usePublicTheme } from '@/shared/hooks/usePublicTheme'
+import { useTheme } from '@/shared/ui/ThemeProvider'
 import type { AuthPanelContent } from '@/features/auth/lib/authContent'
 import { ImageSlot } from '@/shared/ui/ImageSlot'
 import { landingImages } from '@/shared/config/brandImages'
@@ -27,13 +26,7 @@ export function AuthShell({
   backLabel = 'Back to home',
   children,
 }: AuthShellProps) {
-  const theme = usePublicTheme()
-  useEffect(() => {
-    document.documentElement.classList.remove('dark')
-    document.documentElement.style.colorScheme = 'light'
-    syncThemeColor('light')
-  }, [])
-
+  const { theme } = useTheme()
   const PointList = panel.ordered ? 'ol' : 'ul'
 
   return (

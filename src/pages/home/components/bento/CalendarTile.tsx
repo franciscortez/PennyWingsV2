@@ -3,12 +3,12 @@ import { mockSpendingWeeks } from '@/pages/home/lib/landingMock'
 
 // Same ramp the real daily spending calendar uses (see `--color-heat-*`).
 const heatClasses = [
-  'bg-pink-50',
-  'bg-heat-1',
-  'bg-heat-2',
-  'bg-heat-3',
-  'bg-heat-4',
-  'bg-heat-5',
+  'bg-pink-50 dark:bg-slate-800',
+  'bg-heat-1 dark:bg-heat-dark-1',
+  'bg-heat-2 dark:bg-heat-dark-2',
+  'bg-heat-3 dark:bg-heat-dark-3',
+  'bg-heat-4 dark:bg-heat-dark-4',
+  'bg-heat-5 dark:bg-heat-dark-5',
 ]
 
 const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -30,7 +30,7 @@ export function CalendarTile({ className, delay }: { className?: string; delay?:
           {weekdays.map((day, index) => (
             <span
               key={`${day}-${index}`}
-              className="pb-1 text-center font-geist-mono text-[11px] font-medium text-slate-600"
+              className="pb-1 text-center font-geist-mono text-[11px] font-medium text-slate-600 dark:text-slate-300"
             >
               {day}
             </span>
@@ -38,12 +38,12 @@ export function CalendarTile({ className, delay }: { className?: string; delay?:
           {mockSpendingWeeks.flat().map((level, index) => (
             <span
               key={index}
-              className={`aspect-square rounded-lg ${heatClasses[level]} ${level === 0 ? 'border border-pink-100' : ''}`}
+              className={`aspect-square rounded-lg ${heatClasses[level]} ${level === 0 ? 'border border-pink-100 dark:border-slate-700' : ''}`}
             />
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-end gap-1.5 text-[11px] text-slate-600" aria-hidden="true">
+        <div className="mt-4 flex items-center justify-end gap-1.5 text-[11px] text-slate-600 dark:text-slate-300" aria-hidden="true">
           Less
           {heatClasses.slice(1).map((heat) => (
             <span key={heat} className={`h-3 w-3 rounded ${heat}`} />

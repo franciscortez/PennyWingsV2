@@ -1,4 +1,5 @@
 export type Theme = 'light' | 'dark'
+export type ThemePreference = Theme | 'system'
 
 const themeStorageKey = 'theme'
 
@@ -18,6 +19,15 @@ export const getSystemTheme = (): Theme =>
 
 export const getInitialTheme = (): Theme => getSavedTheme() ?? getSystemTheme()
 
+export const isThemeStorageChange = (event: StorageEvent) => {
+  if (event.key !== themeStorageKey && event.key !== null) return false
+  try {
+    return event.storageArea === localStorage
+  } catch {
+    return false
+  }
+}
+
 /**
  * Paints a theme without remembering it. Only an explicit choice is saved
  * (`saveTheme`); persisting the OS-derived theme would freeze it as if the
@@ -29,11 +39,13 @@ export const applyTheme = (theme: Theme) => {
   syncThemeColor(theme)
 }
 
-export const saveTheme = (theme: Theme) => {
+export const saveTheme = (preference: ThemePreference) => {
   try {
-    localStorage.setItem(themeStorageKey, theme)
+    if (preference === 'system') localStorage.removeItem(themeStorageKey)
+    else localStorage.setItem(themeStorageKey, preference)
+    return true
   } catch {
-    return
+    return false
   }
 }
 

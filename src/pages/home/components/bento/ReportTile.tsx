@@ -24,19 +24,19 @@ export function ReportTile({ className, delay }: { className?: string; delay?: n
     >
       <div className="grid grid-cols-1 gap-6 md:grid-cols-5">
         <div className="md:col-span-2">
-          <p className="text-sm font-semibold text-slate-900">{mockReport.month}</p>
-          <dl className="mt-3 divide-y divide-pink-100 border-y border-pink-100">
+          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{mockReport.month}</p>
+          <dl className="mt-3 divide-y divide-pink-100 dark:divide-slate-700 border-y border-pink-100 dark:border-slate-700">
             {figures.map((figure) => (
               <div key={figure.label} className="flex items-baseline justify-between gap-3 py-2.5">
-                <dt className="text-sm text-slate-600">{figure.label}</dt>
-                <dd className="font-geist-mono text-sm font-semibold tabular-nums text-slate-950">
+                <dt className="text-sm text-slate-600 dark:text-slate-300">{figure.label}</dt>
+                <dd className="font-geist-mono text-sm font-semibold tabular-nums text-slate-950 dark:text-slate-50">
                   {figure.value}
                 </dd>
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-sm text-slate-600">
-            <span className="font-geist-mono font-semibold tabular-nums text-pink-900">
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+            <span className="font-geist-mono font-semibold tabular-nums text-pink-900 dark:text-pink-300">
               {savingsRate}%
             </span>{' '}
             of income saved
@@ -47,12 +47,12 @@ export function ReportTile({ className, delay }: { className?: string; delay?: n
           {mockReport.categories.map((category, index) => (
             <li key={category.name}>
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-slate-800">{category.name}</span>
-                <span className="font-geist-mono tabular-nums text-slate-600">
+                <span className="text-slate-800 dark:text-slate-200">{category.name}</span>
+                <span className="font-geist-mono tabular-nums text-slate-600 dark:text-slate-300">
                   {reportCurrency.format(category.amount)}
                 </span>
               </div>
-              <div className="mt-1.5 h-2 rounded-full bg-pink-50">
+              <div className="mt-1.5 h-2 rounded-full bg-pink-50 dark:bg-slate-800">
                 <motion.div
                   className={`h-full origin-left rounded-full ${category.tone}`}
                   style={{ width: `${(category.amount / largestCategory) * 100}%` }}

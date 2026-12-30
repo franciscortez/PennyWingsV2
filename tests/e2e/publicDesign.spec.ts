@@ -4,6 +4,30 @@ import { setupAuthenticatedMocks } from './helpers/authMock'
 
 test.use({ viewport: { width: 390, height: 844 } })
 
+test('the landing page and sign-in form follow changes from another tab', async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.goto('/')
+  const heading = page.getByRole('heading', { level: 1 })
+  await expect(heading).toBeVisible()
+  const lightInk = await heading.evaluate(element => getComputedStyle(element).color)
+  const lightPaper = await page.locator('footer').evaluate(element => getComputedStyle(element).backgroundColor)
+  const other = await context.newPage()
+  await other.goto('/terms-and-conditions')
+  await other.evaluate(() => localStorage.setItem('theme', 'dark'))
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  await expect(heading).not.toHaveCSS('color', lightInk)
+  await expect(page.locator('footer')).not.toHaveCSS('background-color', lightPaper)
+  await page.getByRole('main').getByRole('link', { name: 'Sign in', exact: true }).click()
+  const email = page.getByLabel('Email address')
+  await expect(email).toHaveCSS('color-scheme', 'dark')
+  await email.fill('sample@example.com')
+  await other.evaluate(() => localStorage.removeItem('theme'))
+  await expect(email).toHaveCSS('color-scheme', 'light')
+  await expect(email).toHaveValue('sample@example.com')
+  await expect(page.locator('meta[name="theme-color"][media="all"]')).toHaveAttribute('content', '#c94466')
+  await other.close()
+})
+
 test('Terms keeps every section reachable from the compact index and by deep link', async ({ page }) => {
   await page.goto('/terms-and-conditions')
   const index = page.getByRole('navigation', { name: 'Terms sections' })

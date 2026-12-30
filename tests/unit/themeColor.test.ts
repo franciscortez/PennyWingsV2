@@ -24,7 +24,7 @@ describe('browser theme colors', () => {
     expect(document.querySelector('meta[data-theme="dark"]')).toHaveAttribute('media', 'not all')
   })
 
-  it('can display public light chrome without overwriting the saved app preference', () => {
+  it('updates browser chrome without overwriting the saved preference', () => {
     installMetas()
     saveTheme('dark')
     applyTheme('dark')

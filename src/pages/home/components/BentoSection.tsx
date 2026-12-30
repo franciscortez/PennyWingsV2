@@ -20,11 +20,11 @@ export function BentoSection() {
         <Reveal className="max-w-3xl">
           <h2
             id="features-title"
-            className="text-4xl font-semibold leading-[1.08] tracking-tighter text-slate-950 md:text-5xl"
+            className="text-4xl font-semibold leading-[1.08] tracking-tighter text-slate-950 dark:text-slate-50 md:text-5xl"
           >
             One ledger for every place your money lives.
           </h2>
-          <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-slate-600">
+          <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-slate-600 dark:text-slate-300">
             Log it once. PennyWings keeps your balances, budgets, goals and
             monthly reports in step with every entry.
           </p>

@@ -53,7 +53,7 @@ export function AppRoutes() {
 
   return (
     <AssistantProvider key={user?.id ?? 'anonymous'}>
-      <Suspense fallback={<PageLoader forceLight />}>
+      <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route
             path="/"

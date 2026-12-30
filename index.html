@@ -21,41 +21,19 @@
     <meta property="og:image" content="%VITE_SITE_URL%/pennywings-butterfly-transparent.png" />
     <script>
       ;(() => {
-        const setDocumentTheme = (theme) => {
-          document.documentElement.classList.toggle('dark', theme === 'dark')
-          document.documentElement.style.colorScheme = theme
-          document.querySelectorAll('meta[name="theme-color"][data-theme]').forEach((meta) => {
-            meta.setAttribute('media', meta.dataset.theme === theme ? 'all' : 'not all')
-          })
-        }
+        let saved
         try {
-          const publicPaths = new Set([
-            '/',
-            '/forgot-password',
-            '/login',
-            '/register',
-            '/reset-password',
-            '/signup',
-            '/terms-and-conditions',
-          ])
-          const isPublicPath = publicPaths.has(window.location.pathname)
-          const savedTheme = localStorage.getItem('theme')
-          const prefersDark = window.matchMedia(
-            '(prefers-color-scheme: dark)',
-          ).matches
-          const theme =
-            isPublicPath
-              ? 'light'
-              : savedTheme === 'light' || savedTheme === 'dark'
-              ? savedTheme
-              : prefersDark
-                ? 'dark'
-                : 'light'
-
-          setDocumentTheme(theme)
+          saved = localStorage.getItem('theme')
         } catch {
-          setDocumentTheme('light')
+          saved = null
         }
+        const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        const theme = dark ? 'dark' : 'light'
+        document.documentElement.classList.toggle('dark', dark)
+        document.documentElement.style.colorScheme = theme
+        document.querySelectorAll('meta[name="theme-color"][data-theme]').forEach((meta) => {
+          meta.media = meta.dataset.theme === theme ? 'all' : 'not all'
+        })
       })()
     </script>
     <style>

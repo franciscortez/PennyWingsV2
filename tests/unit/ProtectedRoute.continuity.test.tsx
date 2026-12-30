@@ -2,14 +2,12 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, expect, it, vi } from 'vitest'
-import type { ReactNode } from 'react'
 import ProtectedRoute from '@/app/guards/ProtectedRoute'
 import PublicRoute from '@/app/guards/PublicRoute'
 import { allowReturnCapture, clearNavigationMemory, markSignedOut, readReturnTarget, rememberReturnTarget, savePosition, syncNavigationOwner, tabDestination } from '@/shared/config/navigation-state'
 
 const auth = vi.hoisted(() => ({ loading: false, user: null as { id: string } | null }))
 vi.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => auth }))
-vi.mock('@/shared/ui/ThemeProvider', () => ({ ThemeProvider: ({ children }: { children: ReactNode }) => children }))
 vi.mock('@/shared/ui', () => ({ PageLoader: () => <p>Loading</p> }))
 
 function LocationView() {

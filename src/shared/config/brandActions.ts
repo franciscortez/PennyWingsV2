@@ -10,6 +10,17 @@ export const primaryAction =
 export const secondaryAction =
   'inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-pink-200 bg-white px-6 font-semibold text-pink-900 transition-[background-color,border-color,transform] duration-200 hover:border-pink-300 hover:bg-pink-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-800'
 
+export const segmentedGroup =
+  'flex flex-wrap gap-y-2 rounded-[1.375rem] bg-pink-50 p-1 dark:bg-slate-800'
+
+export const segmentedOption = [
+  'h-9 rounded-full text-sm font-semibold transition-colors text-slate-600 dark:text-slate-300',
+  'aria-[pressed=false]:hover:text-pink-900 dark:aria-[pressed=false]:hover:text-pink-200',
+  'aria-pressed:bg-pink-800 aria-pressed:text-white dark:aria-pressed:bg-pink-300 dark:aria-pressed:text-slate-950',
+  'forced-colors:aria-pressed:underline forced-colors:decoration-2 forced-colors:underline-offset-4',
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-800 dark:focus-visible:outline-pink-300',
+].join(' ')
+
 // Disabled treatment for action buttons inside forms. Kept separate so the
 // landing's links never carry form-only state styles.
 export const actionDisabled =

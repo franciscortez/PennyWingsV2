@@ -28,35 +28,35 @@ export function IntegritySection() {
     <section
       id={sectionIds.security}
       aria-labelledby="security-title"
-      className="scroll-mt-20 bg-white px-4 py-24 sm:px-6 lg:px-8 lg:py-32"
+      className="scroll-mt-20 bg-white dark:bg-slate-900 px-4 py-24 sm:px-6 lg:px-8 lg:py-32"
     >
       <div className="mx-auto max-w-7xl">
         <Reveal className="max-w-4xl">
           <h2
             id="security-title"
-            className="text-4xl font-semibold leading-[1.08] tracking-tighter text-slate-950 md:text-5xl lg:text-6xl"
+            className="text-4xl font-semibold leading-[1.08] tracking-tighter text-slate-950 dark:text-slate-50 md:text-5xl lg:text-6xl"
           >
-            Built so the numbers <em className="font-semibold text-pink-700">stay true.</em>
+            Built so the numbers <em className="font-semibold text-pink-700 dark:text-pink-400">stay true.</em>
           </h2>
         </Reveal>
 
-        <ol className="mt-16 border-b border-pink-100">
+        <ol className="mt-16 border-b border-pink-100 dark:border-slate-700">
           {guarantees.map((guarantee, index) => (
-            <li key={guarantee.title} className="border-t border-pink-100">
+            <li key={guarantee.title} className="border-t border-pink-100 dark:border-slate-700">
               <Reveal
                 delay={index * 0.04}
                 className="grid grid-cols-1 gap-3 py-8 md:grid-cols-12 md:gap-8 lg:py-10"
               >
                 <span
-                  className="font-geist-mono text-sm font-medium text-pink-900 md:col-span-1 md:pt-1.5"
+                  className="font-geist-mono text-sm font-medium text-pink-900 dark:text-pink-300 md:col-span-1 md:pt-1.5"
                   aria-hidden="true"
                 >
                   0{index + 1}
                 </span>
-                <h3 className="text-2xl font-semibold tracking-tight text-slate-950 md:col-span-5">
+                <h3 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-slate-50 md:col-span-5">
                   {guarantee.title}
                 </h3>
-                <p className="max-w-[60ch] text-[17px] leading-relaxed text-slate-600 md:col-span-6">
+                <p className="max-w-[60ch] text-[17px] leading-relaxed text-slate-600 dark:text-slate-300 md:col-span-6">
                   {guarantee.body}
                 </p>
               </Reveal>

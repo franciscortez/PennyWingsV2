@@ -134,4 +134,112 @@ describe('alert scroll lock and overlay integration', () => {
       nativeDialog.remove()
     }
   })
+
+  it('keeps sign-out confirmation active when a background error toast fires during pending sign-out, cleans up, and shows deferred toast on cancel', async () => {
+    let resolveSignOut!: (value: boolean) => void
+    const onConfirm = vi.fn(() => new Promise<boolean>((resolve) => {
+      resolveSignOut = resolve
+    }))
+    const duplicateConfirm = vi.fn(async () => true)
+
+    const confirmPromise = alerts.confirmLogout(onConfirm)
+    expect(getScrollLockOwnerCount()).toBe(1)
+    expect(getOverlayCount()).toBe(1)
+
+    Swal.clickConfirm()
+    await waitFor(() => {
+      expect(onConfirm).toHaveBeenCalledTimes(1)
+      expect(Swal.isLoading()).toBe(true)
+    })
+
+    alerts.error('Failed to load accounts')
+
+    try {
+      expect(Swal.isLoading()).toBe(true)
+      expect(document.querySelector('.sign-out-confirmation')).not.toBeNull()
+      expect(document.querySelector('.swal2-toast')).toBeNull()
+
+      await expect(alerts.confirmLogout(duplicateConfirm)).resolves.toBe(false)
+      expect(duplicateConfirm).not.toHaveBeenCalled()
+      expect(Swal.isLoading()).toBe(true)
+    } finally {
+      resolveSignOut(false)
+    }
+
+    await waitFor(() => {
+      expect(Swal.isLoading()).toBe(false)
+      expect(Swal.getValidationMessage()?.textContent).toBe('Couldn’t sign out. Try again.')
+    })
+    expect(document.activeElement).toBe(Swal.getCancelButton())
+    expect(document.querySelector('.swal2-toast')).toBeNull()
+
+    Swal.clickCancel()
+    await expect(confirmPromise).resolves.toBe(false)
+    expect(getScrollLockOwnerCount()).toBe(0)
+    expect(getOverlayCount()).toBe(0)
+    expect(document.body.style.position).toBe('')
+
+    await waitFor(() => {
+      expect(document.querySelector('.swal2-toast')).not.toBeNull()
+      expect(Swal.getTitle()?.innerText).toBe('Failed to load accounts')
+    })
+  })
+
+  it('discards deferred background toast when sign-out succeeds on retry and releases overlay and scroll lock', async () => {
+    let attempt = 0
+    let resolveFirst!: (value: boolean) => void
+    const onConfirm = vi.fn(() => {
+      attempt += 1
+      if (attempt === 1) {
+        return new Promise<boolean>((resolve) => {
+          resolveFirst = resolve
+        })
+      }
+      return Promise.resolve(true)
+    })
+
+    const confirmPromise = alerts.confirmLogout(onConfirm)
+    Swal.clickConfirm()
+    await waitFor(() => {
+      expect(onConfirm).toHaveBeenCalledTimes(1)
+    })
+
+    alerts.error('Background query failed')
+    resolveFirst(false)
+
+    await waitFor(() => {
+      expect(Swal.getValidationMessage()?.textContent).toBe('Couldn’t sign out. Try again.')
+      expect(document.activeElement).toBe(Swal.getCancelButton())
+    })
+
+    Swal.clickConfirm()
+    await expect(confirmPromise).resolves.toBe(true)
+    expect(onConfirm).toHaveBeenCalledTimes(2)
+    expect(getScrollLockOwnerCount()).toBe(0)
+    expect(getOverlayCount()).toBe(0)
+    expect(document.body.style.position).toBe('')
+
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(document.querySelector('.swal2-toast')).toBeNull()
+  })
+
+  it('focuses Cancel immediately after a failed sign-out confirmation even when popup held focus', async () => {
+    const onConfirm = vi.fn(async () => false)
+    const confirmPromise = alerts.confirmLogout(onConfirm)
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(Swal.getCancelButton())
+    })
+    Swal.getPopup()?.focus()
+    expect(document.activeElement).toBe(Swal.getPopup())
+    Swal.clickConfirm()
+
+    await waitFor(() => {
+      expect(Swal.getValidationMessage()?.textContent).toBe('Couldn’t sign out. Try again.')
+    })
+    expect(document.activeElement).toBe(Swal.getCancelButton())
+
+    Swal.clickCancel()
+    await expect(confirmPromise).resolves.toBe(false)
+  })
 })

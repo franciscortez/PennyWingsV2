@@ -6,6 +6,44 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
 
+for (const storage of ['saved Dark', 'blocked storage on a dark device']) {
+  test(`login starts dark with ${storage} before the application loads`, async ({ page }) => {
+    if (storage === 'saved Dark') {
+      await page.emulateMedia({ colorScheme: 'light' })
+      await page.addInitScript(() => localStorage.setItem('theme', 'dark'))
+    } else {
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+        get() { throw new DOMException('Storage blocked', 'SecurityError') },
+      }))
+    }
+
+    let resume!: () => void
+    const paused = new Promise<void>(resolve => { resume = resolve })
+    await page.route('**/src/main.tsx*', async route => {
+      await paused
+      await route.continue()
+    }, { times: 1 })
+    await page.goto('/login', { waitUntil: 'commit' })
+    const root = page.locator('html')
+    const chrome = page.locator('meta[name="theme-color"][media="all"]')
+    try {
+      const loader = page.getByRole('main', { name: 'Loading PennyWings' })
+      await expect(loader).toBeVisible()
+      await expect(loader).toHaveCSS('background-color', 'rgb(2, 6, 23)')
+      await expect(root).toHaveCSS('color-scheme', 'dark')
+      await expect(chrome).toHaveAttribute('content', '#020617')
+    } finally {
+      resume()
+    }
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+    await expect(root).toHaveClass(/dark/)
+    await expect(root).toHaveCSS('color-scheme', 'dark')
+    await expect(page.getByLabel('Email address')).toHaveCSS('color-scheme', 'dark')
+    await expect(chrome).toHaveAttribute('content', '#020617')
+  })
+}
+
 test('auth screens reflow at double text size and honor the saved theme without changing it', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'))
   await page.emulateMedia({ colorScheme: 'light' })

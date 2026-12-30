@@ -50,7 +50,8 @@
   gap: 10px;
 }
 
-.mobile-alert-confirm .swal2-actions button.swal2-styled {
+.mobile-alert-confirm .swal2-actions button.swal2-styled,
+.sign-out-confirmation .swal2-loader {
   flex: 1 1 7.5rem;
   min-width: 0;
   min-height: 48px;
@@ -71,14 +72,60 @@
   background-color: var(--alert-secondary);
 }
 
-.mobile-alert-confirm .swal2-actions button.swal2-confirm {
+.mobile-alert-confirm .swal2-actions button.swal2-confirm,
+.sign-out-confirmation .swal2-loader {
   flex-grow: 1.4;
 }
+
+.sign-out-confirmation {
+  --sign-out-surface: var(--color-white);
+  --sign-out-ink: var(--color-slate-900);
+  --swal2-action-button-active: black 20%;
+  --swal2-validation-message-background: var(--alert-secondary);
+  --swal2-validation-message-color: var(--alert-muted);
+  scroll-padding-block: 8px;
+}
+
+.dark .sign-out-confirmation {
+  --sign-out-surface: var(--color-slate-900);
+  --sign-out-ink: var(--color-slate-200);
+}
+
+.sign-out-confirmation .swal2-loader {
+  width: auto;
+  height: auto;
+  border: 0;
+  animation: none;
+  background-color: var(--color-red-700);
+  color: var(--color-white);
+}
+
+.sign-out-confirmation .swal2-actions button.swal2-cancel:disabled {
+  opacity: 1;
+  background-color: transparent;
+  cursor: wait;
+}
+
+.sign-out-confirmation .swal2-validation-message {
+  margin-top: 8px;
+  padding: 6px 20px;
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.sign-out-confirmation .swal2-validation-message::before { background: var(--color-red-700); }
 
 .mobile-alert-confirm .swal2-actions button:focus-visible,
 .mobile-alert-toast .swal2-toast button.swal2-close:focus-visible {
   outline: 2px solid var(--alert-focus);
   outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .sign-out-confirmation { border: 1px solid CanvasText; }
+  .sign-out-confirmation .swal2-actions button.swal2-styled { border: 1px solid ButtonText; }
+  .sign-out-confirmation .swal2-actions button:focus-visible { outline-color: Highlight; }
 }
 
 .mobile-alert-toast .swal2-toast {

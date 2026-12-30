@@ -60,6 +60,68 @@ async function contrast(locator: Locator) {
   })
 }
 
+for (const theme of ['light', 'dark'] as const) {
+  test(`Sign out has a readable red tint in More and both sidebar sizes in ${theme} mode`, async ({ page }) => {
+    await setupAuthenticatedMocks(page)
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 375, height: 667 })
+    await page.goto('/more')
+    const hasHover = await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)
+    const expectRed = ([red, green, blue]: number[]) => {
+      expect(red).toBeGreaterThan(Math.max(green, blue) + 12)
+      expect(Math.abs(green - blue)).toBeLessThan((red - green) / 4)
+    }
+    const checkTrigger = async (button: Locator) => {
+      await expect(button).toBeVisible()
+      await expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+      const { background, foreground, text } = await contrast(button)
+      expectRed(background)
+      expectRed(foreground)
+      expect(text).toBeGreaterThanOrEqual(4.5)
+      expect((await contrast(button.locator('svg'))).foreground).toEqual(foreground)
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+      if (hasHover) {
+        await button.hover()
+        const hover = await contrast(button)
+        expect(hover.background).not.toEqual(background)
+        expectRed(hover.background)
+        expect(hover.text).toBeGreaterThanOrEqual(4.5)
+        await page.mouse.down()
+        const pressed = await contrast(button)
+        await page.mouse.move(0, 0)
+        await page.mouse.up()
+        expect(pressed.background).not.toEqual(hover.background)
+        expectRed(pressed.background)
+        expect(pressed.text).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+    await checkTrigger(page.getByRole('main').getByRole('button', { name: 'Sign out' }))
+    await page.setViewportSize({ width: 1280, height: 800 })
+    const sidebar = page.getByRole('complementary', { name: 'Desktop sidebar' })
+    const signOut = sidebar.getByRole('button', { name: 'Sign out' })
+    await checkTrigger(signOut)
+    await sidebar.getByRole('button', { name: 'Expand sidebar' }).click()
+    await checkTrigger(signOut)
+    await signOut.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+    await expect(dialog).toHaveAccessibleDescription('You’ll need to sign in again to access your accounts on this device.')
+    const cancel = dialog.getByRole('button', { name: 'Cancel' })
+    await expect(cancel).toBeFocused()
+    const confirm = dialog.getByRole('button', { name: 'Sign out' })
+    const action = await contrast(confirm)
+    expectRed(action.background)
+    expect(action.text).toBeGreaterThanOrEqual(4.5)
+    expect((await contrast(cancel)).text).toBeGreaterThanOrEqual(4.5)
+    const nextTheme = theme === 'light' ? 'dark' : 'light'
+    await page.emulateMedia({ colorScheme: nextTheme })
+    await expect(page.locator('html')).toHaveCSS('color-scheme', nextTheme)
+    expect((await contrast(dialog.getByText(/You’ll need to sign in again/))).text).toBeGreaterThanOrEqual(4.5)
+    await expect(cancel).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(signOut).toBeFocused()
+  })
+}
+
 test.describe('Desktop sidebar', () => {
   test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' })
 
@@ -185,6 +247,93 @@ test.describe('Desktop sidebar', () => {
     await expect(page).toHaveURL(/\/dashboard$/)
   })
 
+  test('preserves sign-out confirmation through a delayed background error toast, focuses Cancel on failure, and retries cleanly', async ({ page }) => {
+    let bankCardRequests = 0
+    let releaseBackgroundError!: () => void
+    const holdBackgroundError = new Promise<void>((resolve) => {
+      releaseBackgroundError = resolve
+    })
+    await page.route('**/rest/v1/bank_cards*', async (route) => {
+      bankCardRequests += 1
+      if (bankCardRequests === 2) {
+        await holdBackgroundError
+      }
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Fixture background load failed' }),
+      })
+    })
+
+    let logoutRequests = 0
+    let releaseFirstLogout!: () => void
+    const holdFirstLogout = new Promise<void>((resolve) => {
+      releaseFirstLogout = resolve
+    })
+    const scopes: (string | null)[] = []
+    await page.route('**/auth/v1/logout*', async (route) => {
+      logoutRequests += 1
+      scopes.push(new URL(route.request().url()).searchParams.get('scope'))
+      if (logoutRequests === 1) {
+        await holdFirstLogout
+        await route.fulfill({ status: 400, json: { message: 'Fixture rejection' } })
+        return
+      }
+      await route.fulfill({ status: 204 })
+    })
+
+    await page.reload()
+    const sidebar = page.getByRole('complementary', { name: 'Desktop sidebar' })
+    const signOut = sidebar.getByRole('button', { name: 'Sign out' })
+    await expect(signOut).toBeVisible()
+    await expect.poll(() => bankCardRequests).toBe(2)
+
+    await signOut.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+    const cancel = dialog.getByRole('button', { name: 'Cancel' })
+    const confirm = dialog.getByRole('button', { name: 'Sign out' })
+    await expect(cancel).toBeFocused()
+
+    await confirm.click()
+    try {
+      await expect.poll(() => logoutRequests).toBe(1)
+      await expect(dialog).toHaveAttribute('aria-busy', 'true')
+      await expect(dialog.getByText('Signing out…')).toBeVisible()
+
+      releaseBackgroundError()
+      await expect(page.locator('.dash-failure')).toContainText('Your balances are unavailable')
+
+      await expect(dialog).toBeVisible()
+      await expect(dialog).toHaveAttribute('aria-busy', 'true')
+      await expect(page.locator('.swal2-toast')).toHaveCount(0)
+    } finally {
+      releaseBackgroundError()
+      releaseFirstLogout()
+    }
+
+    await expect(dialog.getByText('Couldn’t sign out. Try again.')).toBeVisible()
+    await expect(cancel).toBeFocused()
+    await expect(page.locator('.swal2-toast')).toHaveCount(0)
+    expect(logoutRequests).toBe(1)
+
+    await cancel.click()
+    await expect(dialog).toHaveCount(0)
+    await expect(signOut).toBeFocused()
+    await expect(page.locator('.swal2-toast')).toContainText('Something went wrong.')
+    expect(await page.evaluate(() => document.body.style.position)).not.toBe('fixed')
+    expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden')
+
+    await signOut.click()
+    await expect(cancel).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(confirm).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/login$/)
+    expect(scopes).toEqual(['global', 'global'])
+    expect(await page.evaluate(() => document.body.style.position)).not.toBe('fixed')
+    expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden')
+  })
+
   for (const theme of ['light', 'dark'] as const) {
     test(`${theme} states pass contrast and match the brand`, async ({ page }, testInfo) => {
       // Both sizes exercise every control in four states, including real transitions.
@@ -282,12 +431,10 @@ test.describe('Desktop sidebar', () => {
     await page.setViewportSize({ width: 768, height: 320 })
     const signOut = sidebar.getByRole('button', { name: 'Sign out' })
     await signOut.focus()
-    const bounds = await signOut.boundingBox()
-    expect(bounds!.y).toBeGreaterThanOrEqual(0)
-    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(320)
-    await sidebar.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).focus()
-    const dashboardBounds = await sidebar.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).boundingBox()
-    expect(dashboardBounds!.y).toBeGreaterThanOrEqual(0)
+    await expect(signOut).toBeInViewport({ ratio: 1 })
+    const dashboard = sidebar.getByRole('navigation').getByRole('link', { name: 'Dashboard' })
+    await dashboard.focus()
+    await expect(dashboard).toBeInViewport({ ratio: 1 })
 
     await page.route('**/rest/v1/profiles*', (route) => route.fulfill({
       status: 200, contentType: 'application/json',

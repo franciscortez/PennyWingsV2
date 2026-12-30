@@ -203,6 +203,53 @@ test.describe('Mobile bottom navigation', () => {
     expect(requests).toBe(1)
   })
 
+  test('retries a rejected global sign-out in the same confirmation', async ({ page }) => {
+    const scopes: (string | null)[] = []
+    await page.route('**/auth/v1/logout*', route => {
+      scopes.push(new URL(route.request().url()).searchParams.get('scope'))
+      return scopes.length === 1
+        ? route.fulfill({ status: 400, json: { message: 'Fixture rejection' } })
+        : route.fulfill({ status: 204 })
+    })
+    await page.goto('/more')
+    await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+    const confirm = dialog.getByRole('button', { name: 'Sign out' })
+    await confirm.click()
+    await expect(dialog.getByText('Couldn’t sign out. Try again.')).toBeVisible()
+    await expect(page).toHaveURL(/\/more$/)
+    await confirm.click()
+    await expect(page).toHaveURL(/\/login$/)
+    expect(scopes).toEqual(['global', 'global'])
+  })
+
+  test('focuses Cancel before Tab after a rejected sign-out and allows keyboard retry', async ({ page }) => {
+    const scopes: (string | null)[] = []
+    await page.route('**/auth/v1/logout*', route => {
+      scopes.push(new URL(route.request().url()).searchParams.get('scope'))
+      return scopes.length === 1
+        ? route.fulfill({ status: 400, json: { message: 'Fixture rejection' } })
+        : route.fulfill({ status: 204 })
+    })
+    await page.goto('/more')
+    await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Sign out?' })
+    const cancel = dialog.getByRole('button', { name: 'Cancel' })
+    const confirm = dialog.getByRole('button', { name: 'Sign out' })
+    await expect(cancel).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(confirm).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByText('Couldn’t sign out. Try again.')).toBeVisible()
+    await expect(cancel).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(confirm).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/login$/)
+    expect(scopes).toEqual(['global', 'global'])
+    expect(await page.evaluate(() => document.body.style.position)).not.toBe('fixed')
+  })
+
   test('a failed sign-out keeps retry and cancel available at double text size', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.route('**/auth/v1/logout*', route => route.fulfill({ status: 400, json: { message: 'Fixture rejection' } }))

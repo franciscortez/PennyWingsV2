@@ -4,7 +4,10 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { BellRing, CheckCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 
+import { useAccountsQuery } from '@/features/accounts'
 import { useAuth } from '@/features/auth'
+import { sourceShortfall } from '@/features/recurring/model'
+import { useResumeRefetch } from '@/shared/hooks/useResumeRefetch'
 import type { ReminderAction } from '@/features/notifications/model'
 import { paymentPath } from '@/shared/config/payments'
 import { useConnectionFeedback } from '@/shared/hooks/useConnectionFeedback'
@@ -53,7 +56,16 @@ function snoozeText(entry: ReminderEntry) {
 
 export default function Notifications() {
   const { user } = useAuth()
-  const { error, ready, refreshing, retry, today, update, views } = useNotifications(user?.id ?? '')
+  const { error, ready, refreshing, retry, today, update, views, schedules } = useNotifications(user?.id ?? '')
+  const sources = new Map(schedules?.filter(plan => plan.walletId || plan.cardId).map(plan => [
+    plan.id, plan.cardId ? 'card:' + plan.cardId : 'wallet:' + plan.walletId,
+  ]))
+  const accounts = useAccountsQuery(user?.id, sources.size > 0)
+  useResumeRefetch(accounts.refetch, Boolean(user && sources.size))
+  const balances = new Map(accounts.data?.accounts.filter(account =>
+    account.userId === user?.id && account.accessRole === 'owner' && account.isActive &&
+    account.status === 'active' && !account.isHidden && account.kind !== 'lent',
+  ).map(account => [(account.kind === 'card' ? 'card:' : 'wallet:') + account.id, account]))
   const feedback = useConnectionFeedback()
   const unavailable = useUnavailableOfflineData(ready)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -105,6 +117,9 @@ export default function Notifications() {
     const [first] = entry.reminders
     const { name, reminders } = entry
     const grouped = reminders.length > 1
+    const key = first.scheduleId && sources.get(first.scheduleId)
+    const shortfall = key && !offline && !accounts.isError && view !== 'archived'
+      ? sourceShortfall(balances.get(key), entry.amount) : null
     const titleId = `notice-${first.kind}-${first.id}`
     const openReminder = () => {
       if (!entry.read && !offline) update.mutate({ action: 'read', items: reminders })
@@ -121,6 +136,7 @@ export default function Notifications() {
             <p data-tone={entry.urgency}>
               {grouped ? `${reminders.length} overdue payments · oldest ${formatDate(first.dueDate)}` : dueText(first)}
             </p>
+            {shortfall && <p className="schedule-shortfall">{shortfall}</p>}
             {view === 'archived' && <p>{snoozeText(entry)}</p>}
           </div>
           <strong className="notice-amount">

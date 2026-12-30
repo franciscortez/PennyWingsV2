@@ -713,6 +713,10 @@ export type Database = {
         Returns: Json
       }
       delete_transaction: { Args: { p_id: string }; Returns: undefined }
+      delete_user_data_checked: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_account_owner: {
         Args: { p_resource_id: string; p_resource_type: string }
         Returns: string

@@ -69,8 +69,8 @@ test('secondary routes live in More and the active action is distinct from a pag
   await page.goto('/dashboard')
   const more = page.getByRole('link', { name: 'More', exact: true })
   await more.click()
-  await page.locator('.more-page').getByRole('link', { name: 'Debts', exact: true }).click()
-  await expect(page).toHaveURL(/\/debts$/)
+  await page.locator('.more-page').getByRole('link', { name: /^Payments/ }).click()
+  await expect(page).toHaveURL(/\/payments$/)
   await expect(more).toHaveAttribute('data-selected', 'true')
   await expect(more).toHaveAttribute('aria-current', 'location')
   await expect(more).not.toHaveAttribute('aria-expanded')
@@ -166,6 +166,10 @@ test('tab return and browser Back restore scroll; reselecting a tab returns to i
   await nav.getByRole('link', { name: 'Accounts', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'My Accounts', exact: true })).toBeVisible()
   await expect(page.getByLabel('Loading accounts')).toHaveCount(0)
+  await page.locator('.route-enter').evaluate(async node => {
+    await document.fonts.ready
+    await Promise.all(node.getAnimations().map(animation => animation.finished))
+  })
   const accountsOffset = await page.evaluate(() => Math.min(700, document.documentElement.scrollHeight - innerHeight))
   expect(accountsOffset).toBeGreaterThan(450)
   await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), accountsOffset)

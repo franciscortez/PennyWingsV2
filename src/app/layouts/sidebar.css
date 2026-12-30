@@ -119,8 +119,8 @@
 }
 
 .desktop-sidebar .rail-link { position: relative; }
-.rail-link .notification-badge { margin-inline-start: auto; }
-.desktop-sidebar[data-expanded="false"] .notification-badge {
+.rail-link :is(.notification-badge, .notification-check) { margin-inline-start: auto; }
+.desktop-sidebar[data-expanded="false"] :is(.notification-badge, .notification-check) {
   position: absolute;
   inset-block-start: 4px;
   inset-inline-end: 8px;

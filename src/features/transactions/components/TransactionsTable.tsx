@@ -12,6 +12,7 @@ import { AppButton, figure, textMuted } from '@/shared/ui'
 import { FormattedFigure } from '@/shared/ui/FormattedFigure'
 import { TransactionsLoadingRows } from '@/features/transactions/components/TransactionsSkeleton'
 import { useDebouncedInput } from '@/shared/hooks/useDebouncedInput'
+import { paymentPath } from '@/shared/config/payments'
 import { formatDate } from '@/shared/lib/date'
 import type { Transaction, TransactionFilterType } from '@/features/transactions/model/transactions.types'
 import { TransactionDetails } from './TransactionDetails'
@@ -239,8 +240,7 @@ function TransactionType({ transaction }: { transaction: Transaction }) {
 function TransactionActions({ canManage, deleting, transaction, onEdit, onDelete }: TransactionItemProps) {
   if (!canManage) return <span className={`text-xs ${textMuted}`}>View only</span>
   if (transaction.debt_payment_id) {
-    const params = new URLSearchParams({ repayment: transaction.debt_payment_id })
-    return <Link to={`/debts?${params}`} className="activity-debts">Manage in Debts</Link>
+    return <Link to={paymentPath('debts', { repayment: transaction.debt_payment_id })} className="activity-debts">Manage in Debts</Link>
   }
 
   const label = getTransactionLabel(transaction)

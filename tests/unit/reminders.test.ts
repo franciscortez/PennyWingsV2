@@ -5,26 +5,9 @@ import { applyReminderAction } from '@/features/notifications/model'
 import type { RecurringSchedule } from '@/features/recurring/model'
 import { badgeText, unreadLabel } from '@/shared/lib/notificationCount'
 import { deriveReminders, reminderPath, snoozeOptions, splitReminders } from '@/workflows/notifications/reminders'
+import { debt, plan } from '../helpers/paymentRecords'
 
 const today = '2027-01-15'
-
-function plan(id: string, dues: string[], values: Partial<RecurringSchedule> = {}): RecurringSchedule {
-  return {
-    id, name: id, amount: 549, categoryId: 'bills', debtId: null, debt: null, startDate: dues[0], intervalUnit: 'month',
-    intervalCount: 1, endDate: null, installmentCount: null, cardId: null, walletId: null, note: null, reminderDays: 3,
-    status: 'active', pausedOn: null, version: 1, payments: [],
-    occurrences: dues.map((dueDate, index) => ({
-      id: `${id}-${index + 1}`, scheduleId: id, sequence: index + 1, dueDate, scheduledDate: dueDate, amount: 549,
-      paidAmount: 0, note: null, status: 'open', isOverridden: false, skipReason: null, reopenedCount: 0,
-    })),
-    ...values,
-  }
-}
-
-const debt = (values: Partial<Debt> = {}): Debt => ({
-  id: 'debt', userId: 'owner', providerName: 'Atome', debtType: 'bnpl', originalAmount: 3000, outstandingAmount: 1200,
-  reopenedCount: 0, dueDate: '2027-01-17', note: null, status: 'outstanding', paidAt: null, createdAt: '', updatedAt: '', ...values,
-})
 
 const derive = (plans: RecurringSchedule[], debts: Debt[] = [], states: Parameters<typeof deriveReminders>[2] = [], date = today) =>
   deriveReminders(plans, debts, states, date)
@@ -94,8 +77,8 @@ describe('payment reminders', () => {
 
   it('links to the exact payment and caps only the visible badge', () => {
     const [occurrence, standalone] = derive([plan('bill', ['2027-01-15'])], [debt()])
-    expect(reminderPath(occurrence)).toBe('/recurring?payment=bill-1&from=notifications')
-    expect(reminderPath(standalone)).toBe('/debts?pay=debt&from=notifications')
+    expect(reminderPath(occurrence)).toBe('/payments?payment=bill-1&from=notifications&view=recurring')
+    expect(reminderPath(standalone)).toBe('/payments?pay=debt&from=notifications&view=debts')
     expect([badgeText(99), badgeText(128)]).toEqual(['99', '99+'])
     expect(unreadLabel(1000)).toBe('Notifications, 1,000 unread')
   })

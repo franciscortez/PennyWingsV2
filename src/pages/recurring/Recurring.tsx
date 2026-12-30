@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
 import { CalendarSync, ListChecks, Plus } from 'lucide-react'
-import { useNavigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '@/features/auth'
 import {
@@ -18,6 +17,7 @@ import {
   cadenceLabel,
   formatCentavos,
   openObligations,
+  plannedDebtIds,
   reminderLabel,
   scheduleState,
   summarizeRecurring,
@@ -27,6 +27,7 @@ import {
   type RecurringSchedule,
 } from '@/features/recurring/model'
 import { useFinancialDate } from '@/shared/hooks/useFinancialDate'
+import { usePaymentRequest } from '@/shared/hooks/usePaymentRequest'
 import { useUnavailableOfflineData } from '@/shared/hooks/useUnavailableOfflineData'
 import { alerts } from '@/shared/lib/alert'
 import { reportCurrency } from '@/shared/lib/currency'
@@ -63,14 +64,13 @@ export default function Recurring() {
   const { user } = useAuth()
   const userId = user?.id ?? ''
   const today = useFinancialDate()
-  const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const { searchParams, fromNotifications, createRequested, closeRequest } = usePaymentRequest()
   const requestedPayment = searchParams.get('payment')
-  const fromNotifications = searchParams.get('from') === 'notifications'
   const schedules = useRecurringSchedules(userId)
   const actions = useRecurringActions(userId)
   const options = useRecurringOptions(userId, Boolean(userId))
   const [panel, setPanel] = useState<Panel | null>(null)
+  const [draftId] = useState(() => crypto.randomUUID())
   const opener = useRef<HTMLElement | null>(null)
 
   const hasLoadedData = schedules.data !== undefined
@@ -113,19 +113,15 @@ export default function Recurring() {
     ].filter(group => group.rows.length > 0)
   }, [summary.rows])
 
-  const plannedDebtIds = useMemo(
-    () => new Set(schedules.data?.flatMap(({ debtId, status }) =>
-      debtId && (status === 'active' || status === 'paused') ? [debtId] : []) ?? []),
-    [schedules.data],
-  )
-
   const findSchedule = (id: string) => schedules.data?.find(item => item.id === id)
   const requestedSchedule = requestedPayment
     ? schedules.data?.find(item => item.occurrences.some(({ id }) => id === requestedPayment))
     : undefined
-  const activePanel: Panel | null = panel ?? (requestedPayment && hasLoadedData
-    ? { kind: 'pay', scheduleId: requestedSchedule?.id ?? '', occurrenceId: requestedPayment }
-    : null)
+  const activePanel: Panel | null = panel ?? (createRequested
+    ? { kind: 'new', id: draftId }
+    : requestedPayment && hasLoadedData
+      ? { kind: 'pay', scheduleId: requestedSchedule?.id ?? '', occurrenceId: requestedPayment }
+      : null)
 
   const resolveSourceName = (schedule: RecurringSchedule) => {
     if (schedule.cardId) return sourceByKey.get(`card:${schedule.cardId}`)
@@ -147,15 +143,7 @@ export default function Recurring() {
       return
     }
     setPanel(null)
-    if (!requestedPayment) return
-    if (fromNotifications) {
-      void navigate('/notifications', { replace: true })
-      return
-    }
-    const params = new URLSearchParams(searchParams)
-    params.delete('payment')
-    params.delete('from')
-    setSearchParams(params, { replace: true })
+    if (requestedPayment || createRequested) closeRequest()
   }
 
   const finish = (message: string) => {
@@ -177,7 +165,7 @@ export default function Recurring() {
   }
 
   if (unavailable || offlineError) {
-    return <div className="wrap-anywhere"><OfflineDataState /></div>
+    return <OfflineDataState heading="h2" />
   }
 
   const overdueValue = formatCentavos(summary.overdue.centavos)
@@ -278,7 +266,7 @@ export default function Recurring() {
 
     if (activePanel.kind === 'new') {
       return (
-        <RecurringForm {...shared} draftId={activePanel.id} today={today} options={options} plannedDebtIds={plannedDebtIds}
+        <RecurringForm {...shared} draftId={activePanel.id} today={today} options={options} plannedDebtIds={plannedDebtIds(schedules.data ?? [])}
           onSave={async draft => {
             await actions.create.mutateAsync(draft)
             finish('Schedule saved.')
@@ -395,7 +383,7 @@ export default function Recurring() {
       }}
     >
       <header className="recurring-header">
-        <h1>Recurring payments</h1>
+        <h2>Recurring payments</h2>
         <button type="button" className="recurring-primary" onClick={openNewSchedule}>
           <Plus size={18} aria-hidden="true" />
           New schedule

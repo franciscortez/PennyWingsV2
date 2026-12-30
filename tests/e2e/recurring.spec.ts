@@ -9,8 +9,9 @@ test('protects a direct link and restores the recurring page after sign-in', asy
   await expect(page).toHaveURL(/\/login$/)
   await setupAuthenticatedMocks(page)
   await page.goto('/dashboard')
-  await expect(page).toHaveURL(/\/recurring$/)
-  await expect(page).toHaveTitle('Recurring payments — PennyWings')
+  await expect(page).toHaveURL('/payments?view=recurring')
+  await expect(page).toHaveTitle('Payments — PennyWings')
+  await expect(page.getByRole('radio', { name: 'Recurring' })).toBeChecked()
   await expect(page.getByRole('heading', { name: 'No schedules yet' })).toBeVisible()
 })
 
@@ -200,11 +201,12 @@ test('groups prolonged-absence overdue dates separately from upcoming totals and
   await offlinePage.evaluate(async () => {
     const modulePath = '/src/app/router/routePrefetch.ts'
     const { pageImporters } = await import(modulePath)
-    await pageImporters.recurring()
+    await pageImporters.payments()
   })
   await offlinePage.route('**/rest/v1/**', route => route.abort('internetdisconnected'))
   await context.setOffline(true)
-  await offlinePage.locator('.more-page').getByRole('link', { name: 'Recurring payments', exact: true }).click()
+  await offlinePage.locator('.more-page').getByRole('link', { name: /^Payments/ }).click()
+  await offlinePage.getByRole('radio', { name: 'Recurring' }).click()
   await expect(offlinePage.getByRole('heading', { name: 'Reconnect to load this page' })).toBeVisible()
   await context.setOffline(false)
   await offlinePage.close()

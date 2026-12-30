@@ -1,5 +1,5 @@
 import { Bell } from 'lucide-react'
-import { Link } from 'react-router'
+import { NavLink } from 'react-router'
 
 import { useAuth } from '@/features/auth'
 import { NotificationBadge } from '@/shared/ui/NotificationBadge'
@@ -9,12 +9,16 @@ import './notificationBell.css'
 
 export function NotificationBell() {
   const { user } = useAuth()
-  const { unreadCount } = useNotifications(user?.id ?? '')
+  const { allRead, unreadCount } = useNotifications(user?.id ?? '')
 
+  return <NotificationLink allRead={allRead} unreadCount={unreadCount} />
+}
+
+export function NotificationLink({ allRead, unreadCount }: { allRead: boolean, unreadCount: number }) {
   return (
-    <Link to="/notifications" tabIndex={0} className="notification-bell" aria-label={unreadLabel(unreadCount)}>
+    <NavLink to="/notifications" className="notification-bell" aria-label={unreadLabel(unreadCount, allRead)}>
       <Bell size={22} strokeWidth={1.8} aria-hidden="true" />
-      <NotificationBadge count={unreadCount} />
-    </Link>
+      <NotificationBadge count={unreadCount} allRead={allRead} />
+    </NavLink>
   )
 }

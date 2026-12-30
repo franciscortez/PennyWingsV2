@@ -15,16 +15,17 @@ async function openInbox(page: Page, count: number, name = 'Bill') {
     const cursor = params.get('id')?.slice(3) ?? ''
     return [...items].sort((a, b) => a.id < b.id ? -1 : 1).filter(item => item.id > cursor).slice(0, Number(params.get('limit') ?? 1000))
   }
-  const states: Record<string, unknown>[] = []
+  const states = new Map<string, { id: string } & Record<string, unknown>>()
   await page.route('**/rest/v1/debts*', route => route.fulfill({ json: [] }))
   await page.route('**/rest/v1/recurring_schedules*', route => route.fulfill({ json: paged(plans, route.request().url()) }))
   await page.route('**/rest/v1/recurring_occurrences*', route => route.fulfill({ json: paged(rows, route.request().url()) }))
-  await page.route('**/rest/v1/reminder_states*', route => route.fulfill({ json: states }))
+  await page.route('**/rest/v1/reminder_states*', route => route.fulfill({ json: paged([...states.values()], route.request().url()) }))
   await page.route('**/rest/v1/rpc/set_reminder_states_checked*', route => {
     const body = route.request().postDataJSON() as { p_action: string, p_items: { id: string, revision: string }[] }
     for (const item of body.p_items) {
-      states.push({
-        id: `state-${item.id}`, occurrence_id: item.id, debt_id: null, revision: item.revision, read_at: '2027-01-15',
+      states.set(item.id, {
+        id: `state-${item.id}`, occurrence_id: item.id, debt_id: null, revision: item.revision,
+        read_at: body.p_action === 'unread' ? null : '2027-01-15',
         dismissed_at: body.p_action === 'dismiss' ? '2027-01-15' : null, snoozed_until: null,
       })
     }
@@ -35,6 +36,100 @@ async function openInbox(page: Page, count: number, name = 'Bill') {
   return { rows }
 }
 
+test('keeps the mobile bell in the same place across signed-in pages and after scrolling', async ({ page }) => {
+  test.setTimeout(75000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openInbox(page, 1)
+  const bell = page.locator('.mobile-app-header').getByRole('link', { name: 'Notifications, 1 unread' })
+  const nav = page.getByRole('navigation', { name: 'Primary mobile navigation' })
+  const bar = page.locator('.mobile-app-header')
+  await expect(bell).toBeVisible()
+  const initial = await bell.boundingBox()
+  expect(initial!.width).toBeGreaterThanOrEqual(44)
+  expect(initial!.height).toBeGreaterThanOrEqual(44)
+  const element = await bar.elementHandle()
+  for (const name of ['Home (Dashboard)', 'Accounts', 'Activity', 'Reports', 'More']) {
+    await nav.getByRole('link', { name, exact: true }).click()
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(bell).toBeVisible()
+    await expect(page.locator('.notification-bell:visible')).toHaveCount(1)
+    expect(await element!.evaluate(node => node.isConnected)).toBe(true)
+  }
+  for (const path of ['payments', 'monitoring', 'profile', 'notifications']) {
+    await page.goto('/' + path)
+    await expect(bell).toHaveText('1')
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
+    const position = await bell.boundingBox()
+    expect(position!.x).toBeCloseTo(initial!.x, 0)
+    expect(position!.y).toBeCloseTo(initial!.y, 0)
+  }
+  await page.setViewportSize({ width: 320, height: 480 })
+  await page.goto('/payments')
+  await expect(page.getByRole('link', { name: /Record payment for Bill 1/ })).toBeVisible()
+  await expect(bell).toBeVisible()
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await expect.poll(async () => (await bell.boundingBox())!.y).toBeCloseTo(initial!.y, 0)
+  await bell.press('Enter')
+  await expect(page).toHaveURL('/notifications')
+  await expect(bell).toHaveAttribute('aria-current', 'page')
+  await expect(bell).toHaveText('1')
+})
+
+test('shows one unread, all read, unread again and an empty inbox without making a payment', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const writes: string[] = []
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (request.method() === 'POST' && path.startsWith('/rest/v1/rpc/') && !path.includes('sync_recurring_occurrences')) {
+      writes.push(path)
+    }
+  })
+  await openInbox(page, 2)
+  const bell = page.locator('.mobile-app-header .notification-bell')
+  await expect(bell).toHaveAccessibleName('Notifications, 2 unread')
+  await page.getByRole('button', { name: 'Mark Bill 1 as read' }).click()
+  await expect(bell).toHaveAccessibleName('Notifications, 1 unread')
+  await expect(bell).toHaveText('1')
+  await page.getByRole('button', { name: 'Mark all as read' }).click()
+  await expect(bell).toHaveAccessibleName('Notifications, all read')
+  await expect(bell.locator('.notification-badge')).toHaveCount(0)
+  await expect(bell.locator('.notification-check')).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(2)
+  await page.goto('/more')
+  await expect(bell).toHaveAccessibleName('Notifications, all read')
+  await expect(page.locator('.more-page').getByRole('link', { name: 'Notifications, all read' })).toBeVisible()
+  await bell.click()
+  await page.getByRole('button', { name: 'Mark Bill 2 as unread' }).click()
+  await expect(bell).toHaveText('1')
+  await expect(bell.locator('.notification-check')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Dismiss Bill 2' }).click()
+  await page.getByRole('button', { name: 'Dismiss Bill 1' }).click()
+  await expect(page.getByRole('heading', { name: 'You’re all caught up' })).toBeVisible()
+  await expect(bell).toHaveAccessibleName('Notifications')
+  await expect(bell.locator('.notification-check, .notification-badge')).toHaveCount(0)
+  expect(new Set(writes)).toEqual(new Set(['/rest/v1/rpc/set_reminder_states_checked']))
+})
+
+test('restores the unread count after a failed update and keeps the bell clear of the offline notice', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 640 })
+  await openInbox(page, 3)
+  const bell = page.locator('.mobile-app-header .notification-bell')
+  await expect(bell).toHaveText('3')
+  await page.route('**/rest/v1/rpc/set_reminder_states_checked*', route => route.abort('internetdisconnected'))
+  await page.getByRole('button', { name: 'Mark all as read' }).click()
+  await expect(page.getByRole('button', { name: 'Mark all as read' })).toBeVisible()
+  await expect(bell).toHaveText('3')
+  await context.setOffline(true)
+  await expect(page.getByText("You're offline", { exact: true })).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  const notice = await page.locator('.app-content > .connection-notice').boundingBox()
+  const button = await bell.boundingBox()
+  expect(notice!.y).toBeGreaterThanOrEqual(button!.y + button!.height)
+  await expect(bell).toHaveAccessibleName('Notifications, 3 unread')
+})
+
 test('opens the exact payment from a reminder and returns to an updated inbox', async ({ page }) => {
   const { rows } = await openInbox(page, 2)
   await expect(page).toHaveTitle('Notifications — PennyWings')
@@ -43,7 +138,7 @@ test('opens the exact payment from a reminder and returns to an updated inbox', 
     return route.fulfill({ json: { id: (route.request().postDataJSON() as Record<string, unknown>).p_request_id } })
   })
   await page.getByRole('link', { name: 'Record payment for Bill 1' }).click()
-  await expect(page).toHaveURL(/\/recurring\?payment=00000&from=notifications$/)
+  await expect(page).toHaveURL('/payments?payment=00000&from=notifications&view=recurring')
   const form = page.getByRole('dialog', { name: 'Record payment' })
   await form.getByRole('button', { name: 'Record ₱549.00' }).click()
   await expect(page).toHaveURL(/\/notifications$/)
@@ -102,7 +197,7 @@ test('stays readable in forced colors and shows the exact unread count on naviga
   await page.emulateMedia({ forcedColors: 'active' })
   await openInbox(page, 128)
   await page.goto('/dashboard')
-  const bell = page.locator('.notification-bell')
+  const bell = page.locator('.notification-bell:visible')
   await expect(bell).toHaveAccessibleName('Notifications, 128 unread')
   await expect(bell).toContainText('99+')
   if (!isMobile) {

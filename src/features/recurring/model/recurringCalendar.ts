@@ -82,6 +82,11 @@ export function planEnd(terms: RecurringTerms, fromSequence = 1) {
   return date && low < 1200 ? { count: low + 1, date } : null
 }
 
+export function plannedDebtIds(schedules: RecurringSchedule[]) {
+  return new Set(schedules.flatMap(({ debtId, status }) =>
+    debtId && (status === 'active' || status === 'paused') ? [debtId] : []))
+}
+
 export function openObligations(schedule: RecurringSchedule): RecurringObligation[] {
   let available: number | null = null
   if (schedule.debtId) {

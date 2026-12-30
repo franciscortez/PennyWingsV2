@@ -1,14 +1,40 @@
 .notification-bell {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   min-width: 44px;
-  min-height: 44px;
-  padding-inline: 10px;
-  border-radius: 14px;
+  min-height: max(44px, 1.85rem);
+  padding-inline: 6px;
+  border-radius: 999px;
   color: var(--accent);
   touch-action: manipulation;
+}
+
+.notification-bell .notification-badge,
+.notification-bell .notification-check {
+  align-self: flex-start;
+  margin-inline: -4px -5px;
+  pointer-events: none;
+}
+
+.notification-bell .notification-badge {
+  min-height: 1.55em;
+  min-width: 1.55em;
+  padding-inline: .32em;
+  font-size: clamp(.6875rem, .56rem + .5vw, .8125rem);
+  box-shadow: 0 0 0 2px var(--bell-surface, var(--color-paper));
+}
+
+.notification-bell .notification-check {
+  background: var(--bell-surface, var(--color-paper));
+  border-radius: 50%;
+}
+
+.dark .notification-bell { --bell-surface: var(--color-slate-950); }
+
+.notification-bell:active, .notification-bell[aria-current="page"] {
+  background: var(--tint);
 }
 
 .notification-bell:focus-visible {

@@ -1,7 +1,7 @@
 import '@/styles/finance.css'
 import './more.css'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bell, Bot, CalendarSync, ChevronRight, Download, LogOut, Receipt, Wallet } from 'lucide-react'
+import { ArrowUpRight, Bell, Bot, ChevronRight, Download, LogOut, Receipt, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { appearanceLabel, appearanceTriggerLabel } from '@/shared/lib/appearance'
@@ -22,15 +22,14 @@ import { profileInitial } from '@/shared/lib/profileInitial'
 
 const tools = [
   { name: 'Notifications', href: '/notifications', icon: Bell },
-  { name: 'Debts', href: '/debts', icon: Receipt },
-  { name: 'Recurring payments', href: '/recurring', icon: CalendarSync },
+  { name: 'Payments', href: '/payments', icon: Receipt, description: 'Debts & recurring payments' },
   { name: 'Monitoring', href: '/monitoring', icon: Wallet },
 ]
 
 export default function More({ prefetchRoute }: { prefetchRoute: (path: string) => void }) {
   const { loading, profile, user } = useAuth()
   const info = useSidebarInfo(loading, user?.email, profile)
-  const { unreadCount } = useNotifications(user?.id ?? '')
+  const { unreadCount, allRead } = useNotifications(user?.id ?? '')
   const { preference } = useTheme()
   const { openAssistant } = useAssistant()
   const signOut = useSignOutConfirmation()
@@ -74,13 +73,16 @@ export default function More({ prefetchRoute }: { prefetchRoute: (path: string) 
         <section aria-labelledby="more-tools">
           <h2 id="more-tools">Tools</h2>
           <div className="more-group">
-            {tools.map(({ name, href, icon: Icon }) => (
-              <Link key={href} tabIndex={0} to={tabDestination(href)} state={{ restoreTab: true }} className="more-row"
-                aria-label={href === '/notifications' ? unreadLabel(unreadCount) : undefined}
+            {tools.map(({ name, href, icon: Icon, description }) => (
+              <Link key={href} tabIndex={0} to={href === '/payments' ? href : tabDestination(href)} state={{ restoreTab: href !== '/payments' }} className="more-row"
+                aria-label={href === '/notifications' ? unreadLabel(unreadCount, allRead) : undefined}
                 onFocus={() => prefetchRoute(href)} onPointerEnter={() => prefetchRoute(href)} onTouchStart={() => prefetchRoute(href)}>
                 <Icon size={24} aria-hidden="true" />
-                <span className="more-row-copy">{name}</span>
-                {href === '/notifications' && <NotificationBadge count={unreadCount} />}
+                <span className="more-row-copy">
+                  {name}
+                  {description && <span className="more-description">{description}</span>}
+                </span>
+                {href === '/notifications' && <NotificationBadge count={unreadCount} allRead={allRead} />}
                 <ChevronRight size={20} aria-hidden="true" />
               </Link>
             ))}

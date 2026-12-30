@@ -96,6 +96,18 @@ describe('alert scroll lock and overlay integration', () => {
     await expect(confirmPromise).resolves.toBe(false)
   })
 
+  it('preserves focus when the user tabs to confirm before the open callback runs', async () => {
+    let didOpen!: () => void
+    const opened = new Promise<void>(resolve => { didOpen = resolve })
+    const choice = alerts.confirm({ title: 'Continue?', didOpen })
+    const confirm = Swal.getConfirmButton()
+    confirm?.focus()
+    await opened
+    expect(document.activeElement).toBe(confirm)
+    Swal.clickCancel()
+    await expect(choice).resolves.toBe(false)
+  })
+
   it('promotes toast container to top layer via popover API while keeping it in body', async () => {
     const showPopover = vi.fn()
     const proto = HTMLElement.prototype as HTMLElement & { showPopover?: () => void }

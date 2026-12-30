@@ -42,7 +42,7 @@ test.describe('Debts Page & Workflows', () => {
     })
   })
 
-  test('navigates to /debts from desktop sidebar and renders summary and debts list', async ({
+  test('opens the debt summary and list through Payments in the desktop sidebar', async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -52,12 +52,13 @@ test.describe('Debts Page & Workflows', () => {
 
     await page.goto('/dashboard')
     const nav = page.getByRole('navigation', { name: 'Primary desktop navigation' })
-    const debtsLink = nav.getByRole('link', { name: 'Debts', exact: true })
-    await expect(debtsLink).toBeVisible()
-    await debtsLink.click()
+    const paymentsLink = nav.getByRole('link', { name: 'Payments', exact: true })
+    await paymentsLink.click()
+    await page.getByRole('radio', { name: 'Debts' }).click()
 
-    await expect(page).toHaveURL(/\/debts$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Debts' })).toBeVisible()
+    await expect(page).toHaveURL('/payments?view=debts')
+    await expect(paymentsLink).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible()
 
     // Summary cards visible
     await expect(page.getByText('Total Outstanding')).toBeVisible()
@@ -138,13 +139,15 @@ test.describe('Debts Page & Workflows', () => {
     const isMobileProject = testInfo.project.name.startsWith('Mobile')
     const navigate = async (path: string) => {
       // Client navigation preserves TanStack caches, so missing invalidation is observable.
-      if (isMobileProject && path === '/debts') {
-        // The phone dock has no Debts item; it lives under More > Tools.
-        await navigation.locator('a[href="/more"]').click()
-        await page.locator('.more-page').getByRole('link', { name: 'Debts', exact: true }).click()
-      } else {
-        await navigation.locator(`a[href="${path}"]`).click()
+      if (path === '/debts') {
+        if (isMobileProject) await navigation.locator('a[href="/more"]').click()
+        const menu = isMobileProject ? page.locator('.more-page') : navigation
+        await menu.getByRole('link', { name: /^Payments/ }).click()
+        await page.getByRole('radio', { name: 'Debts' }).click()
+        await expect(page).toHaveURL('/payments?view=debts')
+        return
       }
+      await navigation.locator(`a[href="${path}"]`).click()
       await expect(page).toHaveURL(new RegExp(`${path}$`))
     }
     const assertDashboard = async (balance: string, goalProgress: number, expenses: string, savingsRate: number, entryCount: number) => {
@@ -360,7 +363,7 @@ test.describe('Debts Page & Workflows', () => {
     await expect(history.getByRole('listitem').filter({ hasText: 'Older installment' })).toHaveAttribute('aria-current', 'true')
     await expect(history).not.toContainText('Recent installment')
     await history.getByRole('button', { name: 'Close', exact: true }).click()
-    await expect(page).toHaveURL(/\/debts$/)
+    await expect(page).toHaveURL('/payments?view=debts')
 
     await page.goto('/debts?repayment=reversed-payment')
     await expect(page.getByRole('status').filter({ hasText: 'This repayment is unavailable.' })).toBeVisible()
@@ -404,7 +407,7 @@ test.describe('Debts Page & Workflows', () => {
     await expect(dialog).toContainText('+₱3,000.00')
   })
 
-  test('navigates to /debts through More and keeps More selected', async ({ page }, testInfo) => {
+  test('opens Debts in Payments through More and keeps More selected', async ({ page }, testInfo) => {
     test.skip(
       !testInfo.project.name.startsWith('Mobile'),
       'Mobile navigation uses mobile browser projects.',
@@ -414,17 +417,16 @@ test.describe('Debts Page & Workflows', () => {
     const dock = page.getByRole('navigation', { name: 'Primary mobile navigation' })
     const more = dock.getByRole('link', { name: 'More', exact: true })
     await more.click()
-    const debtsLink = page.locator('.more-page').getByRole('link', { name: 'Debts', exact: true })
-    await expect(debtsLink).toBeVisible()
-    await debtsLink.click()
+    await page.locator('.more-page').getByRole('link', { name: /^Payments/ }).click()
+    await page.getByRole('radio', { name: 'Debts' }).click()
 
-    await expect(page).toHaveURL(/\/debts$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Debts' })).toBeVisible()
+    await expect(page).toHaveURL('/payments?view=debts')
+    await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible()
     await expect(more).toHaveAttribute('aria-current', 'location')
 
     await dock.getByRole('link', { name: 'More', exact: true }).click()
     await expect(
-      page.locator('.more-page').getByRole('link', { name: /Debts/i }),
+      page.locator('.more-page').getByRole('link', { name: /Payments.*Debts.*recurring/i }),
     ).toHaveCount(1)
   })
 })

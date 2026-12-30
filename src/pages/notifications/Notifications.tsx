@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import { useAuth } from '@/features/auth'
 import type { ReminderAction } from '@/features/notifications/model'
+import { paymentPath } from '@/shared/config/payments'
 import { useConnectionFeedback } from '@/shared/hooks/useConnectionFeedback'
 import { useUnavailableOfflineData } from '@/shared/hooks/useUnavailableOfflineData'
 import { alerts } from '@/shared/lib/alert'
@@ -227,7 +228,7 @@ export default function Notifications() {
               <BellRing size={34} strokeWidth={1.6} aria-hidden="true" />
               <h2>{emptyMessages[view].title}</h2>
               <p>{emptyMessages[view].text}</p>
-              {view === 'all' && <Link to="/recurring" className="notice-primary">Go to Recurring payments</Link>}
+              {view === 'all' && <Link to={paymentPath('recurring')} className="notice-primary">Go to Recurring payments</Link>}
             </section>
           ) : (
             <>

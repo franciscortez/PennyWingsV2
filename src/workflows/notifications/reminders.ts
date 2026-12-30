@@ -1,6 +1,7 @@
 import { getDebtUrgency, type Debt } from '@/features/debts/model'
 import { reminderKey, type ReminderRef, type ReminderState } from '@/features/notifications/model'
-import { openObligations, type RecurringSchedule } from '@/features/recurring/model'
+import { openObligations, plannedDebtIds, type RecurringSchedule } from '@/features/recurring/model'
+import { paymentPath } from '@/shared/config/payments'
 import { getDueUrgency, type DueUrgency } from '@/shared/lib/financialDate'
 
 export type ReminderUrgency = Exclude<DueUrgency['status'], 'future'>
@@ -54,9 +55,8 @@ export function deriveReminders(
     })
   }
 
-  const planned = new Set<string>()
+  const planned = plannedDebtIds(schedules)
   for (const schedule of schedules) {
-    if (schedule.debtId && (schedule.status === 'active' || schedule.status === 'paused')) planned.add(schedule.debtId)
     if (schedule.reminderDays === null) continue
     for (const { occurrence, remaining } of openObligations(schedule)) {
       const urgency = getDueUrgency(occurrence.dueDate, today)
@@ -119,6 +119,6 @@ export function snoozeOptions(entry: ReminderEntry, today: string) {
 
 export function reminderPath(reminder: Reminder) {
   return reminder.kind === 'debt'
-    ? `/debts?pay=${encodeURIComponent(reminder.id)}&from=notifications`
-    : `/recurring?payment=${encodeURIComponent(reminder.id)}&from=notifications`
+    ? paymentPath('debts', { pay: reminder.id, from: 'notifications' })
+    : paymentPath('recurring', { payment: reminder.id, from: 'notifications' })
 }

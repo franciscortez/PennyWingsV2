@@ -140,6 +140,7 @@ test('signed-out standalone start follows the existing login guard', async ({ pa
   await page.goto('/dashboard')
   await expect(page).toHaveURL(/\/login$/)
   await expect(page.getByRole('navigation', { name: 'Primary mobile navigation' })).toHaveCount(0)
+  await expect(page.locator('.notification-bell')).toHaveCount(0)
 })
 
 test('standalone layout clears top and landscape safe areas', async ({ page }) => {
@@ -174,6 +175,12 @@ test('standalone layout clears top and landscape safe areas', async ({ page }) =
     const style = getComputedStyle(element)
     return { top: style.paddingTop, left: style.paddingLeft, right: style.paddingRight }
   })
-  expect(content).toEqual({ top: '48px', left: '44px', right: '44px' })
+  expect(content).toEqual({ top: '16px', left: '44px', right: '44px' })
+  const header = await page.locator('.mobile-app-header').boundingBox()
+  const bell = await page.locator('.mobile-app-header .notification-bell').boundingBox()
+  expect(header!.height).toBe(80)
+  expect(bell!.y).toBeGreaterThanOrEqual(24)
+  expect(bell!.x + bell!.width).toBeLessThanOrEqual(667 - 44)
+  expect((await page.locator('.app-content').boundingBox())!.y).toBeGreaterThanOrEqual(header!.height)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(667)
 })

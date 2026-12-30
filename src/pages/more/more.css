@@ -1,13 +1,10 @@
 .more-page {
   --more-line: color-mix(in srgb, var(--muted) 18%, var(--paper));
-  --sign-out: var(--color-red-700);
   max-width: 56rem;
   margin-inline: auto;
   container: more / inline-size;
   padding-bottom: 5rem;
 }
-
-.dark .more-page { --sign-out: var(--color-red-300); }
 
 .more-page h1 {
   margin-bottom: 18px;
@@ -70,23 +67,21 @@
 .more-install[open] summary > svg:last-child { transform: rotate(90deg); }
 .more-install-copy { padding: 0 var(--pad) 16px; color: var(--muted); font-size: .9375rem; line-height: 1.55; }
 .more-install-copy p + p { margin-top: 10px; }
-.more-sign-out {
+.more-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 16px; }
+.more-row:active { background: color-mix(in srgb, var(--accent) 9%, var(--paper)); border-radius: 16px; }
+.more-page .sign-out-button {
   margin-top: 16px;
   width: fit-content;
   max-width: 100%;
   min-height: 48px;
   padding: 10px 14px;
   border-radius: 12px;
-  color: var(--sign-out);
 }
-.more-sign-out > svg { color: inherit; }
-.more-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 16px; }
-.more-row:active { background: color-mix(in srgb, var(--accent) 9%, var(--paper)); border-radius: 16px; }
+.more-page .sign-out-button > svg { color: inherit; }
 
 @media (hover: hover) and (pointer: fine) {
   .more-row:hover { color: var(--accent); }
   .more-row:hover > svg:last-child { color: var(--accent); }
-  .more-sign-out:hover { color: var(--sign-out); text-decoration: underline; text-underline-offset: 3px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -98,7 +93,6 @@
   .more-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
   .more-row { min-height: 62px; }
   .more-profile { padding-block: 22px; }
-  .more-sign-out { min-height: 48px; }
 }
 
 @media (width < 48rem) {

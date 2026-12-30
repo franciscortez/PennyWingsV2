@@ -86,7 +86,23 @@ const demoteToastFromTopLayer = (popup: HTMLElement) => {
   }
 }
 
+let activeConfirmations = 0
+let pendingToast: { icon: SweetAlertIcon; message: AlertMessage } | null = null
+
+const flushPendingToast = () => {
+  if (activeConfirmations > 0 || !pendingToast) return
+  const next = pendingToast
+  pendingToast = null
+  showToast(next.icon, next.message)
+}
+
 const showToast = (icon: SweetAlertIcon, message: AlertMessage) => {
+  if (activeConfirmations > 0) {
+    pendingToast = { icon, message }
+    return
+  }
+
+  pendingToast = null
   const { text, title } = normalizeMessage(message)
   const theme = getAlertTheme()
   const activeDialog = icon === 'success' ? null : getActiveNativeDialog()
@@ -120,6 +136,11 @@ const showToast = (icon: SweetAlertIcon, message: AlertMessage) => {
 }
 
 const ask = async (options: SweetAlertOptions) => {
+  if (activeConfirmations > 0) {
+    return false
+  }
+
+  activeConfirmations += 1
   const theme = getAlertTheme()
   const overlay = registerOverlay(document)
   const releaseLock = acquireScrollLock(document)
@@ -148,11 +169,13 @@ const ask = async (options: SweetAlertOptions) => {
       didClose: () => {
         reassertScrollLock(document)
         options.didClose?.()
+        queueMicrotask(flushPendingToast)
       },
     })
 
     return result.isConfirmed
   } finally {
+    activeConfirmations = Math.max(0, activeConfirmations - 1)
     document.body.classList.remove('swal2-iosfix')
     overlay.release()
     releaseLock()
@@ -178,11 +201,29 @@ export const alerts = {
       cancelButtonText: 'Cancel',
       confirmButtonColor: getAlertTheme().dangerButtonColor,
     }),
-  confirmLogout: () =>
+  confirmLogout: (onConfirm: () => Promise<boolean>) =>
     ask({
       title: 'Sign out?',
       text: 'You’ll need to sign in again to access your accounts on this device.',
+      background: 'var(--sign-out-surface)',
+      color: 'var(--sign-out-ink)',
       confirmButtonText: 'Sign out',
+      confirmButtonColor: 'var(--color-red-700)',
       cancelButtonText: 'Cancel',
+      customClass: { container: 'mobile-alert-confirm', popup: 'sign-out-confirmation' },
+      showLoaderOnConfirm: true,
+      loaderHtml: 'Signing out…',
+      allowEscapeKey: () => !Swal.isLoading(),
+      allowOutsideClick: () => !Swal.isLoading(),
+      preConfirm: async () => {
+        if (await onConfirm()) {
+          pendingToast = null
+          return true
+        }
+        Swal.showValidationMessage('Couldn’t sign out. Try again.')
+        Swal.hideLoading()
+        Swal.getCancelButton()?.focus({ preventScroll: true })
+        return false
+      },
     }),
 }

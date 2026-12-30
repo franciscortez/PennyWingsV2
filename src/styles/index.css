@@ -359,6 +359,32 @@ dialog.modal-overlay::backdrop {
   --sidebar-width: calc(96px + var(--mobile-safe-left));
 }
 
+.app-layout button.sign-out-button {
+  --sign-out-tint: var(--color-red-100);
+  color: var(--color-red-800);
+  background-color: var(--sign-out-tint);
+}
+
+.dark .app-layout button.sign-out-button {
+  --sign-out-tint: var(--color-red-950);
+  color: var(--color-red-300);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-layout .sign-out-button:enabled:hover {
+    background-color: color-mix(in srgb, var(--sign-out-tint) 90%, currentColor);
+  }
+}
+
+.app-layout .sign-out-button:enabled:active {
+  background-color: color-mix(in srgb, var(--sign-out-tint) 80%, currentColor);
+}
+
+@media (forced-colors: active) {
+  .app-layout .sign-out-button { border: 1px solid ButtonText; }
+  .app-layout .sign-out-button:focus-visible { outline-color: Highlight; }
+}
+
 .app-layout[data-sidebar-expanded="true"] {
   --sidebar-width: calc(288px + var(--mobile-safe-left));
 }
